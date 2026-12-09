@@ -6,13 +6,16 @@ import net.minecraft.commands.Commands;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Items;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -24,6 +27,7 @@ import java.util.function.Supplier;
 /**
  * Traits: every player is born with one trait. A trait raises one stat and, in exchange, lowers a different one
  * by the same amount (or the other way round: the debuff can come first in the text).
+ * Eating a golden carrot while Regeneration is active removes the trait for good.
  * Stored on the player under Forge's "PlayerPersisted" tag, so it survives death.
  */
 @Mod.EventBusSubscriber(modid = ArcaneAdditions.MODID)
@@ -56,6 +60,8 @@ public class TraitHandler {
     private static final String KEY_TIER = "aa_trait_tier";
     private static final String KEY_DEBUFF_FIRST = "aa_trait_debuff_first";
     private static final String KEY_ROLLED = "aa_trait_rolled";
+    /** Set when the trait was removed, so that a new one is not rolled on the next login. */
+    private static final String KEY_REMOVED = "aa_trait_removed";
 
     private static CompoundTag persisted(Player p) {
         CompoundTag root = p.getPersistentData();
@@ -82,13 +88,16 @@ public class TraitHandler {
         t.putInt(KEY_TIER, p.getRandom().nextInt(TIER_PERCENT.length));
         t.putBoolean(KEY_DEBUFF_FIRST, p.getRandom().nextBoolean());
         t.putBoolean(KEY_ROLLED, true);
+        t.putBoolean(KEY_REMOVED, false);
         apply(p);
         announce(p, true);
     }
 
     private static boolean hasTrait(Player p) {
         CompoundTag t = persisted(p);
-        return t.getBoolean(KEY_ROLLED) && t.getInt(KEY_BUFF) < STATS.length && t.getInt(KEY_DEBUFF) < STATS.length;
+        return t.getBoolean(KEY_ROLLED) && !t.getBoolean(KEY_REMOVED)
+                && t.getInt(KEY_BUFF) >= 0 && t.getInt(KEY_BUFF) < STATS.length
+                && t.getInt(KEY_DEBUFF) >= 0 && t.getInt(KEY_DEBUFF) < STATS.length;
     }
 
     /** "A が 20% 上がる代わりに、B が 20% 下がる" (or the debuff first). */
@@ -155,11 +164,11 @@ public class TraitHandler {
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer sp)) return;
-        if (hasTrait(sp)) {
-            apply(sp);
-            announce(sp, false);
-        } else {
+        if (!persisted(sp).getBoolean(KEY_ROLLED)) {
             roll(sp);
+        } else {
+            apply(sp);
+            if (hasTrait(sp)) announce(sp, false);
         }
     }
 
@@ -180,6 +189,22 @@ public class TraitHandler {
     public static void onPlayerTick(TickEvent.PlayerTickEvent e) {
         if (e.phase != TickEvent.Phase.END || !(e.player instanceof ServerPlayer sp)) return;
         if (sp.level().getGameTime() % 20 == 0) apply(sp);
+    }
+
+    /** Eating a golden carrot while Regeneration is active makes you lose your trait. */
+    @SubscribeEvent
+    public static void onEatCarrot(LivingEntityUseItemEvent.Finish e) {
+        if (!(e.getEntity() instanceof ServerPlayer p) || p.level().isClientSide) return;
+        if (!e.getItem().is(Items.GOLDEN_CARROT) || !p.hasEffect(MobEffects.REGENERATION)) return;
+        if (!hasTrait(p)) {
+            p.sendSystemMessage(Component.literal("消せる体質がありません。").withStyle(ChatFormatting.GRAY));
+            return;
+        }
+        Component lost = describe(p);
+        persisted(p).putBoolean(KEY_REMOVED, true);
+        apply(p);
+        p.sendSystemMessage(Component.literal("体質を失いました: ").withStyle(ChatFormatting.GOLD)
+                .append(lost.copy().withStyle(ChatFormatting.YELLOW)));
     }
 
     @SubscribeEvent
