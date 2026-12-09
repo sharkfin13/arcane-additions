@@ -18,10 +18,17 @@ import net.minecraft.world.level.Level;
 
 import java.util.List;
 
-/** Right click: turns into a scroll of a random spell (from Iron's Spells or any addon that registers spells). */
+/**
+ * Right click: turns into a scroll of a random spell (from Iron's Spells or any addon that registers spells).
+ * fixedLevel = 0: spell and level are both random.
+ * fixedLevel = N: the spell is random, the level is always N (only spells that can reach level N are drawn).
+ */
 public class RandomScrollItem extends Item {
-    public RandomScrollItem() {
-        super(new Item.Properties().stacksTo(16).rarity(Rarity.EPIC));
+    private final int fixedLevel;
+
+    public RandomScrollItem(int fixedLevel) {
+        super(new Item.Properties().stacksTo(16).rarity(fixedLevel >= 4 || fixedLevel == 0 ? Rarity.EPIC : Rarity.RARE));
+        this.fixedLevel = fixedLevel;
     }
 
     @Override
@@ -32,14 +39,21 @@ public class RandomScrollItem extends Item {
         }
         List<AbstractSpell> spells = SpellRegistry.getEnabledSpells().stream()
                 .filter(s -> s != SpellRegistry.none())
+                .filter(s -> fixedLevel == 0 || (s.getMinLevel() <= fixedLevel && fixedLevel <= s.getMaxLevel()))
                 .toList();
         if (spells.isEmpty()) {
+            if (player instanceof ServerPlayer sp) {
+                sp.displayClientMessage(Component.translatable("ui.arcane_additions.no_spell_for_level", fixedLevel), true);
+            }
             return InteractionResultHolder.fail(self);
         }
         AbstractSpell spell = spells.get(level.random.nextInt(spells.size()));
-        int min = spell.getMinLevel();
-        int max = Math.max(min, spell.getMaxLevel());
-        int spellLevel = min + level.random.nextInt(max - min + 1);
+        int spellLevel = fixedLevel;
+        if (fixedLevel == 0) {
+            int min = spell.getMinLevel();
+            int max = Math.max(min, spell.getMaxLevel());
+            spellLevel = min + level.random.nextInt(max - min + 1);
+        }
 
         ItemStack scroll = new ItemStack(ItemRegistry.SCROLL.get());
         ISpellContainer.createScrollContainer(spell, spellLevel, scroll).save(scroll);
