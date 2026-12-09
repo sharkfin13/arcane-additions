@@ -9,9 +9,6 @@ import net.minecraft.commands.Commands;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
-import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
-import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -65,22 +62,9 @@ public class TraitHandler {
         announce(p, true);
     }
 
-    /** Shows the player's traits as text: a big title when newly rolled, plus a chat list with descriptions. */
+    /** Shows the player's traits as chat text, with a description for each. */
     private static void announce(ServerPlayer p, boolean fresh) {
         List<Trait> list = Trait.get(p);
-        if (fresh) {
-            p.connection.send(new ClientboundSetTitlesAnimationPacket(10, 90, 25));
-            if (list.isEmpty()) {
-                p.connection.send(new ClientboundSetSubtitleTextPacket(
-                        Component.translatable("ui.arcane_additions.trait_none").withStyle(ChatFormatting.GRAY)));
-                p.connection.send(new ClientboundSetTitleTextPacket(
-                        Component.translatable("ui.arcane_additions.trait_none_title").withStyle(ChatFormatting.GRAY)));
-            } else {
-                p.connection.send(new ClientboundSetSubtitleTextPacket(
-                        Component.translatable("ui.arcane_additions.trait_gain_subtitle").withStyle(ChatFormatting.YELLOW)));
-                p.connection.send(new ClientboundSetTitleTextPacket(names(list).withStyle(ChatFormatting.GOLD)));
-            }
-        }
         if (list.isEmpty()) {
             if (fresh) {
                 p.sendSystemMessage(Component.translatable("ui.arcane_additions.trait_none"));
