@@ -1,13 +1,26 @@
 package com.arcane.additions;
 
 import com.arcane.additions.spells.AddonSpells;
+import io.redspace.ironsspellbooks.api.attributes.AttributeRegistryHolder;
 import io.redspace.ironsspellbooks.api.events.SpellOnCastEvent;
+import io.redspace.ironsspellbooks.api.events.SpellPreCastEvent;
+import io.redspace.ironsspellbooks.api.magic.MagicData;
+import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
 import io.redspace.ironsspellbooks.damage.DamageSources;
+import io.redspace.ironsspellbooks.network.ClientboundSyncMana;
+import io.redspace.ironsspellbooks.setup.Messages;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -19,21 +32,64 @@ import java.util.UUID;
 /** All the shared mechanics of this addon live here (state is kept in entity persistent data). */
 @Mod.EventBusSubscriber(modid = ArcaneAdditions.MODID)
 public class ArcaneHandler {
+    // Soul Chain
     public static final String CHAIN_END = "aa_chain_end";
     public static final String CHAIN_GROUP = "aa_chain_group";
     public static final String CHAIN_SHARE = "aa_chain_share";
+    // Echo Mark
     public static final String ECHO_END = "aa_echo_end";
     public static final String ECHO_SUM = "aa_echo_sum";
     public static final String ECHO_RATIO = "aa_echo_ratio";
     public static final String ECHO_BY = "aa_echo_by";
+    // Borrowed Time
     public static final String DEBT_END = "aa_debt_end";
     public static final String DEBT_SUM = "aa_debt_sum";
     public static final String DEBT_RATIO = "aa_debt_ratio";
+    // Overcharge
     public static final String OVER_END = "aa_over_end";
     public static final String OVER_BONUS = "aa_over_bonus";
+    // Resonance Stake
+    public static final String STAKE_END = "aa_stake_end";
+    public static final String STAKE_CHARGES = "aa_stake_charges";
+    public static final String STAKE_POWER = "aa_stake_power";
+    public static final String STAKE_X = "aa_stake_x";
+    public static final String STAKE_Y = "aa_stake_y";
+    public static final String STAKE_Z = "aa_stake_z";
+    public static final String STAKE_DIM = "aa_stake_dim";
+    // Mana Loan
+    public static final String LOAN_DUE = "aa_loan_due";
+    public static final String LOAN_OWED = "aa_loan_owed";
+    public static final String LOAN_LENDER = "aa_loan_lender";
+    // Bond Guard
+    public static final String BOND_END = "aa_bond_end";
+    public static final String BOND_RATIO = "aa_bond_ratio";
+    public static final String BOND_GUARDIAN = "aa_bond_guardian";
+    // Grudge
+    public static final String GRUDGE_END = "aa_grudge_end";
+    public static final String GRUDGE_BONUS = "aa_grudge_bonus";
+    public static final String MARK_END = "aa_mark_end";
+    public static final String MARK_BY = "aa_mark_by";
+    public static final String MARK_BONUS = "aa_mark_bonus";
+    // Price of Silence
+    public static final String SILENCE_END = "aa_silence_end";
+    public static final String SILENCE_BONUS = "aa_silence_bonus";
+    public static final String BOOST_END = "aa_boost_end";
+    public static final String BOOST_BONUS = "aa_boost_bonus";
+    // Delayed Bomb
+    public static final String BOMB_END = "aa_bomb_end";
+    public static final String BOMB_ARM = "aa_bomb_arm";
+    public static final String BOMB_BY = "aa_bomb_by";
+    public static final String BOMB_DAMAGE = "aa_bomb_damage";
+    public static final String BOMB_X = "aa_bomb_x";
+    public static final String BOMB_Z = "aa_bomb_z";
+    public static final String BOMB_STILL = "aa_bomb_still";
 
     /** Prevents our own extra damage from triggering the mechanics again. */
     private static boolean busy = false;
+
+    public static void syncMana(ServerPlayer player) {
+        Messages.sendToPlayer(new ClientboundSyncMana(MagicData.getPlayerMagicData(player)), player);
+    }
 
     @SubscribeEvent
     public static void onHurt(LivingHurtEvent e) {
@@ -41,6 +97,22 @@ public class ArcaneHandler {
         if (victim.level().isClientSide || busy) return;
         CompoundTag t = victim.getPersistentData();
         long now = victim.level().getGameTime();
+        Entity src = e.getSource().getEntity();
+
+        // Grudge: whoever hurts the caster gets marked.
+        if (t.getLong(GRUDGE_END) > now && src instanceof LivingEntity atk && atk != victim) {
+            CompoundTag at = atk.getPersistentData();
+            at.putString(MARK_BY, victim.getUUID().toString());
+            at.putLong(MARK_END, now + 200);
+            at.putFloat(MARK_BONUS, t.getFloat(GRUDGE_BONUS));
+            if (victim.level() instanceof ServerLevel sl) {
+                sl.sendParticles(ParticleTypes.ANGRY_VILLAGER, atk.getX(), atk.getY() + atk.getBbHeight() + 0.3, atk.getZ(), 4, 0.2, 0.1, 0.2, 0.0);
+            }
+        }
+        // Grudge: the caster deals extra damage to a marked victim.
+        if (src != null && t.getLong(MARK_END) > now && src.getUUID().toString().equals(t.getString(MARK_BY))) {
+            e.setAmount(e.getAmount() * (1f + t.getFloat(MARK_BONUS)));
+        }
 
         // Borrowed Time: the damage is stored instead of taken.
         if (t.getLong(DEBT_END) > now) {
@@ -48,6 +120,27 @@ public class ArcaneHandler {
             e.setCanceled(true);
             return;
         }
+
+        // Bond Guard: a share of the damage is taken by the guardian instead.
+        if (t.getLong(BOND_END) > now && victim.level() instanceof ServerLevel bsl) {
+            try {
+                Player guardian = bsl.getPlayerByUUID(UUID.fromString(t.getString(BOND_GUARDIAN)));
+                if (guardian != null && guardian != victim && guardian.isAlive() && guardian.distanceToSqr(victim) <= 32 * 32) {
+                    float moved = e.getAmount() * t.getFloat(BOND_RATIO);
+                    e.setAmount(e.getAmount() - moved);
+                    busy = true;
+                    try {
+                        guardian.invulnerableTime = 0;
+                        guardian.hurt(e.getSource(), moved);
+                    } finally {
+                        busy = false;
+                    }
+                    bsl.sendParticles(ParticleTypes.HEART, guardian.getX(), guardian.getY() + 1.5, guardian.getZ(), 2, 0.2, 0.2, 0.2, 0.0);
+                }
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
+
         // Echo Mark: record the damage to replay later.
         if (t.getLong(ECHO_END) > now) {
             t.putFloat(ECHO_SUM, t.getFloat(ECHO_SUM) + e.getAmount());
@@ -83,9 +176,9 @@ public class ArcaneHandler {
         LivingEntity v = e.getEntity();
         if (v.level().isClientSide) return;
         CompoundTag t = v.getPersistentData();
-        if (!t.contains(ECHO_END) && !t.contains(DEBT_END)) return;
         long now = v.level().getGameTime();
 
+        // Echo Mark: replay the recorded damage.
         if (t.contains(ECHO_END) && now >= t.getLong(ECHO_END)) {
             float amount = t.getFloat(ECHO_SUM) * t.getFloat(ECHO_RATIO);
             String by = t.getString(ECHO_BY);
@@ -94,11 +187,7 @@ public class ArcaneHandler {
             t.remove(ECHO_RATIO);
             t.remove(ECHO_BY);
             if (amount > 0 && v.isAlive()) {
-                Player caster = null;
-                try {
-                    if (!by.isEmpty()) caster = v.level().getPlayerByUUID(UUID.fromString(by));
-                } catch (IllegalArgumentException ignored) {
-                }
+                Player caster = findPlayer(v, by);
                 busy = true;
                 try {
                     v.invulnerableTime = 0;
@@ -116,12 +205,12 @@ public class ArcaneHandler {
             }
         }
 
+        // Borrowed Time: repay the stored damage (never lethal).
         if (t.contains(DEBT_END) && now >= t.getLong(DEBT_END)) {
             float pay = t.getFloat(DEBT_SUM) * t.getFloat(DEBT_RATIO);
             t.remove(DEBT_END);
             t.remove(DEBT_SUM);
             t.remove(DEBT_RATIO);
-            // The repayment never kills: it leaves at least half a heart.
             pay = Math.min(pay, v.getHealth() - 1f);
             if (pay > 0 && v.isAlive()) {
                 busy = true;
@@ -133,20 +222,184 @@ public class ArcaneHandler {
                 }
             }
         }
+
+        // Mana Loan: the borrower repays the lender with interest, or runs dry.
+        if (t.contains(LOAN_DUE) && now >= t.getLong(LOAN_DUE) && v instanceof ServerPlayer borrower) {
+            float owed = t.getFloat(LOAN_OWED);
+            String lenderId = t.getString(LOAN_LENDER);
+            t.remove(LOAN_DUE);
+            t.remove(LOAN_OWED);
+            t.remove(LOAN_LENDER);
+            MagicData bm = MagicData.getPlayerMagicData(borrower);
+            float have = bm.getMana();
+            float pay = Math.min(have, owed);
+            bm.setMana(have - pay);
+            syncMana(borrower);
+            Player lender = findPlayer(borrower, lenderId);
+            if (lender instanceof ServerPlayer lsp) {
+                MagicData lm = MagicData.getPlayerMagicData(lsp);
+                float max = (float) lsp.getAttributeValue(AttributeRegistry.MAX_MANA.get());
+                lm.setMana(Math.min(max, lm.getMana() + pay));
+                syncMana(lsp);
+            }
+            if (pay < owed) {
+                borrower.displayClientMessage(Component.translatable("ui.arcane_additions.loan_default"), true);
+            }
+        }
+
+        // Price of Silence: when the silence ends, the boost starts.
+        if (t.contains(SILENCE_END) && now >= t.getLong(SILENCE_END)) {
+            t.remove(SILENCE_END);
+            t.putLong(BOOST_END, now + 300);
+            t.putInt(BOOST_BONUS, t.getInt(SILENCE_BONUS));
+            t.remove(SILENCE_BONUS);
+            if (v instanceof ServerPlayer sp) {
+                sp.displayClientMessage(Component.translatable("ui.arcane_additions.silence_over"), true);
+            }
+        }
+
+        // Delayed Bomb: explodes when the victim stands still.
+        if (t.contains(BOMB_END)) {
+            if (now >= t.getLong(BOMB_END) || !v.isAlive()) {
+                clearBomb(t);
+            } else {
+                double dx = v.getX() - t.getDouble(BOMB_X);
+                double dz = v.getZ() - t.getDouble(BOMB_Z);
+                t.putDouble(BOMB_X, v.getX());
+                t.putDouble(BOMB_Z, v.getZ());
+                if (dx * dx + dz * dz > 0.0004 || !v.onGround()) {
+                    t.putInt(BOMB_STILL, 0);
+                } else {
+                    int still = t.getInt(BOMB_STILL) + 1;
+                    t.putInt(BOMB_STILL, still);
+                    if (still >= 10 && now >= t.getLong(BOMB_ARM)) {
+                        detonate(v, t);
+                    }
+                }
+            }
+        }
     }
 
-    /** Overcharge: the next spell is stronger but costs double mana. */
+    private static void clearBomb(CompoundTag t) {
+        t.remove(BOMB_END);
+        t.remove(BOMB_ARM);
+        t.remove(BOMB_BY);
+        t.remove(BOMB_DAMAGE);
+        t.remove(BOMB_X);
+        t.remove(BOMB_Z);
+        t.remove(BOMB_STILL);
+    }
+
+    private static void detonate(LivingEntity v, CompoundTag t) {
+        float damage = t.getFloat(BOMB_DAMAGE);
+        Player caster = findPlayer(v, t.getString(BOMB_BY));
+        clearBomb(t);
+        double radius = 4;
+        List<LivingEntity> victims = v.level().getEntitiesOfClass(LivingEntity.class, v.getBoundingBox().inflate(radius));
+        busy = true;
+        try {
+            for (LivingEntity o : victims) {
+                if (o == caster || o.distanceToSqr(v) > radius * radius) continue;
+                o.invulnerableTime = 0;
+                if (caster != null) {
+                    DamageSources.applyDamage(o, damage, AddonSpells.DELAYED_BOMB.get().getDamageSource(caster));
+                } else {
+                    o.hurt(o.damageSources().magic(), damage);
+                }
+            }
+        } finally {
+            busy = false;
+        }
+        if (v.level() instanceof ServerLevel sl) {
+            sl.sendParticles(ParticleTypes.EXPLOSION, v.getX(), v.getY() + 0.5, v.getZ(), 6, 1.5, 0.5, 1.5, 0.0);
+            sl.sendParticles(ParticleTypes.FLAME, v.getX(), v.getY() + 0.5, v.getZ(), 40, 1.5, 0.5, 1.5, 0.1);
+            sl.playSound(null, v.getX(), v.getY(), v.getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.0f, 1.0f);
+        }
+    }
+
+    private static Player findPlayer(Entity near, String uuid) {
+        if (uuid == null || uuid.isEmpty()) return null;
+        try {
+            return near.level().getPlayerByUUID(UUID.fromString(uuid));
+        } catch (IllegalArgumentException ex) {
+            return null;
+        }
+    }
+
+    /** Price of Silence: no spells while silenced. */
+    @SubscribeEvent
+    public static void onSpellPreCast(SpellPreCastEvent e) {
+        Player p = e.getEntity();
+        if (p.level().isClientSide) return;
+        if (p.getPersistentData().getLong(SILENCE_END) > p.level().getGameTime()) {
+            e.setCanceled(true);
+            if (p instanceof ServerPlayer sp) {
+                sp.displayClientMessage(Component.translatable("ui.arcane_additions.silenced"), true);
+            }
+        }
+    }
+
     @SubscribeEvent
     public static void onSpellCast(SpellOnCastEvent e) {
         Player p = e.getEntity();
         if (p.level().isClientSide) return;
         CompoundTag t = p.getPersistentData();
-        if (t.getLong(OVER_END) > p.level().getGameTime()
-                && !e.getSpellId().equals(ArcaneAdditions.MODID + ":overcharge")) {
+        long now = p.level().getGameTime();
+        String id = e.getSpellId();
+
+        // Overcharge: the next spell is stronger but costs double mana.
+        if (t.getLong(OVER_END) > now && !id.equals(ArcaneAdditions.MODID + ":overcharge")) {
             e.setSpellLevel(e.getSpellLevel() + t.getInt(OVER_BONUS));
             e.setManaCost(e.getManaCost() * 2);
             t.remove(OVER_END);
             t.remove(OVER_BONUS);
+        }
+
+        // Price of Silence: the first spell after the silence is stronger and cheaper.
+        if (t.getLong(BOOST_END) > now) {
+            e.setSpellLevel(e.getSpellLevel() + t.getInt(BOOST_BONUS));
+            e.setManaCost(e.getManaCost() / 2);
+            t.remove(BOOST_END);
+            t.remove(BOOST_BONUS);
+        }
+
+        // Resonance Stake: casting near the stake makes it strike the closest enemy.
+        if (t.getLong(STAKE_END) > now && t.getInt(STAKE_CHARGES) > 0
+                && !id.equals(ArcaneAdditions.MODID + ":resonance_stake")
+                && p.level().dimension().location().toString().equals(t.getString(STAKE_DIM))) {
+            double sx = t.getDouble(STAKE_X), sy = t.getDouble(STAKE_Y), sz = t.getDouble(STAKE_Z);
+            if (p.distanceToSqr(sx, sy, sz) <= 14 * 14) {
+                Vec3 stake = new Vec3(sx, sy, sz);
+                LivingEntity best = null;
+                double bestDist = Double.MAX_VALUE;
+                for (LivingEntity o : p.level().getEntitiesOfClass(LivingEntity.class,
+                        new AABB(sx - 10, sy - 6, sz - 10, sx + 10, sy + 6, sz + 10))) {
+                    if (o == p || !o.isAlive() || DamageSources.isFriendlyFireBetween(p, o)) continue;
+                    double d = o.position().distanceToSqr(stake);
+                    if (d < bestDist) {
+                        bestDist = d;
+                        best = o;
+                    }
+                }
+                if (best != null) {
+                    float dmg = (4f + e.getManaCost() * 0.25f) * t.getFloat(STAKE_POWER);
+                    DamageSources.applyDamage(best, dmg, AddonSpells.RESONANCE_STAKE.get().getDamageSource(p));
+                    if (p.level() instanceof ServerLevel sl) {
+                        Vec3 to = best.position().add(0, best.getBbHeight() / 2, 0);
+                        for (int i = 0; i <= 12; i++) {
+                            Vec3 pt = stake.lerp(to, i / 12.0);
+                            sl.sendParticles(ParticleTypes.END_ROD, pt.x, pt.y, pt.z, 1, 0, 0, 0, 0);
+                        }
+                    }
+                    int left = t.getInt(STAKE_CHARGES) - 1;
+                    if (left <= 0) {
+                        t.remove(STAKE_END);
+                        t.remove(STAKE_CHARGES);
+                    } else {
+                        t.putInt(STAKE_CHARGES, left);
+                    }
+                }
+            }
         }
     }
 }
