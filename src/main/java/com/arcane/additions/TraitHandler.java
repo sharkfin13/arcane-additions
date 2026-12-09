@@ -11,6 +11,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -44,46 +45,70 @@ public class TraitHandler {
 
     // ---- rolling and announcing ----
 
-    /** 50% to get a trait; if you got one, 50% to get a second one. */
+    /** 50% to get a trait; if you got one, 50% to get a second one. The pool holds the 6 originals and every combo trait. */
     public static void roll(ServerPlayer p, boolean force) {
         if (!force && Trait.rolled(p)) return;
         Trait.setRolled(p, true);
         RandomSource r = p.getRandom();
-        List<Trait> pool = new ArrayList<>(List.of(Trait.values()));
+        List<Object> pool = new ArrayList<Object>(List.of(Trait.values()));
+        pool.addAll(ComboTraits.defs().values());
         Collections.shuffle(pool, new java.util.Random(r.nextLong()));
-        List<Trait> got = new ArrayList<>();
+        int count = 0;
         if (r.nextFloat() < 0.5f) {
-            got.add(pool.get(0));
+            count = 1;
             if (r.nextFloat() < 0.5f) {
-                got.add(pool.get(1));
+                count = 2;
+            }
+        }
+        List<Trait> got = new ArrayList<>();
+        List<ComboTraits.Def> combos = new ArrayList<>();
+        for (int i = 0; i < count && i < pool.size(); i++) {
+            Object o = pool.get(i);
+            if (o instanceof Trait t) {
+                got.add(t);
+            } else if (o instanceof ComboTraits.Def d) {
+                combos.add(d);
             }
         }
         Trait.set(p, got);
+        ComboTraits.set(p, combos);
         announce(p, true);
     }
 
     /** Shows the player's traits as chat text, with a description for each. */
     private static void announce(ServerPlayer p, boolean fresh) {
         List<Trait> list = Trait.get(p);
-        if (list.isEmpty()) {
+        List<ComboTraits.Def> combos = ComboTraits.get(p);
+        if (list.isEmpty() && combos.isEmpty()) {
             if (fresh) {
                 p.sendSystemMessage(Component.translatable("ui.arcane_additions.trait_none"));
             }
             return;
         }
         p.sendSystemMessage(Component.translatable(fresh ? "ui.arcane_additions.trait_gain" : "ui.arcane_additions.trait_header",
-                names(list)).withStyle(ChatFormatting.GOLD));
+                names(list, combos)).withStyle(ChatFormatting.GOLD));
         for (Trait t : list) {
             p.sendSystemMessage(Component.literal("  - ").append(t.displayName().withStyle(ChatFormatting.YELLOW))
                     .append(Component.literal(": ")).append(t.description().withStyle(ChatFormatting.GRAY)));
         }
+        for (ComboTraits.Def d : combos) {
+            p.sendSystemMessage(Component.literal("  - ").append(Component.literal(d.name).withStyle(ChatFormatting.YELLOW))
+                    .append(Component.literal(": ")).append(Component.literal(d.desc).withStyle(ChatFormatting.GRAY)));
+        }
     }
 
-    private static MutableComponent names(List<Trait> traits) {
+    private static MutableComponent names(List<Trait> traits, List<ComboTraits.Def> combos) {
         MutableComponent out = Component.empty();
-        for (int i = 0; i < traits.size(); i++) {
-            if (i > 0) out.append(Component.literal(", "));
-            out.append(traits.get(i).displayName());
+        boolean first = true;
+        for (Trait t : traits) {
+            if (!first) out.append(Component.literal(", "));
+            out.append(t.displayName());
+            first = false;
+        }
+        for (ComboTraits.Def d : combos) {
+            if (!first) out.append(Component.literal(", "));
+            out.append(Component.literal(d.name));
+            first = false;
         }
         return out;
     }
@@ -115,7 +140,7 @@ public class TraitHandler {
         e.getDispatcher().register(Commands.literal("traits")
                 .executes(ctx -> {
                     ServerPlayer p = ctx.getSource().getPlayerOrException();
-                    if (Trait.get(p).isEmpty()) {
+                    if (Trait.get(p).isEmpty() && ComboTraits.get(p).isEmpty()) {
                         p.sendSystemMessage(Component.translatable("ui.arcane_additions.trait_list_empty"));
                     } else {
                         announce(p, false);
@@ -132,6 +157,15 @@ public class TraitHandler {
                                 .executes(ctx -> {
                                     ServerPlayer p = ctx.getSource().getPlayerOrException();
                                     String id = StringArgumentType.getString(ctx, "id");
+                                    ComboTraits.Def def = ComboTraits.defs().get(id.toUpperCase());
+                                    if (def != null) {
+                                        List<ComboTraits.Def> list = new ArrayList<>(ComboTraits.get(p));
+                                        if (!list.contains(def)) list.add(def);
+                                        ComboTraits.set(p, list);
+                                        Trait.setRolled(p, true);
+                                        announce(p, true);
+                                        return 1;
+                                    }
                                     for (Trait t : Trait.values()) {
                                         if (t.id.equals(id)) {
                                             List<Trait> list = new ArrayList<>(Trait.get(p));
@@ -211,7 +245,8 @@ public class TraitHandler {
         }
     }
 
-    private static void setModifier(Player p, Attribute attr, UUID id, String name, double amount, AttributeModifier.Operation op) {
+    /** Sets (or removes, when the amount is 0) one of our transient attribute modifiers. */
+    static void setModifier(LivingEntity p, Attribute attr, UUID id, String name, double amount, AttributeModifier.Operation op) {
         AttributeInstance inst = p.getAttribute(attr);
         if (inst == null) return;
         AttributeModifier existing = inst.getModifier(id);
