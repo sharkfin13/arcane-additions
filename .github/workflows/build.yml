@@ -16,7 +16,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: 8.5
-      - run: pip install pillow && python tools/gen_icons.py
+      - run: pip install pillow && python tools/gen_icons.py && python tools/gen_scroll.py
       - run: mkdir -p src/main/resources && python tools/gen_traits.py src/main/resources/combo_traits.json
       - run: gradle build --no-daemon
       - uses: actions/upload-artifact@v4
