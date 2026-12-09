@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    { "item": "arcane_additions:random_scroll" },
+    { "item": "minecraft:diamond_block" }
+  ],
+  "result": { "item": "arcane_additions:random_scroll_lv2" }
+}
