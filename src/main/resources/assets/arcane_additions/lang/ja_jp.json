@@ -24,7 +24,7 @@
   "ui.arcane_additions.echo_ratio": "再現されるダメージ: %s%%",
   "ui.arcane_additions.repay": "終了時に返済: 溜めたダメージの%s%%",
   "ui.arcane_additions.overcharge": "次の呪文: レベル+%s、マナ消費2倍",
-  "ui.arcane_additions.stake_charges": "攻撃回数: %s回",
+  "ui.arcane_additions.stake_charges": "杭が次の呪文を%s回コピーする",
   "ui.arcane_additions.life_swap": "相手と体力の割合を入れ替える",
   "ui.arcane_additions.loan_amount": "マナを%s貸す(利子30%%で返済)",
   "ui.arcane_additions.bond_share": "味方のダメージの%s%%を自分が受ける",
