@@ -24,7 +24,7 @@
   "ui.arcane_additions.echo_ratio": "Replayed damage: %s%%",
   "ui.arcane_additions.repay": "Repaid at the end: %s%% of stored damage",
   "ui.arcane_additions.overcharge": "Next spell: +%s levels, double mana cost",
-  "ui.arcane_additions.stake_charges": "Strikes: %s",
+  "ui.arcane_additions.stake_charges": "The stake copies your next %s spells",
   "ui.arcane_additions.life_swap": "Swaps health percentage with the target",
   "ui.arcane_additions.loan_amount": "Lends %s mana, repaid with 30%% interest",
   "ui.arcane_additions.bond_share": "You take %s%% of the ally's damage",
