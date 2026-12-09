@@ -13,7 +13,7 @@ import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.RegistryObject;
 
-/** A creative tab that holds a scroll of every level of every spell from this addon. */
+/** A creative tab that holds the Random Scroll and a scroll of every level of every spell from this addon. */
 public class AddonTabs {
     private static final DeferredRegister<CreativeModeTab> TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, ArcaneAdditions.MODID);
@@ -21,7 +21,7 @@ public class AddonTabs {
     public static final RegistryObject<CreativeModeTab> SCROLLS = TABS.register("scrolls", () ->
             CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.arcane_additions.scrolls"))
-                    .icon(() -> new ItemStack(ItemRegistry.SCROLL.get()))
+                    .icon(() -> new ItemStack(AddonItems.RANDOM_SCROLL.get()))
                     .build());
 
     public static void register(IEventBus bus) {
@@ -31,6 +31,7 @@ public class AddonTabs {
 
     private static void fill(BuildCreativeModeTabContentsEvent event) {
         if (event.getTab() != SCROLLS.get()) return;
+        event.accept(AddonItems.RANDOM_SCROLL.get());
         for (RegistryObject<AbstractSpell> entry : AddonSpells.all()) {
             AbstractSpell spell = entry.get();
             if (!spell.isEnabled()) continue;
