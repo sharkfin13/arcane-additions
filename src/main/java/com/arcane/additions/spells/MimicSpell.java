@@ -18,8 +18,10 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * Mimic: casts a random spell that a random player (on the server) is carrying, at the level of the copy they hold.
+ * Mimic: casts a random spell that a random player (on the server) is carrying.
  * "Carrying" means any spell in the container of an item in their inventory: scrolls, spellbooks, imbued gear.
+ * The copied spell is cast at the level whose rarity is the same as the rarity of this Mimic's own level;
+ * if the copied spell has no level of that rarity, it is cast at its maximum level.
  */
 @AutoSpellConfig
 public class MimicSpell extends AddonSpell {
@@ -30,39 +32,49 @@ public class MimicSpell extends AddonSpell {
     }
 
     /** Every spell found in the inventory of the player (the Mimic itself is skipped). */
-    private static List<SpellData> ownedSpells(ServerPlayer owner) {
-        List<SpellData> out = new ArrayList<>();
+    private static List<AbstractSpell> ownedSpells(ServerPlayer owner) {
+        List<AbstractSpell> out = new ArrayList<>();
         for (int i = 0; i < owner.getInventory().getContainerSize(); i++) {
             ItemStack stack = owner.getInventory().getItem(i);
             if (stack.isEmpty() || !ISpellContainer.isSpellContainer(stack)) continue;
             for (SpellData data : ISpellContainer.get(stack).getActiveSpells()) {
                 AbstractSpell spell = data.getSpell();
                 if (spell == null || spell == SpellRegistry.none() || spell instanceof MimicSpell) continue;
-                out.add(data);
+                out.add(spell);
             }
         }
         return out;
     }
 
+    /** The level of the spell that has the given rarity (the highest such level), or its maximum level if none has. */
+    private static int levelForRarity(AbstractSpell spell, SpellRarity rarity) {
+        int max = Math.max(spell.getMinLevel(), spell.getMaxLevel());
+        for (int lvl = max; lvl >= spell.getMinLevel(); lvl--) {
+            if (spell.getRarity(lvl) == rarity) return lvl;
+        }
+        return max;
+    }
+
     @Override
     public void onCast(Level level, int spellLevel, LivingEntity caster, CastSource source, MagicData data) {
         if (level instanceof ServerLevel sl && caster instanceof ServerPlayer sp && sl.getServer() != null) {
+            SpellRarity rarity = getRarity(spellLevel);
             List<ServerPlayer> players = new ArrayList<>(sl.getServer().getPlayerList().getPlayers());
             Collections.shuffle(players, new Random(level.random.nextLong()));
             boolean done = false;
             for (ServerPlayer owner : players) {
-                List<SpellData> pool = ownedSpells(owner);
+                List<AbstractSpell> pool = ownedSpells(owner);
                 if (pool.isEmpty()) continue;
-                SpellData pick = pool.get(level.random.nextInt(pool.size()));
-                AbstractSpell spell = pick.getSpell();
+                AbstractSpell spell = pool.get(level.random.nextInt(pool.size()));
+                int castLevel = levelForRarity(spell, rarity);
                 sl.sendParticles(ParticleTypes.WITCH, sp.getX(), sp.getY() + 1.0, sp.getZ(), 25, 0.4, 0.6, 0.4, 0.1);
                 try {
-                    spell.onCast(level, pick.getLevel(), caster, CastSource.NONE, MagicData.getPlayerMagicData(sp));
+                    spell.onCast(level, castLevel, caster, CastSource.NONE, MagicData.getPlayerMagicData(sp));
                 } catch (Exception ignored) {
                     // A spell that cannot be cast this way is simply lost.
                 }
                 sp.displayClientMessage(Component.translatable("ui.arcane_additions.mimic_result",
-                        spell.getDisplayName(sp), pick.getLevel(), owner.getDisplayName()), true);
+                        spell.getDisplayName(sp), castLevel, owner.getDisplayName()), true);
                 done = true;
                 break;
             }
