@@ -1,9 +1,0 @@
-{
-  "type": "minecraft:crafting_shapeless",
-  "ingredients": [
-    { "item": "arcane_additions:random_scroll" },
-    { "item": "minecraft:netherite_block" },
-    { "item": "minecraft:nether_star" }
-  ],
-  "result": { "item": "arcane_additions:random_scroll_lv5" }
-}
