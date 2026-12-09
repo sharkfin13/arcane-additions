@@ -52,8 +52,8 @@
   "spell.arcane_additions.delayed_bomb.desc": "対象に爆弾を仕掛ける。対象が立ち止まった瞬間に、大爆発を起こす。",
   "spell.arcane_additions.delayed_bomb.guide": "対象に爆弾を仕掛けます。対象が立ち止まった瞬間に、周囲を巻き込む大爆発が起きます。爆発は周囲の敵を吹き飛ばします。",
   "spell.arcane_additions.mimic": "モノマネ",
-  "spell.arcane_additions.mimic.desc": "サーバーのランダムなプレイヤーが持っているランダムな呪文を唱える。威力はモノマネのレア度に合わせたレベルで、そのレア度のレベルがなければ最大レベルで唱える。",
-  "spell.arcane_additions.mimic.guide": "サーバーにいるランダムなプレイヤー(自分を含む)のインベントリから、巻物・スペルブック・呪文つきの装備などに入っているランダムな呪文を選んで唱えます。唱えるレベルは、このモノマネのレベルと同じレア度のレベルです。その呪文にそのレア度のレベルがなければ、最大レベルで唱えます。モノマネ自身は選ばれません。",
+  "spell.arcane_additions.mimic.desc": "自分以外のランダムなプレイヤーが装備している呪文をランダムに唱える。威力はモノマネのレア度に合わせたレベルで、そのレア度のレベルがなければ最大レベルで唱える。",
+  "spell.arcane_additions.mimic.guide": "自分以外のランダムなプレイヤーを選び、その人が装備しているアクセサリー(スペルブック、指輪など)、手に持っている武器、防具に入っているランダムな呪文を唱えます。インベントリに入っているだけの巻物などと、自分の呪文は対象外です。唱えるレベルは、このモノマネのレベルと同じレア度のレベルです。その呪文にそのレア度のレベルがなければ、最大レベルで唱えます。モノマネ自身は選ばれません。",
   "ui.arcane_additions.chain_share": "分け合うダメージ: %s%%",
   "ui.arcane_additions.echo_ratio": "再現されるダメージ: %s%%",
   "ui.arcane_additions.repay": "終了時に返済: 溜めたダメージの%s%%",
@@ -68,5 +68,5 @@
   "ui.arcane_additions.silence_over": "沈黙が終わった: 次の呪文が強化される",
   "ui.arcane_additions.loan_default": "借りたマナを返せなかった",
   "ui.arcane_additions.mimic_result": "「%s」(レベル%s)をモノマネした(持ち主: %s)",
-  "ui.arcane_additions.mimic_none": "誰も呪文を持っていない"
+  "ui.arcane_additions.mimic_none": "他のプレイヤーが装備している呪文がない"
 }
