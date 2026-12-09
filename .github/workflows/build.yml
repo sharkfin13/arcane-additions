@@ -27,3 +27,12 @@ jobs:
           tag_name: latest
           name: Latest build
           files: build/libs/*.jar
+      - name: Prune old jars (keep newest 3)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh api "repos/${{ github.repository }}/releases/tags/latest" \
+            --jq '.assets | sort_by(.created_at) | reverse | .[3:] | .[].id' \
+            | while read -r id; do
+                gh api -X DELETE "repos/${{ github.repository }}/releases/assets/$id"
+              done
