@@ -6,17 +6,18 @@ import io.redspace.ironsspellbooks.api.magic.MagicData;
 import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
 import io.redspace.ironsspellbooks.api.spells.*;
 import io.redspace.ironsspellbooks.api.util.Utils;
-import net.minecraft.core.Rotations;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.FloatTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Display;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.decoration.ArmorStand;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -52,32 +53,11 @@ public class ResonanceStakeSpell extends AddonSpell {
         long now = level.getGameTime();
 
         if (level instanceof ServerLevel sl) {
-            // Replace a previous scarecrow of this caster.
+            // Replace a previous scarecrow of this caster (uses the old position stored in the caster's data).
             if (t.contains(StakeStandHandler.STAND_KEY)) {
-                StakeStandHandler.remove(sl, t);
+                StakeStandHandler.remove(sl, caster);
             }
-            ArmorStand stand = new ArmorStand(sl, pos.x, pos.y, pos.z);
-            stand.setNoGravity(true);
-            stand.setInvulnerable(true);
-            stand.setShowArms(true);
-            stand.setNoBasePlate(true);
-            stand.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.CARVED_PUMPKIN));
-            stand.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.LEATHER_CHESTPLATE));
-            stand.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.LEATHER_LEGGINGS));
-            stand.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.STICK));
-            // Arms spread wide, like a scarecrow.
-            stand.setLeftArmPose(new Rotations(0f, 0f, -90f));
-            stand.setRightArmPose(new Rotations(0f, 0f, 90f));
-            stand.setYRot(caster.getYRot() + 180f);
-            // Marker: no hitbox, and no one can take its items.
-            CompoundTag tag = new CompoundTag();
-            stand.saveWithoutId(tag);
-            tag.putBoolean("Marker", true);
-            tag.putInt("DisabledSlots", 4144959);
-            stand.load(tag);
-            stand.getPersistentData().putLong(StakeStandHandler.STAND_END, now + DURATION_TICKS + 20);
-            sl.addFreshEntity(stand);
-            t.putString(StakeStandHandler.STAND_KEY, stand.getUUID().toString());
+            buildScarecrow(sl, pos, caster, now);
             sl.sendParticles(ParticleTypes.END_ROD, pos.x, pos.y + 1.0, pos.z, 20, 0.3, 0.6, 0.3, 0.05);
             sl.sendParticles(ParticleTypes.POOF, pos.x, pos.y + 0.2, pos.z, 10, 0.3, 0.1, 0.3, 0.02);
         }
@@ -90,5 +70,61 @@ public class ResonanceStakeSpell extends AddonSpell {
         t.putDouble(ArcaneHandler.STAKE_Z, pos.z);
         t.putString(ArcaneHandler.STAKE_DIM, level.dimension().location().toString());
         super.onCast(level, spellLevel, caster, source, data);
+    }
+
+    /** Builds a scarecrow out of block display entities: a pole, a hay body, hay arms and a pumpkin head. */
+    private void buildScarecrow(ServerLevel sl, Vec3 pos, LivingEntity caster, long now) {
+        String tag = "aa_scarecrow_" + caster.getUUID();
+        caster.getPersistentData().putString(StakeStandHandler.STAND_KEY, tag);
+        long end = now + DURATION_TICKS + 20;
+
+        // The pumpkin face looks toward the caster.
+        Direction face = Direction.getNearest(caster.getX() - pos.x, 0, caster.getZ() - pos.z);
+        if (face.getAxis() == Direction.Axis.Y) face = Direction.SOUTH;
+
+        // pole
+        part(sl, pos, tag, end, "minecraft:oak_log", null, -0.1f, 0f, -0.1f, 0.2f, 1.5f, 0.2f);
+        // body
+        part(sl, pos, tag, end, "minecraft:hay_block", null, -0.25f, 0.55f, -0.17f, 0.5f, 0.6f, 0.34f);
+        // arms spread wide
+        part(sl, pos, tag, end, "minecraft:hay_block", null, -0.8f, 0.95f, -0.12f, 1.6f, 0.22f, 0.24f);
+        // head
+        part(sl, pos, tag, end, "minecraft:carved_pumpkin", face.getName(), -0.22f, 1.15f, -0.22f, 0.44f, 0.44f, 0.44f);
+        // hat
+        part(sl, pos, tag, end, "minecraft:dark_oak_planks", null, -0.3f, 1.57f, -0.3f, 0.6f, 0.06f, 0.6f);
+        part(sl, pos, tag, end, "minecraft:dark_oak_planks", null, -0.17f, 1.6f, -0.17f, 0.34f, 0.3f, 0.34f);
+    }
+
+    private void part(ServerLevel sl, Vec3 pos, String tag, long end, String block, String facing,
+                      float tx, float ty, float tz, float sx, float sy, float sz) {
+        Display.BlockDisplay d = EntityType.BLOCK_DISPLAY.create(sl);
+        if (d == null) return;
+        CompoundTag nbt = new CompoundTag();
+        d.saveWithoutId(nbt);
+        CompoundTag state = new CompoundTag();
+        state.put("Name", StringTag.valueOf(block));
+        if (facing != null) {
+            CompoundTag props = new CompoundTag();
+            props.putString("facing", facing);
+            state.put("Properties", props);
+        }
+        nbt.put("block_state", state);
+        CompoundTag tr = new CompoundTag();
+        tr.put("translation", floats(tx, ty, tz));
+        tr.put("left_rotation", floats(0f, 0f, 0f, 1f));
+        tr.put("scale", floats(sx, sy, sz));
+        tr.put("right_rotation", floats(0f, 0f, 0f, 1f));
+        nbt.put("transformation", tr);
+        d.load(nbt);
+        d.setPos(pos.x, pos.y, pos.z);
+        d.addTag(tag);
+        d.getPersistentData().putLong(StakeStandHandler.STAND_END, end);
+        sl.addFreshEntity(d);
+    }
+
+    private static ListTag floats(float... values) {
+        ListTag list = new ListTag();
+        for (float v : values) list.add(FloatTag.valueOf(v));
+        return list;
     }
 }
