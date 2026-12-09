@@ -37,64 +37,73 @@ for n,(fg,bg) in spells.items():
         g.ellipse([14,22,50,58],fill=fg); g.line([42,22,50,10],fill=fg,width=4)
     im.save(d+n+'.png')
 
-# ---- Random Scroll item textures (16x16): a parchment scroll with a glowing rune diamond ----
+# ---- Scroll item textures (16x16): shaded parchment, gold rollers, red ribbon with a gem ----
 ti='src/main/resources/assets/arcane_additions/textures/item/'
 os.makedirs(ti, exist_ok=True)
 
-ART = [
-"................",
-"..oooooooooooo..",
-".oHHHHHHHHHHHHo.",
-".oPPPPPPPPPPPPo.",
-".oSSSSSSSSSSSSo.",
-"..oDDDDDDDDDDo..",
-"..oPPPPrrPPPPo..",
-"..oPPPrPPrPPPo..",
-"..oPPrPGgPrPPo..",
-"..oPPrPggPrPPo..",
-"..oPPPrPPrPPPo..",
-"..oPPPPrrPPPPo..",
-"..oSSSSSSSSSSo..",
-".oHHHHHHHHHHHHo.",
-".oPPPPPPPPPPPPo.",
-"..oooooooooooo..",
-]
-SPARKS = [(0,6),(15,8),(1,10),(14,4),(0,13)]
-BASE = {'o':(62,38,22),'H':(255,246,214),'P':(238,222,172),'S':(204,176,120),'D':(150,120,78)}
-RAINBOW = [(255,90,120),(255,200,70),(110,230,140),(90,200,255),(190,110,255)]
+OUT=(46,28,18)
+GOLD=[(255,240,150),(240,190,60),(196,138,36),(120,78,24)]
+PARCH=[(255,248,222),(244,228,180),(222,196,140),(176,146,98)]
+RED=[(224,70,80),(160,30,48),(98,16,30)]
+RAINBOW=[(255,90,120),(255,200,70),(110,230,140),(90,200,255),(190,110,255)]
 
-def lighten(c, f=0.55):
-    return tuple(int(v+(255-v)*f) for v in c)
+def lighten(c,f): return tuple(int(v+(255-v)*f) for v in c)
+def darken(c,f): return tuple(int(v*(1-f)) for v in c)
 
 def make_scroll(color, sparks, rainbow=False):
-    im = Image.new('RGBA',(16,16),(0,0,0,0)); px = im.load()
-    ri = 0
-    for y,row in enumerate(ART):
-        for x,ch in enumerate(row):
-            if ch=='.': continue
-            if ch in BASE: c = BASE[ch]
-            elif ch=='r':
-                if rainbow:
-                    c = RAINBOW[ri % 5]; ri += 1
-                else: c = color
-            elif ch=='g': c = RAINBOW[3] if rainbow else color
-            elif ch=='G': c = lighten(RAINBOW[3] if rainbow else color)
-            px[x,y] = c+(255,)
+    im=Image.new('RGBA',(16,16),(0,0,0,0)); px=im.load()
+    def put(x,y,c):
+        if 0<=x<16 and 0<=y<16: px[x,y]=tuple(c)+(255,)
+    for y in range(3,13):
+        for x in range(3,13):
+            t=PARCH[1]
+            if x==3: t=PARCH[0]
+            elif x<=4: t=PARCH[0] if y%2==0 else PARCH[1]
+            elif x==12: t=PARCH[3]
+            elif x==11: t=PARCH[2]
+            if y in (3,4) and 4<=x<=11: t=PARCH[2] if y==3 else (PARCH[2] if x>8 else PARCH[1])
+            if y==12 and 4<=x<=11: t=PARCH[2]
+            put(x,y,t)
+    for y in range(3,13):
+        put(2,y,OUT); put(13,y,OUT)
+    for (y,xs) in ((5,(5,6,8,10)),(10,(5,7,9,10))):
+        for x in xs: put(x,y,PARCH[3])
+    put(6,5,PARCH[2]); put(9,10,PARCH[2])
+    for x in range(3,13):
+        put(x,7,RED[0] if x<8 else RED[1]); put(x,8,RED[1] if x<8 else RED[2])
+    for x in (3,12):
+        put(x,7,GOLD[1]); put(x,8,GOLD[2])
+    cells=[(7,7),(8,7),(7,8),(8,8)]
+    for i,(x,y) in enumerate(cells):
+        if rainbow: c=RAINBOW[(i*2)%5]
+        else: c=lighten(color,0.55) if i==0 else (color if i in (1,2) else darken(color,0.35))
+        put(x,y,c)
+    for (x,y) in ((6,7),(9,7),(6,8),(9,8)): put(x,y,GOLD[1])
+    put(7,6,GOLD[0]); put(8,6,GOLD[1])
+    put(7,9,GOLD[2]); put(8,9,GOLD[2])
+    def roller(y0):
+        for x in range(2,14):
+            put(x,y0,GOLD[0] if 3<=x<=9 else GOLD[1])
+            put(x,y0+1,GOLD[1] if x<10 else GOLD[2])
+        for y in (y0,y0+1):
+            put(1,y,GOLD[0] if y==y0 else GOLD[1]); put(14,y,GOLD[2] if y==y0 else GOLD[3])
+            put(0,y,OUT); put(15,y,OUT)
+        for x in range(1,15):
+            put(x,y0-1,OUT); put(x,y0+2,OUT)
+    roller(1); roller(13)
+    for x in range(3,13): put(x,4,PARCH[2])
+    pos=[(0,6),(15,9),(1,10),(14,5),(0,3)]
     for i in range(sparks):
-        x,y = SPARKS[i]
-        c = RAINBOW[i%5] if rainbow else lighten(color,0.3)
-        px[x,y] = c+(255,)
+        x,y=pos[i]
+        put(x,y,RAINBOW[i%5] if rainbow else lighten(color,0.4))
     return im
 
-# all random: rainbow rune and sparkles
 make_scroll((255,255,255),5,True).save(ti+'random_scroll.png')
-
-# fixed level N: rune colour by level, N sparkles
-level_colors={1:(170,170,180),2:(80,200,110),3:(70,150,255),4:(190,90,255),5:(255,190,50)}
+level_colors={1:(170,170,185),2:(80,200,110),3:(70,150,255),4:(190,90,255),5:(255,190,50)}
 for lv,col in level_colors.items():
     make_scroll(col,lv).save(ti+'random_scroll_lv%d.png'%lv)
 
-# Ancient Relic Block texture (16x16)
+# Ancient Relic Block texture (16x16) - no longer used, harmless
 tb='src/main/resources/assets/arcane_additions/textures/block/'
 os.makedirs(tb, exist_ok=True)
 rnd=random.Random(7)
@@ -106,7 +115,4 @@ for x in range(16):
 g=ImageDraw.Draw(im)
 g.rectangle([0,0,15,15],outline=(52,34,32,255))
 g.rectangle([1,1,14,14],outline=(120,84,70,255))
-for (x,y) in [(4,4),(11,5),(7,9),(5,12),(12,11)]:
-    g.rectangle([x,y,x+1,y+1],fill=(255,196,90,255))
-g.line([3,8,12,8],fill=(60,40,38,255))
 im.save(tb+'ancient_relic_block.png')
