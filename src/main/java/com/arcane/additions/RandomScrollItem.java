@@ -4,6 +4,7 @@ import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.api.spells.ISpellContainer;
 import io.redspace.ironsspellbooks.registries.ItemRegistry;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -14,7 +15,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
@@ -29,6 +32,21 @@ public class RandomScrollItem extends Item {
     public RandomScrollItem(int fixedLevel) {
         super(new Item.Properties().stacksTo(16).rarity(fixedLevel >= 4 || fixedLevel == 0 ? Rarity.EPIC : Rarity.RARE));
         this.fixedLevel = fixedLevel;
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+        if (fixedLevel == 0) {
+            tooltip.add(Component.translatable("item.arcane_additions.random_scroll.desc").withStyle(ChatFormatting.GRAY));
+        } else {
+            tooltip.add(Component.translatable("item.arcane_additions.random_scroll_lv.desc", fixedLevel).withStyle(ChatFormatting.GRAY));
+        }
+        if (fixedLevel < 5) {
+            tooltip.add(Component.translatable("item.arcane_additions.random_scroll.upgrade." + (fixedLevel + 1))
+                    .withStyle(ChatFormatting.GOLD));
+        } else {
+            tooltip.add(Component.translatable("item.arcane_additions.random_scroll.upgrade.max").withStyle(ChatFormatting.GOLD));
+        }
     }
 
     @Override
