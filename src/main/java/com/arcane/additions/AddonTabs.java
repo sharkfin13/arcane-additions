@@ -7,13 +7,14 @@ import io.redspace.ironsspellbooks.registries.ItemRegistry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.RegistryObject;
 
-/** A creative tab that holds the Random Scroll and a scroll of every level of every spell from this addon. */
+/** A creative tab that holds the Random Scrolls and a scroll of every level of every spell from this addon. */
 public class AddonTabs {
     private static final DeferredRegister<CreativeModeTab> TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, ArcaneAdditions.MODID);
@@ -32,6 +33,9 @@ public class AddonTabs {
     private static void fill(BuildCreativeModeTabContentsEvent event) {
         if (event.getTab() != SCROLLS.get()) return;
         event.accept(AddonItems.RANDOM_SCROLL.get());
+        for (RegistryObject<Item> lvScroll : AddonItems.LEVEL_SCROLLS) {
+            event.accept(lvScroll.get());
+        }
         for (RegistryObject<AbstractSpell> entry : AddonSpells.all()) {
             AbstractSpell spell = entry.get();
             if (!spell.isEnabled()) continue;
