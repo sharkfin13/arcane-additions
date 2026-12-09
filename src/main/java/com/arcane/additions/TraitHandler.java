@@ -4,10 +4,14 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import io.redspace.ironsspellbooks.api.events.SpellOnCastEvent;
 import io.redspace.ironsspellbooks.api.magic.MagicData;
 import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
+import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -41,7 +45,7 @@ public class TraitHandler {
     private static final String LAST_Z = "aa_last_z";
     private static final String LEDGER = "aa_ledger";
 
-    // ---- rolling ----
+    // ---- rolling and announcing ----
 
     /** 50% to get a trait; if you got one, 50% to get a second one. */
     public static void roll(ServerPlayer p, boolean force) {
@@ -58,10 +62,36 @@ public class TraitHandler {
             }
         }
         Trait.set(p, got);
-        if (got.isEmpty()) {
-            p.sendSystemMessage(Component.translatable("ui.arcane_additions.trait_none"));
-        } else {
-            p.sendSystemMessage(Component.translatable("ui.arcane_additions.trait_gain", names(got)));
+        announce(p, true);
+    }
+
+    /** Shows the player's traits as text: a big title when newly rolled, plus a chat list with descriptions. */
+    private static void announce(ServerPlayer p, boolean fresh) {
+        List<Trait> list = Trait.get(p);
+        if (fresh) {
+            p.connection.send(new ClientboundSetTitlesAnimationPacket(10, 90, 25));
+            if (list.isEmpty()) {
+                p.connection.send(new ClientboundSetSubtitleTextPacket(
+                        Component.translatable("ui.arcane_additions.trait_none").withStyle(ChatFormatting.GRAY)));
+                p.connection.send(new ClientboundSetTitleTextPacket(
+                        Component.translatable("ui.arcane_additions.trait_none_title").withStyle(ChatFormatting.GRAY)));
+            } else {
+                p.connection.send(new ClientboundSetSubtitleTextPacket(
+                        Component.translatable("ui.arcane_additions.trait_gain_subtitle").withStyle(ChatFormatting.YELLOW)));
+                p.connection.send(new ClientboundSetTitleTextPacket(names(list).withStyle(ChatFormatting.GOLD)));
+            }
+        }
+        if (list.isEmpty()) {
+            if (fresh) {
+                p.sendSystemMessage(Component.translatable("ui.arcane_additions.trait_none"));
+            }
+            return;
+        }
+        p.sendSystemMessage(Component.translatable(fresh ? "ui.arcane_additions.trait_gain" : "ui.arcane_additions.trait_header",
+                names(list)).withStyle(ChatFormatting.GOLD));
+        for (Trait t : list) {
+            p.sendSystemMessage(Component.literal("  - ").append(t.displayName().withStyle(ChatFormatting.YELLOW))
+                    .append(Component.literal(": ")).append(t.description().withStyle(ChatFormatting.GRAY)));
         }
     }
 
@@ -77,7 +107,11 @@ public class TraitHandler {
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent e) {
         if (e.getEntity() instanceof ServerPlayer sp) {
-            roll(sp, false);
+            if (Trait.rolled(sp)) {
+                announce(sp, false);
+            } else {
+                roll(sp, false);
+            }
         }
     }
 
@@ -97,15 +131,10 @@ public class TraitHandler {
         e.getDispatcher().register(Commands.literal("traits")
                 .executes(ctx -> {
                     ServerPlayer p = ctx.getSource().getPlayerOrException();
-                    List<Trait> list = Trait.get(p);
-                    if (list.isEmpty()) {
+                    if (Trait.get(p).isEmpty()) {
                         p.sendSystemMessage(Component.translatable("ui.arcane_additions.trait_list_empty"));
                     } else {
-                        p.sendSystemMessage(Component.translatable("ui.arcane_additions.trait_header"));
-                        for (Trait t : list) {
-                            p.sendSystemMessage(Component.literal("- ").append(t.displayName())
-                                    .append(Component.literal(": ")).append(t.description()));
-                        }
+                        announce(p, false);
                     }
                     return 1;
                 })
@@ -125,7 +154,7 @@ public class TraitHandler {
                                             if (!list.contains(t)) list.add(t);
                                             Trait.set(p, list);
                                             Trait.setRolled(p, true);
-                                            p.sendSystemMessage(Component.translatable("ui.arcane_additions.trait_gain", t.displayName()));
+                                            announce(p, true);
                                             return 1;
                                         }
                                     }
