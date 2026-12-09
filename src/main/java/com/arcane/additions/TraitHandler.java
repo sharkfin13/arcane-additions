@@ -27,6 +27,7 @@ import java.util.function.Supplier;
 /**
  * Traits: every player is born with one trait. A trait raises one stat and, in exchange, lowers a different one
  * by the same amount (or the other way round: the debuff can come first in the text).
+ * The amount is 5% to 100% in steps of 5% (when max health is the lowered stat it is at most 50%, so nobody dies of it).
  * Eating a golden carrot while Regeneration is active removes the trait for good.
  * Stored on the player under Forge's "PlayerPersisted" tag, so it survives death.
  */
@@ -37,6 +38,7 @@ public class TraitHandler {
     private record Stat(String id, String name, Supplier<Attribute> attribute) {
     }
 
+    private static final int HEALTH = 0;
     private static final Stat[] STATS = {
             new Stat("health", "最大体力", () -> Attributes.MAX_HEALTH),
             new Stat("attack", "攻撃力", () -> Attributes.ATTACK_DAMAGE),
@@ -50,14 +52,11 @@ public class TraitHandler {
             new Stat("cast_time", "詠唱短縮", AttributeRegistry.CAST_TIME_REDUCTION::get),
     };
 
-    /** Strength of the buff and of the debuff, in percent. */
-    private static final int[] TIER_PERCENT = {10, 20, 30};
-    private static final String[] TIER_NAME = {"小", "中", "大"};
-
     private static final String PERSISTED = "PlayerPersisted";
     private static final String KEY_BUFF = "aa_trait_buff";
     private static final String KEY_DEBUFF = "aa_trait_debuff";
-    private static final String KEY_TIER = "aa_trait_tier";
+    /** The strength in percent (5, 10, ... 100). */
+    private static final String KEY_PERCENT = "aa_trait_percent";
     private static final String KEY_DEBUFF_FIRST = "aa_trait_debuff_first";
     private static final String KEY_ROLLED = "aa_trait_rolled";
     /** Set when the trait was removed, so that a new one is not rolled on the next login. */
@@ -75,6 +74,10 @@ public class TraitHandler {
         return UUID.nameUUIDFromBytes(("arcane_additions:trait:" + s.id()).getBytes(StandardCharsets.UTF_8));
     }
 
+    private static int percentOf(CompoundTag t) {
+        return Math.max(5, Math.min(100, t.getInt(KEY_PERCENT)));
+    }
+
     // ---- rolling ----
 
     /** Gives the player a random trait: one stat up, a different stat down, the same amount for both. */
@@ -82,10 +85,11 @@ public class TraitHandler {
         int buff = p.getRandom().nextInt(STATS.length);
         int debuff = p.getRandom().nextInt(STATS.length - 1);
         if (debuff >= buff) debuff++;
+        int steps = debuff == HEALTH ? 10 : 20;
         CompoundTag t = persisted(p);
         t.putInt(KEY_BUFF, buff);
         t.putInt(KEY_DEBUFF, debuff);
-        t.putInt(KEY_TIER, p.getRandom().nextInt(TIER_PERCENT.length));
+        t.putInt(KEY_PERCENT, (p.getRandom().nextInt(steps) + 1) * 5);
         t.putBoolean(KEY_DEBUFF_FIRST, p.getRandom().nextBoolean());
         t.putBoolean(KEY_ROLLED, true);
         t.putBoolean(KEY_REMOVED, false);
@@ -97,7 +101,8 @@ public class TraitHandler {
         CompoundTag t = persisted(p);
         return t.getBoolean(KEY_ROLLED) && !t.getBoolean(KEY_REMOVED)
                 && t.getInt(KEY_BUFF) >= 0 && t.getInt(KEY_BUFF) < STATS.length
-                && t.getInt(KEY_DEBUFF) >= 0 && t.getInt(KEY_DEBUFF) < STATS.length;
+                && t.getInt(KEY_DEBUFF) >= 0 && t.getInt(KEY_DEBUFF) < STATS.length
+                && t.getInt(KEY_PERCENT) > 0;
     }
 
     /** "A が 20% 上がる代わりに、B が 20% 下がる" (or the debuff first). */
@@ -105,7 +110,7 @@ public class TraitHandler {
         CompoundTag t = persisted(p);
         Stat buff = STATS[t.getInt(KEY_BUFF)];
         Stat debuff = STATS[t.getInt(KEY_DEBUFF)];
-        int percent = TIER_PERCENT[Math.max(0, Math.min(TIER_PERCENT.length - 1, t.getInt(KEY_TIER)))];
+        int percent = percentOf(t);
         String up = buff.name() + "が" + percent + "%上がる";
         String down = debuff.name() + "が" + percent + "%下がる";
         String text = t.getBoolean(KEY_DEBUFF_FIRST) ? down + "代わりに、" + up : up + "代わりに、" + down;
@@ -117,10 +122,7 @@ public class TraitHandler {
             p.sendSystemMessage(Component.literal("体質はありません。").withStyle(ChatFormatting.GRAY));
             return;
         }
-        CompoundTag t = persisted(p);
-        String tier = TIER_NAME[Math.max(0, Math.min(TIER_NAME.length - 1, t.getInt(KEY_TIER)))];
-        p.sendSystemMessage(Component.literal((fresh ? "体質を授かった: " : "あなたの体質: ") + "(" + tier + ")")
-                .withStyle(ChatFormatting.GOLD));
+        p.sendSystemMessage(Component.literal(fresh ? "体質を授かった:" : "あなたの体質:").withStyle(ChatFormatting.GOLD));
         p.sendSystemMessage(Component.literal("  - ").append(describe(p).copy().withStyle(ChatFormatting.YELLOW)));
     }
 
@@ -132,9 +134,11 @@ public class TraitHandler {
         CompoundTag t = persisted(p);
         int buff = has ? t.getInt(KEY_BUFF) : -1;
         int debuff = has ? t.getInt(KEY_DEBUFF) : -1;
-        double amount = has ? TIER_PERCENT[Math.max(0, Math.min(TIER_PERCENT.length - 1, t.getInt(KEY_TIER)))] / 100.0 : 0;
+        double amount = has ? percentOf(t) / 100.0 : 0;
         for (int i = 0; i < STATS.length; i++) {
             double value = i == buff ? amount : (i == debuff ? -amount : 0);
+            // Never let max health fall to half or less, whatever the stored value says.
+            if (i == HEALTH && value < -0.5) value = -0.5;
             setModifier(p, STATS[i], value);
         }
     }
