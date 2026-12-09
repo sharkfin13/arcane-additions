@@ -4,22 +4,28 @@ import io.redspace.ironsspellbooks.api.magic.MagicData;
 import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.api.spells.*;
+import io.redspace.ironsspellbooks.item.Scroll;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import top.theillusivec4.curios.api.CuriosApi;
+import top.theillusivec4.curios.api.SlotResult;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Random;
+import java.util.function.Predicate;
 
 /**
- * Mimic: casts a random spell that a random player (on the server) is carrying.
- * "Carrying" means any spell in the container of an item in their inventory: scrolls, spellbooks, imbued gear.
+ * Mimic: casts a random spell that a random OTHER player on the server has equipped.
+ * Only worn gear counts: items in Curios slots (spellbook, rings, necklaces...), the weapon in either hand and armor.
+ * Spells that merely sit in someone's inventory (scrolls and so on) and your own spells are never picked.
  * The copied spell is cast at the level whose rarity is the same as the rarity of this Mimic's own level;
  * if the copied spell has no level of that rarity, it is cast at its maximum level.
  */
@@ -31,17 +37,28 @@ public class MimicSpell extends AddonSpell {
                 CastType.INSTANT, 0, 30, 5, 1, 0);
     }
 
-    /** Every spell found in the inventory of the player (the Mimic itself is skipped). */
-    private static List<AbstractSpell> ownedSpells(ServerPlayer owner) {
+    /** Adds every spell in the container of the stack (scrolls and the Mimic itself are skipped). */
+    private static void collect(ItemStack stack, List<AbstractSpell> out) {
+        if (stack.isEmpty() || stack.getItem() instanceof Scroll || !ISpellContainer.isSpellContainer(stack)) return;
+        for (SpellData data : ISpellContainer.get(stack).getActiveSpells()) {
+            AbstractSpell spell = data.getSpell();
+            if (spell == null || spell == SpellRegistry.none() || spell instanceof MimicSpell) continue;
+            out.add(spell);
+        }
+    }
+
+    /** Every spell on the equipment of the player: Curios slots, both hands and the armor. */
+    private static List<AbstractSpell> equippedSpells(ServerPlayer owner) {
         List<AbstractSpell> out = new ArrayList<>();
-        for (int i = 0; i < owner.getInventory().getContainerSize(); i++) {
-            ItemStack stack = owner.getInventory().getItem(i);
-            if (stack.isEmpty() || !ISpellContainer.isSpellContainer(stack)) continue;
-            for (SpellData data : ISpellContainer.get(stack).getActiveSpells()) {
-                AbstractSpell spell = data.getSpell();
-                if (spell == null || spell == SpellRegistry.none() || spell instanceof MimicSpell) continue;
-                out.add(spell);
-            }
+        collect(owner.getMainHandItem(), out);
+        collect(owner.getOffhandItem(), out);
+        for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+            collect(owner.getItemBySlot(slot), out);
+        }
+        Predicate<ItemStack> any = s -> !s.isEmpty();
+        List<SlotResult> curios = CuriosApi.getCuriosHelper().findCurios(owner, any);
+        for (SlotResult result : curios) {
+            collect(result.stack(), out);
         }
         return out;
     }
@@ -60,10 +77,11 @@ public class MimicSpell extends AddonSpell {
         if (level instanceof ServerLevel sl && caster instanceof ServerPlayer sp && sl.getServer() != null) {
             SpellRarity rarity = getRarity(spellLevel);
             List<ServerPlayer> players = new ArrayList<>(sl.getServer().getPlayerList().getPlayers());
+            players.remove(sp);
             Collections.shuffle(players, new Random(level.random.nextLong()));
             boolean done = false;
             for (ServerPlayer owner : players) {
-                List<AbstractSpell> pool = ownedSpells(owner);
+                List<AbstractSpell> pool = equippedSpells(owner);
                 if (pool.isEmpty()) continue;
                 AbstractSpell spell = pool.get(level.random.nextInt(pool.size()));
                 int castLevel = levelForRarity(spell, rarity);
