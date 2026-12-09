@@ -37,12 +37,27 @@ for n,(fg,bg) in spells.items():
         g.ellipse([14,22,50,58],fill=fg); g.line([42,22,50,10],fill=fg,width=4)
     im.save(d+n+'.png')
 
-# Random Scroll item texture (16x16)
+# Random Scroll item textures (16x16)
 ti='src/main/resources/assets/arcane_additions/textures/item/'
 os.makedirs(ti, exist_ok=True)
-im=Image.new('RGBA',(16,16),(0,0,0,0)); g=ImageDraw.Draw(im)
-g.rectangle([3,2,12,13],fill=(236,222,170,255),outline=(120,90,40,255))
-g.rectangle([2,1,13,3],fill=(180,140,70,255)); g.rectangle([2,12,13,14],fill=(180,140,70,255))
+
+def scroll_base(band):
+    im=Image.new('RGBA',(16,16),(0,0,0,0)); g=ImageDraw.Draw(im)
+    g.rectangle([3,2,12,13],fill=(236,222,170,255),outline=(120,90,40,255))
+    g.rectangle([2,1,13,3],fill=band+(255,)); g.rectangle([2,12,13,14],fill=band+(255,))
+    return im,g
+
+# all random: rainbow dots
+im,g=scroll_base((180,140,70))
 for (x,y,c) in [(5,5,(190,90,255,255)),(8,6,(90,200,255,255)),(10,8,(255,210,70,255)),(6,9,(255,100,120,255)),(9,10,(120,255,160,255))]:
     g.rectangle([x,y,x+1,y+1],fill=c)
 im.save(ti+'random_scroll.png')
+
+# fixed level N: coloured bands and N dots
+level_colors={1:(150,150,150),2:(90,200,110),3:(80,150,255),4:(190,90,255),5:(255,190,50)}
+for lv,col in level_colors.items():
+    im,g=scroll_base(col)
+    for i in range(lv):
+        x=4+(i%3)*3; y=5+(i//3)*3
+        g.rectangle([x,y,x+1,y+1],fill=col+(255,))
+    im.save(ti+'random_scroll_lv%d.png'%lv)
