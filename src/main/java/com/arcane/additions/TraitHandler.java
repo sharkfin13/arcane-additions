@@ -11,12 +11,17 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Items;
+import net.minecraftforge.common.ForgeMod;
 import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -72,7 +77,20 @@ public class TraitHandler {
         }
         Trait.set(p, got);
         ComboTraits.set(p, combos);
+        clearComboMods(p);
         announce(p, true);
+    }
+
+    /** Removes the attribute modifiers the combo traits left on the player (they are re-added on the next tick if still needed). */
+    private static void clearComboMods(ServerPlayer p) {
+        AttributeModifier.Operation op = AttributeModifier.Operation.MULTIPLY_BASE;
+        setModifier(p, AttributeRegistry.SPELL_POWER.get(), UUID.fromString("3f6c2a10-5d1e-4b7a-9a11-0a1b2c3d5001"), "aa_combo_power", 0, op);
+        setModifier(p, AttributeRegistry.MAX_MANA.get(), UUID.fromString("3f6c2a10-5d1e-4b7a-9a11-0a1b2c3d5002"), "aa_combo_mana", 0, op);
+        setModifier(p, AttributeRegistry.MANA_REGEN.get(), UUID.fromString("3f6c2a10-5d1e-4b7a-9a11-0a1b2c3d5003"), "aa_combo_regen", 0, op);
+        setModifier(p, AttributeRegistry.CAST_TIME_REDUCTION.get(), UUID.fromString("3f6c2a10-5d1e-4b7a-9a11-0a1b2c3d5004"), "aa_combo_cast", 0, op);
+        setModifier(p, AttributeRegistry.COOLDOWN_REDUCTION.get(), UUID.fromString("3f6c2a10-5d1e-4b7a-9a11-0a1b2c3d5005"), "aa_combo_cd", 0, op);
+        setModifier(p, Attributes.MOVEMENT_SPEED, UUID.fromString("3f6c2a10-5d1e-4b7a-9a11-0a1b2c3d5006"), "aa_combo_speed", 0, op);
+        setModifier(p, ForgeMod.SWIM_SPEED.get(), UUID.fromString("3f6c2a10-5d1e-4b7a-9a11-0a1b2c3d5007"), "aa_combo_swim", 0, op);
     }
 
     /** Shows the player's traits as chat text, with a description for each. */
@@ -131,6 +149,36 @@ public class TraitHandler {
         if (old.contains("PlayerPersisted", 10)) {
             e.getEntity().getPersistentData().put("PlayerPersisted", old.getCompound("PlayerPersisted").copy());
         }
+    }
+
+    // ---- forgetting a trait ----
+
+    /** Eating a golden carrot while Regeneration is active makes you lose one trait (picked at random). */
+    @SubscribeEvent
+    public static void onEatCarrot(LivingEntityUseItemEvent.Finish e) {
+        if (!(e.getEntity() instanceof ServerPlayer p) || p.level().isClientSide) return;
+        if (!e.getItem().is(Items.GOLDEN_CARROT) || !p.hasEffect(MobEffects.REGENERATION)) return;
+        List<Trait> list = new ArrayList<>(Trait.get(p));
+        List<ComboTraits.Def> combos = new ArrayList<>(ComboTraits.get(p));
+        int total = list.size() + combos.size();
+        if (total == 0) {
+            p.sendSystemMessage(Component.literal("消せる体質がありません。").withStyle(ChatFormatting.GRAY));
+            return;
+        }
+        int i = p.getRandom().nextInt(total);
+        MutableComponent lost;
+        if (i < list.size()) {
+            Trait t = list.remove(i);
+            lost = t.displayName();
+            Trait.set(p, list);
+        } else {
+            ComboTraits.Def d = combos.remove(i - list.size());
+            lost = Component.literal(d.name);
+            ComboTraits.set(p, combos);
+        }
+        clearComboMods(p);
+        p.sendSystemMessage(Component.literal("体質を一つ失いました: ").withStyle(ChatFormatting.GOLD)
+                .append(lost.withStyle(ChatFormatting.YELLOW)));
     }
 
     // ---- commands ----
