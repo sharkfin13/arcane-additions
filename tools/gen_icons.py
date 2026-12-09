@@ -1,5 +1,5 @@
 from PIL import Image, ImageDraw
-import math, os
+import math, os, random
 d='src/main/resources/assets/arcane_additions/textures/gui/spell_icons/'
 os.makedirs(d, exist_ok=True)
 spells={
@@ -61,3 +61,20 @@ for lv,col in level_colors.items():
         x=4+(i%3)*3; y=5+(i//3)*3
         g.rectangle([x,y,x+1,y+1],fill=col+(255,))
     im.save(ti+'random_scroll_lv%d.png'%lv)
+
+# Ancient Relic Block texture (16x16)
+tb='src/main/resources/assets/arcane_additions/textures/block/'
+os.makedirs(tb, exist_ok=True)
+rnd=random.Random(7)
+im=Image.new('RGBA',(16,16),(0,0,0,255)); px=im.load()
+for x in range(16):
+    for y in range(16):
+        base=rnd.randint(-12,12)
+        px[x,y]=(88+base,58+base,52+base,255)
+g=ImageDraw.Draw(im)
+g.rectangle([0,0,15,15],outline=(52,34,32,255))
+g.rectangle([1,1,14,14],outline=(120,84,70,255))
+for (x,y) in [(4,4),(11,5),(7,9),(5,12),(12,11)]:
+    g.rectangle([x,y,x+1,y+1],fill=(255,196,90,255))
+g.line([3,8,12,8],fill=(60,40,38,255))
+im.save(tb+'ancient_relic_block.png')
