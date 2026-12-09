@@ -37,30 +37,62 @@ for n,(fg,bg) in spells.items():
         g.ellipse([14,22,50,58],fill=fg); g.line([42,22,50,10],fill=fg,width=4)
     im.save(d+n+'.png')
 
-# Random Scroll item textures (16x16)
+# ---- Random Scroll item textures (16x16): a parchment scroll with a glowing rune diamond ----
 ti='src/main/resources/assets/arcane_additions/textures/item/'
 os.makedirs(ti, exist_ok=True)
 
-def scroll_base(band):
-    im=Image.new('RGBA',(16,16),(0,0,0,0)); g=ImageDraw.Draw(im)
-    g.rectangle([3,2,12,13],fill=(236,222,170,255),outline=(120,90,40,255))
-    g.rectangle([2,1,13,3],fill=band+(255,)); g.rectangle([2,12,13,14],fill=band+(255,))
-    return im,g
+ART = [
+"................",
+"..oooooooooooo..",
+".oHHHHHHHHHHHHo.",
+".oPPPPPPPPPPPPo.",
+".oSSSSSSSSSSSSo.",
+"..oDDDDDDDDDDo..",
+"..oPPPPrrPPPPo..",
+"..oPPPrPPrPPPo..",
+"..oPPrPGgPrPPo..",
+"..oPPrPggPrPPo..",
+"..oPPPrPPrPPPo..",
+"..oPPPPrrPPPPo..",
+"..oSSSSSSSSSSo..",
+".oHHHHHHHHHHHHo.",
+".oPPPPPPPPPPPPo.",
+"..oooooooooooo..",
+]
+SPARKS = [(0,6),(15,8),(1,10),(14,4),(0,13)]
+BASE = {'o':(62,38,22),'H':(255,246,214),'P':(238,222,172),'S':(204,176,120),'D':(150,120,78)}
+RAINBOW = [(255,90,120),(255,200,70),(110,230,140),(90,200,255),(190,110,255)]
 
-# all random: rainbow dots
-im,g=scroll_base((180,140,70))
-for (x,y,c) in [(5,5,(190,90,255,255)),(8,6,(90,200,255,255)),(10,8,(255,210,70,255)),(6,9,(255,100,120,255)),(9,10,(120,255,160,255))]:
-    g.rectangle([x,y,x+1,y+1],fill=c)
-im.save(ti+'random_scroll.png')
+def lighten(c, f=0.55):
+    return tuple(int(v+(255-v)*f) for v in c)
 
-# fixed level N: coloured bands and N dots
-level_colors={1:(150,150,150),2:(90,200,110),3:(80,150,255),4:(190,90,255),5:(255,190,50)}
+def make_scroll(color, sparks, rainbow=False):
+    im = Image.new('RGBA',(16,16),(0,0,0,0)); px = im.load()
+    ri = 0
+    for y,row in enumerate(ART):
+        for x,ch in enumerate(row):
+            if ch=='.': continue
+            if ch in BASE: c = BASE[ch]
+            elif ch=='r':
+                if rainbow:
+                    c = RAINBOW[ri % 5]; ri += 1
+                else: c = color
+            elif ch=='g': c = RAINBOW[3] if rainbow else color
+            elif ch=='G': c = lighten(RAINBOW[3] if rainbow else color)
+            px[x,y] = c+(255,)
+    for i in range(sparks):
+        x,y = SPARKS[i]
+        c = RAINBOW[i%5] if rainbow else lighten(color,0.3)
+        px[x,y] = c+(255,)
+    return im
+
+# all random: rainbow rune and sparkles
+make_scroll((255,255,255),5,True).save(ti+'random_scroll.png')
+
+# fixed level N: rune colour by level, N sparkles
+level_colors={1:(170,170,180),2:(80,200,110),3:(70,150,255),4:(190,90,255),5:(255,190,50)}
 for lv,col in level_colors.items():
-    im,g=scroll_base(col)
-    for i in range(lv):
-        x=4+(i%3)*3; y=5+(i//3)*3
-        g.rectangle([x,y,x+1,y+1],fill=col+(255,))
-    im.save(ti+'random_scroll_lv%d.png'%lv)
+    make_scroll(col,lv).save(ti+'random_scroll_lv%d.png'%lv)
 
 # Ancient Relic Block texture (16x16)
 tb='src/main/resources/assets/arcane_additions/textures/block/'
