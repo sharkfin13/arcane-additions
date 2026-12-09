@@ -1,9 +1,0 @@
-{
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
-  "pattern": ["DDD", "DDD", "DDD"],
-  "key": {
-    "D": { "item": "minecraft:ancient_debris" }
-  },
-  "result": { "item": "arcane_additions:ancient_relic_block" }
-}
