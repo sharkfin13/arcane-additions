@@ -1,9 +1,10 @@
 {
-  "spell.arcane_additions.thunder_smite": "Thunder Smite",
-  "spell.arcane_additions.frost_nova": "Frost Nova",
-  "spell.arcane_additions.flame_ward": "Flame Ward",
-  "spell.arcane_additions.vampiric_touch": "Vampiric Touch",
-  "spell.arcane_additions.gravity_well": "Gravity Well",
-  "spell.arcane_additions.healing_pulse": "Healing Pulse",
-  "spell.arcane_additions.venom_bloom": "Venom Bloom"
+  "spell.arcane_additions.soul_chain": "Soul Chain",
+  "spell.arcane_additions.echo_mark": "Echo Mark",
+  "spell.arcane_additions.borrowed_time": "Borrowed Time",
+  "spell.arcane_additions.overcharge": "Overcharge",
+  "ui.arcane_additions.chain_share": "Shared damage: %s%%",
+  "ui.arcane_additions.echo_ratio": "Replayed damage: %s%%",
+  "ui.arcane_additions.repay": "Repaid at the end: %s%% of stored damage",
+  "ui.arcane_additions.overcharge": "Next spell: +%s levels, double mana cost"
 }
