@@ -1,0 +1,4 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": { "all": "arcane_additions:block/ancient_relic_block" }
+}
