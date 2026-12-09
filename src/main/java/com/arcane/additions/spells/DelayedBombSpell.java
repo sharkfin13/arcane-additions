@@ -29,7 +29,7 @@ public class DelayedBombSpell extends AddonSpell {
     public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
         return List.of(
                 Component.translatable("ui.irons_spellbooks.damage", Utils.stringTruncation(getSpellPower(spellLevel, caster), 1)),
-                Component.translatable("ui.irons_spellbooks.radius", 4),
+                Component.translatable("ui.irons_spellbooks.radius", ArcaneHandler.BOMB_RADIUS),
                 Component.translatable("ui.irons_spellbooks.effect_length", Utils.timeFromTicks(DURATION_TICKS, 1)));
     }
 
@@ -52,7 +52,8 @@ public class DelayedBombSpell extends AddonSpell {
                 t.putDouble(ArcaneHandler.BOMB_X, target.getX());
                 t.putDouble(ArcaneHandler.BOMB_Z, target.getZ());
                 t.putInt(ArcaneHandler.BOMB_STILL, 0);
-                sl.sendParticles(ParticleTypes.SMOKE, target.getX(), target.getY() + target.getBbHeight() + 0.2, target.getZ(), 15, 0.2, 0.1, 0.2, 0.02);
+                sl.sendParticles(ParticleTypes.LARGE_SMOKE, target.getX(), target.getY() + target.getBbHeight() + 0.2, target.getZ(), 25, 0.3, 0.2, 0.3, 0.03);
+                sl.sendParticles(ParticleTypes.FLAME, target.getX(), target.getY() + target.getBbHeight() + 0.3, target.getZ(), 20, 0.3, 0.2, 0.3, 0.05);
             }
         }
         super.onCast(level, spellLevel, caster, source, data);
