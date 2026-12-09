@@ -82,6 +82,8 @@ public class ArcaneHandler {
     public static final String BOMB_X = "aa_bomb_x";
     public static final String BOMB_Z = "aa_bomb_z";
     public static final String BOMB_STILL = "aa_bomb_still";
+    /** Explosion radius of the Delayed Bomb, in blocks. */
+    public static final int BOMB_RADIUS = 7;
 
     /** Prevents our own extra damage from triggering the mechanics again. */
     private static boolean busy = false;
@@ -262,6 +264,12 @@ public class ArcaneHandler {
             if (now >= t.getLong(BOMB_END) || !v.isAlive()) {
                 clearBomb(t);
             } else {
+                // Fuse sparks over the victim's head while the bomb is planted.
+                if (now % 4 == 0 && v.level() instanceof ServerLevel fsl) {
+                    fsl.sendParticles(ParticleTypes.LARGE_SMOKE, v.getX(), v.getY() + v.getBbHeight() + 0.4, v.getZ(), 2, 0.15, 0.1, 0.15, 0.01);
+                    fsl.sendParticles(ParticleTypes.FLAME, v.getX(), v.getY() + v.getBbHeight() + 0.5, v.getZ(), 3, 0.15, 0.1, 0.15, 0.02);
+                    fsl.sendParticles(ParticleTypes.LAVA, v.getX(), v.getY() + v.getBbHeight() + 0.3, v.getZ(), 1, 0.2, 0.1, 0.2, 0.0);
+                }
                 double dx = v.getX() - t.getDouble(BOMB_X);
                 double dz = v.getZ() - t.getDouble(BOMB_Z);
                 t.putDouble(BOMB_X, v.getX());
@@ -293,7 +301,7 @@ public class ArcaneHandler {
         float damage = t.getFloat(BOMB_DAMAGE);
         Player caster = findPlayer(v, t.getString(BOMB_BY));
         clearBomb(t);
-        double radius = 4;
+        double radius = BOMB_RADIUS;
         List<LivingEntity> victims = v.level().getEntitiesOfClass(LivingEntity.class, v.getBoundingBox().inflate(radius));
         busy = true;
         try {
@@ -305,15 +313,60 @@ public class ArcaneHandler {
                 } else {
                     o.hurt(o.damageSources().magic(), damage);
                 }
+                // Blast knockback away from the centre.
+                Vec3 away = o.position().subtract(v.position());
+                Vec3 flat = new Vec3(away.x, 0, away.z);
+                if (flat.lengthSqr() > 0.0001) {
+                    flat = flat.normalize();
+                    o.push(flat.x * 1.3, 0.7, flat.z * 1.3);
+                } else {
+                    o.push(0, 0.9, 0);
+                }
+                o.hurtMarked = true;
             }
         } finally {
             busy = false;
         }
         if (v.level() instanceof ServerLevel sl) {
-            sl.sendParticles(ParticleTypes.EXPLOSION, v.getX(), v.getY() + 0.5, v.getZ(), 6, 1.5, 0.5, 1.5, 0.0);
-            sl.sendParticles(ParticleTypes.FLAME, v.getX(), v.getY() + 0.5, v.getZ(), 40, 1.5, 0.5, 1.5, 0.1);
-            sl.playSound(null, v.getX(), v.getY(), v.getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.0f, 1.0f);
+            bombEffects(sl, v.getX(), v.getY() + 0.5, v.getZ(), radius);
         }
+    }
+
+    /** The big, flashy explosion visuals and sounds of the Delayed Bomb. */
+    private static void bombEffects(ServerLevel sl, double x, double y, double z, double radius) {
+        // Core: huge explosion emitters, a blinding flash and a fireball.
+        sl.sendParticles(ParticleTypes.EXPLOSION_EMITTER, x, y + 0.5, z, 3, radius * 0.25, 0.3, radius * 0.25, 0.0);
+        sl.sendParticles(ParticleTypes.FLASH, x, y + 1.0, z, 3, 0.5, 0.5, 0.5, 0.0);
+        sl.sendParticles(ParticleTypes.EXPLOSION, x, y + 0.5, z, 40, radius * 0.5, 0.8, radius * 0.5, 0.0);
+        sl.sendParticles(ParticleTypes.FLAME, x, y + 1.0, z, 300, radius * 0.4, 1.2, radius * 0.4, 0.25);
+        sl.sendParticles(ParticleTypes.LAVA, x, y + 1.0, z, 80, radius * 0.4, 0.8, radius * 0.4, 0.0);
+        sl.sendParticles(ParticleTypes.LARGE_SMOKE, x, y + 1.5, z, 120, radius * 0.4, 1.5, radius * 0.4, 0.08);
+        sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, x, y + 1.0, z, 25, radius * 0.3, 0.5, radius * 0.3, 0.12);
+        sl.sendParticles(ParticleTypes.FIREWORK, x, y + 2.0, z, 150, radius * 0.5, 1.5, radius * 0.5, 0.35);
+        // Shockwave rings on the ground at several radii.
+        for (int ring = 1; ring <= 4; ring++) {
+            double r = radius * ring / 4.0;
+            int points = 16 + ring * 14;
+            for (int i = 0; i < points; i++) {
+                double a = (Math.PI * 2 * i) / points;
+                double px = x + Math.cos(a) * r;
+                double pz = z + Math.sin(a) * r;
+                sl.sendParticles(ParticleTypes.FLAME, px, y, pz, 1, 0.0, 0.05, 0.0, 0.04);
+                if (ring >= 3) {
+                    sl.sendParticles(ParticleTypes.SMOKE, px, y + 0.2, pz, 1, 0.1, 0.1, 0.1, 0.02);
+                }
+            }
+        }
+        // A pillar of fire rising from the centre.
+        for (int h = 0; h < 14; h++) {
+            sl.sendParticles(ParticleTypes.FLAME, x, y + h * 0.5, z, 6, 0.3, 0.1, 0.3, 0.05);
+            sl.sendParticles(ParticleTypes.LAVA, x, y + h * 0.5, z, 1, 0.3, 0.1, 0.3, 0.0);
+        }
+        // Layered sounds.
+        sl.playSound(null, x, y, z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 4.0f, 0.6f);
+        sl.playSound(null, x, y, z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 3.0f, 1.0f);
+        sl.playSound(null, x, y, z, SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.PLAYERS, 3.0f, 0.7f);
+        sl.playSound(null, x, y, z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 2.0f, 1.2f);
     }
 
     private static Player findPlayer(Entity near, String uuid) {
