@@ -1,7 +1,6 @@
 package com.arcane.additions;
 
 import com.arcane.additions.spells.AddonSpells;
-import io.redspace.ironsspellbooks.api.attributes.AttributeRegistryHolder;
 import io.redspace.ironsspellbooks.api.events.SpellOnCastEvent;
 import io.redspace.ironsspellbooks.api.events.SpellPreCastEvent;
 import io.redspace.ironsspellbooks.api.magic.MagicData;
