@@ -24,11 +24,12 @@ public class AddonSpells {
     public static final RegistryObject<AbstractSpell> GRUDGE = SPELLS.register("grudge", GrudgeSpell::new);
     public static final RegistryObject<AbstractSpell> PRICE_OF_SILENCE = SPELLS.register("price_of_silence", PriceOfSilenceSpell::new);
     public static final RegistryObject<AbstractSpell> DELAYED_BOMB = SPELLS.register("delayed_bomb", DelayedBombSpell::new);
+    public static final RegistryObject<AbstractSpell> MIMIC = SPELLS.register("mimic", MimicSpell::new);
 
     /** Every spell of this addon, in display order (used for the creative tab). */
     public static List<RegistryObject<AbstractSpell>> all() {
         return List.of(SOUL_CHAIN, ECHO_MARK, BORROWED_TIME, OVERCHARGE, RESONANCE_STAKE, LIFE_SWAP,
-                MANA_LOAN, BOND_GUARD, GRUDGE, PRICE_OF_SILENCE, DELAYED_BOMB);
+                MANA_LOAN, BOND_GUARD, GRUDGE, PRICE_OF_SILENCE, DELAYED_BOMB, MIMIC);
     }
 
     public static void register(IEventBus bus) {
