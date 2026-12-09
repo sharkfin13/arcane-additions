@@ -11,13 +11,10 @@ public class AddonSpells {
     private static final DeferredRegister<AbstractSpell> SPELLS =
             DeferredRegister.create(SpellRegistry.SPELL_REGISTRY_KEY, ArcaneAdditions.MODID);
 
-    public static final RegistryObject<AbstractSpell> THUNDER_SMITE = SPELLS.register("thunder_smite", ThunderSmiteSpell::new);
-    public static final RegistryObject<AbstractSpell> FROST_NOVA = SPELLS.register("frost_nova", FrostNovaSpell::new);
-    public static final RegistryObject<AbstractSpell> FLAME_WARD = SPELLS.register("flame_ward", FlameWardSpell::new);
-    public static final RegistryObject<AbstractSpell> VAMPIRIC_TOUCH = SPELLS.register("vampiric_touch", VampiricTouchSpell::new);
-    public static final RegistryObject<AbstractSpell> GRAVITY_WELL = SPELLS.register("gravity_well", GravityWellSpell::new);
-    public static final RegistryObject<AbstractSpell> HEALING_PULSE = SPELLS.register("healing_pulse", HealingPulseSpell::new);
-    public static final RegistryObject<AbstractSpell> VENOM_BLOOM = SPELLS.register("venom_bloom", VenomBloomSpell::new);
+    public static final RegistryObject<AbstractSpell> SOUL_CHAIN = SPELLS.register("soul_chain", SoulChainSpell::new);
+    public static final RegistryObject<AbstractSpell> ECHO_MARK = SPELLS.register("echo_mark", EchoMarkSpell::new);
+    public static final RegistryObject<AbstractSpell> BORROWED_TIME = SPELLS.register("borrowed_time", BorrowedTimeSpell::new);
+    public static final RegistryObject<AbstractSpell> OVERCHARGE = SPELLS.register("overcharge", OverchargeSpell::new);
 
     public static void register(IEventBus bus) {
         SPELLS.register(bus);
