@@ -1,9 +1,10 @@
 {
-  "spell.arcane_additions.thunder_smite": "雷鳴の一撃",
-  "spell.arcane_additions.frost_nova": "氷結のノヴァ",
-  "spell.arcane_additions.flame_ward": "炎の加護",
-  "spell.arcane_additions.vampiric_touch": "吸血の手",
-  "spell.arcane_additions.gravity_well": "重力の渦",
-  "spell.arcane_additions.healing_pulse": "癒しの波動",
-  "spell.arcane_additions.venom_bloom": "毒花の開花"
+  "spell.arcane_additions.soul_chain": "魂の連鎖",
+  "spell.arcane_additions.echo_mark": "時の刻印",
+  "spell.arcane_additions.borrowed_time": "先送りの盾",
+  "spell.arcane_additions.overcharge": "過負荷の詠唱",
+  "ui.arcane_additions.chain_share": "分け合うダメージ: %s%%",
+  "ui.arcane_additions.echo_ratio": "再現されるダメージ: %s%%",
+  "ui.arcane_additions.repay": "終了時に返済: 溜めたダメージの%s%%",
+  "ui.arcane_additions.overcharge": "次の呪文: レベル+%s、マナ消費2倍"
 }
