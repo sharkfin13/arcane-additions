@@ -1,5 +1,6 @@
 package com.arcane.additions;
 
+import io.redspace.ironsspellbooks.registries.ItemRegistry;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -8,21 +9,21 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * Anvil upgrades for the Random Scrolls:
- * Random Scroll + Iron Block = Lv.1, Lv.1 + Gold Block = Lv.2, Lv.2 + Diamond Block = Lv.3,
- * Lv.3 + Ancient Relic Block = Lv.4, Lv.4 + Netherite Block = Lv.5.
+ * Anvil upgrades for the Random Scrolls, paid with Iron's Spells inks:
+ * Random Scroll + Common Ink = Lv.1, Lv.1 + Uncommon Ink = Lv.2, Lv.2 + Rare Ink = Lv.3,
+ * Lv.3 + Epic Ink = Lv.4, Lv.4 + Legendary Ink = Lv.5.
  */
 @Mod.EventBusSubscriber(modid = ArcaneAdditions.MODID)
 public class ScrollAnvilHandler {
 
-    /** Returns the material needed to upgrade into the given target level (1 to 5). */
+    /** Returns the ink needed to upgrade into the given target level (1 to 5). */
     private static Item material(int targetLevel) {
         return switch (targetLevel) {
-            case 1 -> Items.IRON_BLOCK;
-            case 2 -> Items.GOLD_BLOCK;
-            case 3 -> Items.DIAMOND_BLOCK;
-            case 4 -> AddonBlocks.ANCIENT_RELIC_BLOCK.get().asItem();
-            case 5 -> Items.NETHERITE_BLOCK;
+            case 1 -> ItemRegistry.INK_COMMON.get();
+            case 2 -> ItemRegistry.INK_UNCOMMON.get();
+            case 3 -> ItemRegistry.INK_RARE.get();
+            case 4 -> ItemRegistry.INK_EPIC.get();
+            case 5 -> ItemRegistry.INK_LEGENDARY.get();
             default -> Items.AIR;
         };
     }
