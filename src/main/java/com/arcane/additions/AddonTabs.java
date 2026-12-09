@@ -36,6 +36,7 @@ public class AddonTabs {
         for (RegistryObject<Item> lvScroll : AddonItems.LEVEL_SCROLLS) {
             event.accept(lvScroll.get());
         }
+        event.accept(AddonItems.ANCIENT_RELIC_BLOCK.get());
         for (RegistryObject<AbstractSpell> entry : AddonSpells.all()) {
             AbstractSpell spell = entry.get();
             if (!spell.isEnabled()) continue;
