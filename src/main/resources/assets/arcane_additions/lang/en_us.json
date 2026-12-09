@@ -52,8 +52,8 @@
   "spell.arcane_additions.delayed_bomb.desc": "Plants a bomb on the target. It explodes with a huge blast as soon as the target stands still.",
   "spell.arcane_additions.delayed_bomb.guide": "Plants a bomb on the target. As soon as the target stands still it explodes in a huge blast that hurts and knocks back everything around it.",
   "spell.arcane_additions.mimic": "Mimic",
-  "spell.arcane_additions.mimic.desc": "Casts a random spell that a random player on the server is carrying. It is cast at the level whose rarity matches the Mimic's own; if the spell has no level of that rarity, at its maximum level.",
-  "spell.arcane_additions.mimic.guide": "Picks a random player on the server (you included) and a random spell from their inventory (scrolls, spellbooks, imbued gear) and casts it. The level is the one whose rarity matches this Mimic's own level; if that spell has no level of that rarity it is cast at its maximum level. The Mimic itself is never picked.",
+  "spell.arcane_additions.mimic.desc": "Casts a random spell that a random other player has equipped. It is cast at the level whose rarity matches the Mimic's own; if the spell has no level of that rarity, at its maximum level.",
+  "spell.arcane_additions.mimic.guide": "Picks a random other player and casts a random spell from what they have equipped: Curios items (spellbook, rings and so on), the weapons in their hands and their armor. Scrolls that only sit in an inventory, and your own spells, are never picked. The level is the one whose rarity matches this Mimic's own level; if that spell has no level of that rarity it is cast at its maximum level. The Mimic itself is never picked.",
   "ui.arcane_additions.chain_share": "Shared damage: %s%%",
   "ui.arcane_additions.echo_ratio": "Replayed damage: %s%%",
   "ui.arcane_additions.repay": "Repaid at the end: %s%% of stored damage",
@@ -68,5 +68,5 @@
   "ui.arcane_additions.silence_over": "Silence over: your next spell is empowered",
   "ui.arcane_additions.loan_default": "You could not repay the mana loan",
   "ui.arcane_additions.mimic_result": "Mimicked %s (level %s) from %s",
-  "ui.arcane_additions.mimic_none": "Nobody is carrying a spell"
+  "ui.arcane_additions.mimic_none": "No other player has a spell equipped"
 }
