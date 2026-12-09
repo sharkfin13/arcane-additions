@@ -1,5 +1,6 @@
 package com.arcane.additions;
 
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
@@ -25,6 +26,9 @@ public class AddonItems {
             LEVEL_SCROLLS.add(ITEMS.register("random_scroll_lv" + lv, () -> new RandomScrollItem(level)));
         }
     }
+
+    public static final RegistryObject<Item> ANCIENT_RELIC_BLOCK = ITEMS.register("ancient_relic_block", () ->
+            new BlockItem(AddonBlocks.ANCIENT_RELIC_BLOCK.get(), new Item.Properties()));
 
     public static void register(IEventBus bus) {
         ITEMS.register(bus);
