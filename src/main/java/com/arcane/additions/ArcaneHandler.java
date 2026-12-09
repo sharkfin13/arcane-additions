@@ -5,6 +5,9 @@ import io.redspace.ironsspellbooks.api.events.SpellOnCastEvent;
 import io.redspace.ironsspellbooks.api.events.SpellPreCastEvent;
 import io.redspace.ironsspellbooks.api.magic.MagicData;
 import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
+import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
+import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.api.spells.CastSource;
 import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.network.ClientboundSyncMana;
 import io.redspace.ironsspellbooks.setup.Messages;
@@ -87,6 +90,8 @@ public class ArcaneHandler {
 
     /** Prevents our own extra damage from triggering the mechanics again. */
     private static boolean busy = false;
+    /** True while the Resonance Stake is copying a spell, so the copy cannot trigger another copy. */
+    private static boolean copying = false;
 
     public static void syncMana(ServerPlayer player) {
         Messages.sendToPlayer(new ClientboundSyncMana(MagicData.getPlayerMagicData(player)), player);
@@ -415,8 +420,9 @@ public class ArcaneHandler {
             t.remove(BOOST_BONUS);
         }
 
-        // Resonance Stake: casting near the stake makes it strike the closest enemy.
-        if (t.getLong(STAKE_END) > now && t.getInt(STAKE_CHARGES) > 0
+        // Resonance Stake: casting near the stake makes the stake cast the very same spell
+        // (same spell, same level) from its own position, aimed at the closest enemy.
+        if (!copying && t.getLong(STAKE_END) > now && t.getInt(STAKE_CHARGES) > 0
                 && !id.equals(ArcaneAdditions.MODID + ":resonance_stake")
                 && p.level().dimension().location().toString().equals(t.getString(STAKE_DIM))) {
             double sx = t.getDouble(STAKE_X), sy = t.getDouble(STAKE_Y), sz = t.getDouble(STAKE_Z);
@@ -433,16 +439,9 @@ public class ArcaneHandler {
                         best = o;
                     }
                 }
-                if (best != null) {
-                    float dmg = (4f + e.getManaCost() * 0.25f) * t.getFloat(STAKE_POWER);
-                    DamageSources.applyDamage(best, dmg, AddonSpells.RESONANCE_STAKE.get().getDamageSource(p));
-                    if (p.level() instanceof ServerLevel sl) {
-                        Vec3 to = best.position().add(0, best.getBbHeight() / 2, 0);
-                        for (int i = 0; i <= 12; i++) {
-                            Vec3 pt = stake.lerp(to, i / 12.0);
-                            sl.sendParticles(ParticleTypes.END_ROD, pt.x, pt.y, pt.z, 1, 0, 0, 0, 0);
-                        }
-                    }
+                AbstractSpell spell = SpellRegistry.getSpell(id);
+                if (best != null && spell != null && spell != SpellRegistry.none()) {
+                    echoSpell(p, spell, e.getSpellLevel(), stake, best);
                     int left = t.getInt(STAKE_CHARGES) - 1;
                     if (left <= 0) {
                         t.remove(STAKE_END);
@@ -452,6 +451,46 @@ public class ArcaneHandler {
                     }
                 }
             }
+        }
+    }
+
+    /**
+     * Casts the same spell from the stake: the caster is moved to the stake for a moment, turned toward the
+     * target, the spell's effect is run, then the caster is put back exactly where they were.
+     */
+    private static void echoSpell(Player p, AbstractSpell spell, int spellLevel, Vec3 stake, LivingEntity target) {
+        Vec3 oldPos = p.position();
+        float oldYaw = p.getYRot();
+        float oldPitch = p.getXRot();
+        float oldHead = p.getYHeadRot();
+
+        Vec3 eye = new Vec3(stake.x, stake.y + 0.8, stake.z);
+        Vec3 to = target.position().add(0, target.getBbHeight() / 2, 0);
+        Vec3 d = to.subtract(eye);
+        double horizontal = Math.sqrt(d.x * d.x + d.z * d.z);
+        float yaw = (float) Math.toDegrees(Math.atan2(-d.x, d.z));
+        float pitch = (float) -Math.toDegrees(Math.atan2(d.y, horizontal));
+
+        if (p.level() instanceof ServerLevel sl) {
+            sl.sendParticles(ParticleTypes.END_ROD, stake.x, stake.y + 0.5, stake.z, 20, 0.2, 0.5, 0.2, 0.05);
+            sl.sendParticles(ParticleTypes.REVERSE_PORTAL, stake.x, stake.y + 0.5, stake.z, 25, 0.3, 0.5, 0.3, 0.1);
+        }
+
+        copying = true;
+        try {
+            p.setPos(stake.x, eye.y - p.getEyeHeight(), stake.z);
+            p.setYRot(yaw);
+            p.setXRot(pitch);
+            p.setYHeadRot(yaw);
+            spell.onCast(p.level(), spellLevel, p, CastSource.NONE, MagicData.getPlayerMagicData(p));
+        } catch (Exception ignored) {
+            // A spell that cannot be copied this way is simply skipped.
+        } finally {
+            p.setPos(oldPos.x, oldPos.y, oldPos.z);
+            p.setYRot(oldYaw);
+            p.setXRot(oldPitch);
+            p.setYHeadRot(oldHead);
+            copying = false;
         }
     }
 }
