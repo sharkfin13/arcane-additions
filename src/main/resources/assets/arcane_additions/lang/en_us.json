@@ -1,5 +1,6 @@
 {
   "itemGroup.arcane_additions.scrolls": "Arcane Additions Scrolls",
+  "block.arcane_additions.ancient_relic_block": "Block of Ancient Relics",
   "item.arcane_additions.random_scroll": "Random Scroll (any spell, any level)",
   "item.arcane_additions.random_scroll_lv1": "Random Scroll (Lv.1)",
   "item.arcane_additions.random_scroll_lv2": "Random Scroll (Lv.2)",
