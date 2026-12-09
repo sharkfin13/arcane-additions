@@ -27,7 +27,8 @@ import java.util.function.Supplier;
 /**
  * Traits: every player is born with one trait. A trait raises one stat and, in exchange, lowers a different one
  * by the same amount (or the other way round: the debuff can come first in the text).
- * The amount is 5% to 100% in steps of 5% (when max health is the lowered stat it is at most 50%, so nobody dies of it).
+ * The amount is 5% to 100% in steps of 5%; when max health is the lowered stat it is at most 95%,
+ * so max health never reaches zero.
  * Eating a golden carrot while Regeneration is active removes the trait for good.
  * Stored on the player under Forge's "PlayerPersisted" tag, so it survives death.
  */
@@ -85,7 +86,8 @@ public class TraitHandler {
         int buff = p.getRandom().nextInt(STATS.length);
         int debuff = p.getRandom().nextInt(STATS.length - 1);
         if (debuff >= buff) debuff++;
-        int steps = debuff == HEALTH ? 10 : 20;
+        // 20 steps of 5% (5..100); when max health is lowered only 19 steps (5..95).
+        int steps = debuff == HEALTH ? 19 : 20;
         CompoundTag t = persisted(p);
         t.putInt(KEY_BUFF, buff);
         t.putInt(KEY_DEBUFF, debuff);
@@ -137,8 +139,8 @@ public class TraitHandler {
         double amount = has ? percentOf(t) / 100.0 : 0;
         for (int i = 0; i < STATS.length; i++) {
             double value = i == buff ? amount : (i == debuff ? -amount : 0);
-            // Never let max health fall to half or less, whatever the stored value says.
-            if (i == HEALTH && value < -0.5) value = -0.5;
+            // Max health must never reach zero, whatever the stored value says.
+            if (i == HEALTH && value < -0.95) value = -0.95;
             setModifier(p, STATS[i], value);
         }
     }
