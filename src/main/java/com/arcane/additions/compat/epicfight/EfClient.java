@@ -76,7 +76,6 @@ public final class EfClient {
                            MultiBufferSource buffer, PoseStack poseStack, int packedLight, float partialTicks) {
             super.render(entity, entitypatch, renderer, buffer, poseStack, packedLight, partialTicks);
             Minecraft mc = Minecraft.getInstance();
-            boolean glowing = mc.shouldEntityAppearGlowing(entity);
             boolean invisible = entity.isInvisible();
             ResourceLocation texture = renderer.getTextureLocation(entity);
             Armature armature = entitypatch.getArmature();
@@ -87,8 +86,9 @@ public final class EfClient {
             int overlay = OverlayTexture.pack(0, OverlayTexture.v(entity.hurtTime > 0 || entity.deathTime > 0));
             float alpha = invisible ? (entity.isInvisibleTo(mc.player) ? 0.0F : 0.15F) : 1.0F;
             if (alpha > 0.0F) {
-                RenderType type = glowing ? RenderType.outline(texture) : RenderType.entityCutoutNoCull(texture);
-                skinned.draw(poseStack, buffer, type, packedLight, 1.0F, 1.0F, 1.0F, alpha, overlay, armature, armature.getPoseMatrices());
+                // The normal render type also feeds the outline buffer when the entity is glowing (the red frame of
+                // Epic Fight's target indicator); drawing only RenderType.outline would leave the body invisible.
+                skinned.draw(poseStack, buffer, RenderType.entityCutoutNoCull(texture), packedLight, 1.0F, 1.0F, 1.0F, alpha, overlay, armature, armature.getPoseMatrices());
             }
             if (!invisible) {
                 skinned.draw(poseStack, buffer, RenderType.eyes(this.glow), LightTexture.FULL_BRIGHT, 1.0F, 1.0F, 1.0F, 1.0F,
