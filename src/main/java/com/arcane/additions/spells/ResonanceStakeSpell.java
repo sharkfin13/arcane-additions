@@ -29,6 +29,7 @@ import java.util.List;
  * each one casts the very same spell from its position at the closest enemy, then vanishes.
  * The rarity of the spell level sets how long they stay and how many there are:
  * rarity Rare = 20 s and 1, Epic = 30 s and 2, Legendary = 40 s and 3 (Common and Uncommon count as Rare).
+ * From Epic up, a scarecrow with no enemy near it fires at the spot the caster is looking at instead.
  */
 @AutoSpellConfig
 public class ResonanceStakeSpell extends AddonSpell {
@@ -49,6 +50,11 @@ public class ResonanceStakeSpell extends AddonSpell {
 
     private int scarecrowCount(int spellLevel) {
         return rank(spellLevel) - 1;
+    }
+
+    /** Epic or higher: with no enemy around, the scarecrows fire at the caster's look point. */
+    private boolean mayAim(int spellLevel) {
+        return rank(spellLevel) >= 3;
     }
 
     @Override
@@ -96,6 +102,7 @@ public class ResonanceStakeSpell extends AddonSpell {
             t.put(StakeStandHandler.LIST_KEY, list);
             t.putLong(StakeStandHandler.END_KEY, now + duration);
             t.putString(StakeStandHandler.DIM_KEY, level.dimension().location().toString());
+            t.putBoolean(StakeStandHandler.AIM_KEY, mayAim(spellLevel));
         }
         super.onCast(level, spellLevel, caster, source, data);
     }
