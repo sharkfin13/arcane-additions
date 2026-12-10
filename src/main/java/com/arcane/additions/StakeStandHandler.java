@@ -5,6 +5,7 @@ import io.redspace.ironsspellbooks.api.magic.MagicData;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.api.spells.CastSource;
+import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.damage.DamageSources;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -14,6 +15,7 @@ import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
@@ -30,6 +32,7 @@ import java.util.List;
  * spells and mobs cannot target, hit or break them).
  * When the caster casts any other spell, every scarecrow within 14 blocks of them copies it: it casts the very same
  * spell, at the same level, from its own position at the enemy closest to it, and then vanishes.
+ * With an Epic or higher scarecrow spell, a scarecrow with no enemy near it fires at the spot the caster is looking at.
  * Scarecrows that are not used vanish when their time runs out.
  */
 @Mod.EventBusSubscriber(modid = ArcaneAdditions.MODID)
@@ -40,6 +43,8 @@ public class StakeStandHandler {
     public static final String LIST_KEY = "aa_scarecrows";
     public static final String END_KEY = "aa_scarecrows_end";
     public static final String DIM_KEY = "aa_scarecrows_dim";
+    /** On the caster: true when the scarecrows may fire at the caster's look point (Epic or higher). */
+    public static final String AIM_KEY = "aa_scarecrows_aim";
     /** On each scarecrow part: game time when it must disappear. */
     public static final String STAND_END = "aa_stand_end";
 
@@ -81,6 +86,14 @@ public class StakeStandHandler {
         }
     }
 
+    private static void forget(CompoundTag t) {
+        t.remove(LIST_KEY);
+        t.remove(END_KEY);
+        t.remove(DIM_KEY);
+        t.remove(AIM_KEY);
+        t.remove(STAND_KEY);
+    }
+
     /** Removes every scarecrow of the caster with a puff of particles. */
     public static void clear(ServerLevel sl, LivingEntity caster) {
         CompoundTag t = caster.getPersistentData();
@@ -89,10 +102,7 @@ public class StakeStandHandler {
         for (int i = 0; i < list.size(); i++) {
             removeOne(sl, base, list.getCompound(i));
         }
-        t.remove(LIST_KEY);
-        t.remove(END_KEY);
-        t.remove(DIM_KEY);
-        t.remove(STAND_KEY);
+        forget(t);
     }
 
     private static void removeOne(ServerLevel sl, String base, CompoundTag entry) {
@@ -122,14 +132,18 @@ public class StakeStandHandler {
         if (spell == null || spell == SpellRegistry.none()) return;
 
         String base = t.getString(STAND_KEY);
+        boolean mayAim = t.getBoolean(AIM_KEY);
         ListTag list = t.getList(LIST_KEY, 10);
         ListTag keep = new ListTag();
         int level = e.getSpellLevel();
+        // Where the caster is looking, found once: the point every aiming scarecrow fires at.
+        Vec3 lookPoint = null;
         for (int i = 0; i < list.size(); i++) {
             CompoundTag entry = list.getCompound(i);
             Vec3 stake = new Vec3(entry.getDouble("x"), entry.getDouble("y"), entry.getDouble("z"));
-            LivingEntity target = null;
+            Vec3 aim = null;
             if (p.distanceToSqr(stake) <= 14 * 14) {
+                LivingEntity target = null;
                 double best = Double.MAX_VALUE;
                 for (LivingEntity o : sl.getEntitiesOfClass(LivingEntity.class,
                         new AABB(stake.x - 10, stake.y - 6, stake.z - 10, stake.x + 10, stake.y + 6, stake.z + 10))) {
@@ -140,20 +154,25 @@ public class StakeStandHandler {
                         target = o;
                     }
                 }
+                if (target != null) {
+                    aim = target.position().add(0, target.getBbHeight() / 2, 0);
+                } else if (mayAim) {
+                    if (lookPoint == null) {
+                        lookPoint = Utils.getTargetBlock(sl, p, ClipContext.Fluid.NONE, 40).getLocation();
+                    }
+                    aim = lookPoint;
+                }
             }
-            if (target == null) {
+            if (aim == null) {
                 // Out of range, or nothing to shoot at: this scarecrow waits for the next spell.
                 keep.add(entry);
                 continue;
             }
-            echoSpell(p, spell, level, stake, target);
+            echoSpell(p, spell, level, stake, aim);
             removeOne(sl, base, entry);
         }
         if (keep.isEmpty()) {
-            t.remove(LIST_KEY);
-            t.remove(END_KEY);
-            t.remove(DIM_KEY);
-            t.remove(STAND_KEY);
+            forget(t);
         } else {
             t.put(LIST_KEY, keep);
         }
@@ -161,17 +180,16 @@ public class StakeStandHandler {
 
     /**
      * Casts the same spell from the stake: the caster is moved to the stake for a moment, turned toward the
-     * target, the spell's effect is run, then the caster is put back exactly where they were.
+     * aim point, the spell's effect is run, then the caster is put back exactly where they were.
      */
-    private static void echoSpell(Player p, AbstractSpell spell, int spellLevel, Vec3 stake, LivingEntity target) {
+    private static void echoSpell(Player p, AbstractSpell spell, int spellLevel, Vec3 stake, Vec3 aim) {
         Vec3 oldPos = p.position();
         float oldYaw = p.getYRot();
         float oldPitch = p.getXRot();
         float oldHead = p.getYHeadRot();
 
         Vec3 eye = new Vec3(stake.x, stake.y + 0.8, stake.z);
-        Vec3 to = target.position().add(0, target.getBbHeight() / 2, 0);
-        Vec3 d = to.subtract(eye);
+        Vec3 d = aim.subtract(eye);
         double horizontal = Math.sqrt(d.x * d.x + d.z * d.z);
         float yaw = (float) Math.toDegrees(Math.atan2(-d.x, d.z));
         float pitch = (float) -Math.toDegrees(Math.atan2(d.y, horizontal));
