@@ -91,6 +91,8 @@ public class MinotaurModel extends GeoModel<LabyrinthMinotaur> {
         float foreRx = 0.12F;
         float foreLx = 0.15F;
         float axeTotal = -0.5F + gait * 0.12F * s; // held ready, leaning forward; attacks override this
+        float axeZ = -0.18F; // the axe leans a little outward
+        float axeY = -0.7F;  // and its blades are turned a bit so they show from the front
 
         float headX = 0.0F;
 
@@ -155,7 +157,7 @@ public class MinotaurModel extends GeoModel<LabyrinthMinotaur> {
                 k = k * k; // fast, accelerating strike
                 a = lerp(2.9F, 0.15F, k);
                 f = lerp(0.5F, 0.1F, k);
-                tot = lerp(0.7F, -1.35F, k);
+                tot = lerp(0.7F, -1.2F, k);
                 tx = lerp(0.32F, -0.55F, k);
                 hx = lerp(0.25F, -0.35F, k);
                 al = lerp(0.7F, -0.5F, k);
@@ -164,7 +166,7 @@ public class MinotaurModel extends GeoModel<LabyrinthMinotaur> {
                 float k = smooth((u - 0.82F) / 0.18F); // the axe stays in the ground for a moment, then is lifted
                 a = lerp(0.15F, 0.2F, k);
                 f = lerp(0.1F, 0.12F, k);
-                tot = lerp(-1.35F, -0.5F, k);
+                tot = lerp(-1.2F, -0.5F, k);
                 tx = lerp(-0.55F, 0.0F, k);
                 hx = lerp(-0.35F, 0.0F, k);
                 al = lerp(-0.5F, 0.0F, k);
@@ -177,6 +179,9 @@ public class MinotaurModel extends GeoModel<LabyrinthMinotaur> {
             headX += hx;
             armLx = al;
             bodyY -= dip;
+            float w = u < 0.3F ? 1.0F - u / 0.3F : (u < 0.82F ? 0.0F : smooth((u - 0.82F) / 0.18F));
+            axeZ = -0.18F * w;
+            axeY = -0.7F * w;
         }
 
         // ---- head: look where the boss looks ----
@@ -205,7 +210,7 @@ public class MinotaurModel extends GeoModel<LabyrinthMinotaur> {
         rot(armL, armLx, 0.0F, armLz);
         rot(foreR, foreRx, 0.0F, 0.0F);
         rot(foreL, foreLx, 0.0F, 0.0F);
-        rot(axe, axeTotal - (armRx + foreRx), 0.0F, 0.0F);
+        rot(axe, axeTotal - (armRx + foreRx), axeY, axeZ);
         // the horns lag a little behind the head: they whip when it turns fast
         rot(hornL, 0.0F, 0.0F, -0.04F * Mth.sin(t * 0.07F));
         rot(hornR, 0.0F, 0.0F, 0.04F * Mth.sin(t * 0.07F + 1.0F));
