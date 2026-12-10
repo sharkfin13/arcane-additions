@@ -15,6 +15,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -37,7 +38,8 @@ import java.util.List;
  * rarity of the spell level). Each one is built from block display entities (they are not living entities, so
  * spells and mobs cannot target, hit or break them).
  * When the caster casts any other spell, every scarecrow within 14 blocks of them copies it: it casts the very same
- * spell, at the same level, from its own position at the enemy closest to it, and then vanishes.
+ * spell, at the same level, from its own position at the enemy closest to it, and then vanishes (for a continuous
+ * spell such as a beam, once the spell is over).
  * With an Epic or higher scarecrow spell, a scarecrow with no enemy near it fires at the spot the caster is looking at.
  * Scarecrows that are not used vanish when their time runs out.
  */
@@ -179,8 +181,10 @@ public class StakeStandHandler {
                 keep.add(entry);
                 continue;
             }
-            echoSpell(p, spell, level, stake, aim, aimTarget);
-            removeOne(sl, base, entry);
+            // A continuous spell (a beam or a breath) keeps its scarecrow standing until the spell is over.
+            if (!echoSpell(p, spell, level, stake, aim, aimTarget, base, entry)) {
+                removeOne(sl, base, entry);
+            }
         }
         if (keep.isEmpty()) {
             forget(t);
@@ -203,6 +207,9 @@ public class StakeStandHandler {
         /** Beam entities (cones) of this copy and the invisible stand that stands in for the caster as their owner. */
         final List<AbstractConeProjectile> cones = new ArrayList<>();
         ArmorStand proxy;
+        /** The scarecrow to remove when this copy is over (null when it was removed at once). */
+        String standBase;
+        CompoundTag standEntry;
 
         Echo(Player caster, AbstractSpell spell, int level, Vec3 stake, Vec3 aim, LivingEntity target) {
             this.caster = caster;
@@ -222,8 +229,10 @@ public class StakeStandHandler {
      * Casts the same spell from the stake: the caster is moved to the stake for a moment, turned toward the
      * aim point, the spell is run the way Iron's Spells runs it (pre-cast check that picks the target, pre-cast,
      * cast; for continuous spells also every tick of the cast), then the caster is put back exactly where they were.
+     * Returns true when the copy keeps running (the scarecrow is then removed when it ends).
      */
-    private static void echoSpell(Player p, AbstractSpell spell, int spellLevel, Vec3 stake, Vec3 aim, LivingEntity target) {
+    private static boolean echoSpell(Player p, AbstractSpell spell, int spellLevel, Vec3 stake, Vec3 aim, LivingEntity target,
+                                     String standBase, CompoundTag standEntry) {
         if (p.level() instanceof ServerLevel sl) {
             sl.sendParticles(ParticleTypes.END_ROD, stake.x, stake.y + 0.5, stake.z, 20, 0.2, 0.5, 0.2, 0.05);
             sl.sendParticles(ParticleTypes.REVERSE_PORTAL, stake.x, stake.y + 0.5, stake.z, 25, 0.3, 0.5, 0.3, 0.1);
@@ -239,12 +248,16 @@ public class StakeStandHandler {
             continuous = false;
         }
         step(echo, true);
-        if (continuous) {
+        if (continuous && echo.remaining > 0) {
             if (p.level() instanceof ServerLevel sl) {
                 adoptCones(sl, echo);
             }
+            echo.standBase = standBase;
+            echo.standEntry = standEntry;
             ECHOES.add(echo);
+            return true;
         }
+        return false;
     }
 
     private static final String PROXY_TAG = "aa_echo_proxy";
@@ -278,6 +291,14 @@ public class StakeStandHandler {
             for (AbstractConeProjectile c : found) {
                 c.setOwner(stand);
                 echo.cones.add(c);
+            }
+            // The players' screens still think the caster owns these beams (and draw them there): send the beams
+            // again, now that their owner is the stand, so the screens replace them.
+            for (ServerPlayer viewer : sl.players()) {
+                if (viewer.distanceToSqr(echo.stake) > 128 * 128) continue;
+                for (AbstractConeProjectile c : found) {
+                    viewer.connection.send(c.getAddEntityPacket());
+                }
             }
         } catch (Throwable ignored) {
             // No beams to hand over: the copy keeps running the plain way.
@@ -314,6 +335,10 @@ public class StakeStandHandler {
             if (echo.castData != null) echo.castData.reset();
         } catch (Throwable ignored) {
             // Nothing left to clean up.
+        }
+        if (echo.standBase != null && echo.caster.level() instanceof ServerLevel sl) {
+            removeOne(sl, echo.standBase, echo.standEntry);
+            echo.standBase = null;
         }
     }
 
