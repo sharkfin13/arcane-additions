@@ -39,10 +39,9 @@ public class MimicSpell extends AddonSpell {
 
     /** Adds every spell in the container of the stack (scrolls and the Mimic itself are skipped). */
     private static void collect(ItemStack stack, List<AbstractSpell> out) {
-        if (stack.isEmpty() || stack.getItem() instanceof Scroll || !ISpellContainer.isSpellContainer(stack)) return;
-        for (SpellData data : ISpellContainer.get(stack).getActiveSpells()) {
-            AbstractSpell spell = data.getSpell();
-            if (spell == null || spell == SpellRegistry.none() || spell instanceof MimicSpell) continue;
+        if (stack.isEmpty() || stack.getItem() instanceof Scroll) return;
+        for (AbstractSpell spell : com.arcane.additions.SpellNbt.spellsOf(stack)) {
+            if (spell instanceof MimicSpell) continue;
             out.add(spell);
         }
     }

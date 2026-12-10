@@ -1,8 +1,6 @@
 package com.arcane.additions;
 
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
-import io.redspace.ironsspellbooks.api.spells.ISpellContainer;
-import io.redspace.ironsspellbooks.api.spells.SpellData;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -21,11 +19,8 @@ public class SpellTooltipHandler {
     @SubscribeEvent
     public static void onTooltip(ItemTooltipEvent e) {
         ItemStack stack = e.getItemStack();
-        if (!ISpellContainer.isSpellContainer(stack)) return;
         Set<String> done = new HashSet<>();
-        for (SpellData data : ISpellContainer.get(stack).getActiveSpells()) {
-            AbstractSpell spell = data.getSpell();
-            if (spell == null) continue;
+        for (AbstractSpell spell : SpellNbt.spellsOf(stack)) {
             ResourceLocation id = spell.getSpellResource();
             if (!ArcaneAdditions.MODID.equals(id.getNamespace()) || !done.add(id.getPath())) continue;
             e.getToolTip().add(Component.empty());
