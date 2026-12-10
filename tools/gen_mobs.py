@@ -3,9 +3,10 @@ the Labyrinth Minotaur (boss) and the Fenrir Cub (tameable pet). Run from the re
 All walking, breathing, attack and sitting motion is done in code (see the Java model classes); the animation
 files only hold a blank animation that GeckoLib needs."""
 import json, os, math
-from PIL import Image
+from PIL import Image, ImageFilter, ImageChops
 
 ROOT = 'src/main/resources/assets/arcane_additions/'
+K = 4  # texture detail: texels per model pixel
 
 
 def hsh(x, y, s=0):
@@ -101,32 +102,81 @@ class Model:
                 'bones': bones}]}
 
     def textures(self):
+        """Paints the textures at K times the resolution of the layout. The geo file keeps the small texture size,
+        so the UV coordinates (which are normalised) stay valid for the big PNG."""
         S = self.size
-        tex = Image.new('RGBA', (S, S), (0, 0, 0, 0))
-        glow = Image.new('RGBA', (S, S), (0, 0, 0, 255))
+        T = S * K
+        tex = Image.new('RGBA', (T, T), (0, 0, 0, 0))
+        glow = Image.new('RGBA', (T, T), (0, 0, 0, 255))
         shade = {'U': 1.12, 'D': 0.7, 'N': 1.0, 'S': 0.88, 'E': 0.94, 'W': 0.94}
-        for c in self.cubes:
+        for ci, c in enumerate(self.cubes):
             w, h, d = c.s
             u, v = c.u, c.v
             faces = {'N': (u + d, v + d, w, h), 'S': (u + 2 * d + w, v + d, w, h),
                      'E': (u, v + d, d, h), 'W': (u + d + w, v + d, d, h),
                      'U': (u + d, v, w, d), 'D': (u + d + w, v, w, d)}
             for f, (x0, y0, fw, fh) in faces.items():
+                FW, FH = fw * K, fh * K
+                # decals and glow are described on the small grid, then smoothed up to the big one
+                dec = Image.new('RGBA', (fw, fh), (0, 0, 0, 0))
+                gl = Image.new('RGBA', (fw, fh), (0, 0, 0, 0))
                 for j in range(fh):
                     for i in range(fw):
-                        g = 1.0 - c.grad * (j / max(1, fh)) if f in 'NSEW' else 1.0
-                        n = (hsh(x0 + i, y0 + j) - 0.5) * 2 * c.noise
-                        col = mulc(c.base, shade[f] * g * (1 + n))
                         if c.detail:
                             ov = c.detail(f, i, j, fw, fh)
                             if ov:
-                                col = ov
-                        gl = c.glow(f, i, j, fw, fh) if c.glow else None
-                        if gl:
-                            col = gl
-                            glow.putpixel((x0 + i, y0 + j), gl + (255,))
-                        tex.putpixel((x0 + i, y0 + j), col + (255,))
+                                dec.putpixel((i, j), tuple(ov) + (255,))
+                        if c.glow:
+                            g2 = c.glow(f, i, j, fw, fh)
+                            if g2:
+                                gl.putpixel((i, j), tuple(g2) + (255,))
+                dec_big = soft(dec, FW, FH)
+                gl_big = soft(gl, FW, FH)
+                face_tex = Image.new('RGBA', (FW, FH))
+                face_glow = Image.new('RGBA', (FW, FH), (0, 0, 0, 255))
+                bx, by = (x0 * K), (y0 * K)
+                for j in range(FH):
+                    for i in range(FW):
+                        X, Y = bx + i, by + j
+                        side = f in 'NSEW'
+                        g = 1.0 - c.grad * (j / max(1, FH)) if side else 1.0
+                        n = (hsh(X // 2, Y // 2, ci) - 0.5) * 2 * c.noise          # coarse mottling
+                        n += (hsh(X, Y, 11 + ci) - 0.5) * 0.07                       # fine grain
+                        streak = hsh(X if side else Y, 5, ci) - 0.5                 # fur / grain streaks
+                        n += streak * (0.10 if c.noise >= 0.05 else 0.04)
+                        if hsh(X, Y // 3, 17) < 0.025:                              # light flecks
+                            n += 0.10
+                        dd = min(i, j, FW - 1 - i, FH - 1 - j)
+                        ao = 1.0 - 0.10 * max(0.0, 1.0 - dd / (K * 0.8))            # soft edge darkening
+                        col = mulc(c.base, shade[f] * g * ao * (1 + n))
+                        da = dec_big.getpixel((i, j))
+                        if da[3]:
+                            a = da[3] / 255.0
+                            dcol = mulc(da[:3], 1 + (hsh(X, Y, 23) - 0.5) * 0.06)
+                            col = mixc(col, dcol, a)
+                        ga = gl_big.getpixel((i, j))
+                        if ga[3]:
+                            a = ga[3] / 255.0
+                            col = mixc(col, ga[:3], a)
+                            face_glow.putpixel((i, j), tuple(cl(v2 * a) for v2 in ga[:3]) + (255,))
+                        face_tex.putpixel((i, j), col + (255,))
+                if c.glow:
+                    halo = face_glow.filter(ImageFilter.GaussianBlur(K * 0.7)).point(lambda v2: int(v2 * 0.55))
+                    face_glow = ImageChops.add(face_glow, halo)
+                tex.paste(face_tex, (bx, by))
+                glow.paste(face_glow, (bx, by))
         return tex, glow
+
+
+def soft(img, W, H):
+    """Upscales a small RGBA decal layer with smooth, rounded edges (alpha is re-sharpened a little)."""
+    big = img.resize((W, H), Image.BICUBIC)
+    r, g, b, a = big.split()
+    a = a.point(lambda v: cl((v - 100) * 2.6))
+    # colours near edges are blended with transparent black, so take them from a nearest-neighbour upscale
+    near = img.resize((W, H), Image.NEAREST)
+    nr, ng, nb, _ = near.split()
+    return Image.merge('RGBA', (nr, ng, nb, a))
 
 
 def px(*points):
@@ -304,23 +354,6 @@ def minotaur():
     return Model('labyrinth_minotaur', bones, cubes, [128, 256])
 
 
-def silhouette(model, name):
-    """Quick front/side projection to sanity-check proportions."""
-    s = 6
-    im = Image.new('RGB', (60 * s * 2 + 20, 60 * s), (40, 40, 48))
-    for c in model.cubes:
-        x, y, z = c.o
-        w, h, d = c.s
-        col = mulc(c.base, 1.0)
-        # front view (x, y)
-        X0 = 30 * s + x * s
-        im.paste(col, (int(X0), int(55 * s - (y + h) * s), int(X0 + w * s), int(55 * s - y * s)))
-        # side view (z, y); front is -z so mirror to face left
-        Z0 = 60 * s + 10 + 30 * s + z * s
-        im.paste(col, (int(Z0), int(55 * s - (y + h) * s), int(Z0 + d * s), int(55 * s - y * s)))
-    im.save(name)
-
-
 def write_all(model, tex_name):
     model.pack()
     os.makedirs(ROOT + 'geo', exist_ok=True)
@@ -339,15 +372,6 @@ def write_all(model, tex_name):
 
 
 if __name__ == '__main__':
-    import sys
-    fm = fenrir()
-    mm = minotaur()
-    write_all(fm, 'fenrir_cub')
-    write_all(mm, 'labyrinth_minotaur')
-    if len(sys.argv) > 1:
-        silhouette(fm, sys.argv[1] + '_fenrir.png')
-        silhouette(mm, sys.argv[1] + '_minotaur.png')
-        for m, n in ((fm, 'fenrir_cub'), (mm, 'labyrinth_minotaur')):
-            t = Image.open(ROOT + 'textures/entity/%s.png' % n)
-            t.resize((t.width * 4, t.height * 4), Image.NEAREST).save(sys.argv[1] + '_%s_tex.png' % n)
-    print('textures', fm.size, mm.size)
+    write_all(fenrir(), 'fenrir_cub')
+    write_all(minotaur(), 'labyrinth_minotaur')
+    print('mob models and textures written')
