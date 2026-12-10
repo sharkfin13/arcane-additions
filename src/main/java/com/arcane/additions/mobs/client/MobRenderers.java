@@ -1,6 +1,8 @@
 package com.arcane.additions.mobs.client;
 
 import com.arcane.additions.ArcaneAdditions;
+import com.arcane.additions.compat.EpicFightHooks;
+import com.arcane.additions.compat.epicfight.EfClient;
 import com.arcane.additions.mobs.AddonEntities;
 import com.arcane.additions.mobs.FenrirCub;
 import com.arcane.additions.mobs.LabyrinthMinotaur;
@@ -32,6 +34,13 @@ public class MobRenderers {
             this.addRenderLayer(new GlowLayer<>(this,
                     new ResourceLocation(ArcaneAdditions.MODID, "textures/entity/labyrinth_minotaur_glow.png")));
         }
+
+        @Override
+        public void render(LabyrinthMinotaur entity, float entityYaw, float partialTick, PoseStack poseStack,
+                           MultiBufferSource bufferSource, int packedLight) {
+            if (EpicFightHooks.loaded() && EfClient.render(entity, this, poseStack, bufferSource, packedLight, partialTick)) return;
+            super.render(entity, entityYaw, partialTick, poseStack, bufferSource, packedLight);
+        }
     }
 
     public static class FenrirRenderer extends GeoEntityRenderer<FenrirCub> {
@@ -40,6 +49,13 @@ public class MobRenderers {
             this.shadowRadius = 0.5F;
             this.addRenderLayer(new GlowLayer<>(this,
                     new ResourceLocation(ArcaneAdditions.MODID, "textures/entity/fenrir_cub_glow.png")));
+        }
+
+        @Override
+        public void render(FenrirCub entity, float entityYaw, float partialTick, PoseStack poseStack,
+                           MultiBufferSource bufferSource, int packedLight) {
+            if (EpicFightHooks.loaded() && EfClient.render(entity, this, poseStack, bufferSource, packedLight, partialTick)) return;
+            super.render(entity, entityYaw, partialTick, poseStack, bufferSource, packedLight);
         }
 
         @Override
