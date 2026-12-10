@@ -1,5 +1,6 @@
 package com.arcane.additions;
 
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
@@ -34,6 +35,7 @@ import java.util.function.Supplier;
  * when max health is the lowered stat it is at most 95%.
  * Eating a golden carrot while Regeneration is active removes one random trait for good.
  * Stored on the player under Forge's "PlayerPersisted" tag, so it survives death.
+ * Commands: /traits, /traits help, and (OP) /traits reroll [0|1|2].
  */
 @Mod.EventBusSubscriber(modid = ArcaneAdditions.MODID)
 public class TraitHandler {
@@ -126,6 +128,11 @@ public class TraitHandler {
                 count = 2;
             }
         }
+        rollWith(p, count);
+    }
+
+    /** Replaces the traits of the player with exactly {@code count} random ones (0 removes all of them). */
+    public static void rollWith(ServerPlayer p, int count) {
         List<Trait> traits = new ArrayList<>();
         for (int i = 0; i < count; i++) {
             traits.add(randomTrait(p));
@@ -133,7 +140,11 @@ public class TraitHandler {
         set(p, traits);
         persisted(p).putBoolean(KEY_ROLLED, true);
         apply(p);
-        announce(p, true);
+        if (count == 0) {
+            p.sendSystemMessage(Component.literal("体質をすべて消しました。").withStyle(ChatFormatting.GRAY));
+        } else {
+            announce(p, true);
+        }
     }
 
     /** "A が 20% 上がる代わりに、B が 20% 下がる" (or the debuff first). */
@@ -245,6 +256,22 @@ public class TraitHandler {
                 .append(Component.literal(describe(lost)).withStyle(ChatFormatting.YELLOW)));
     }
 
+    private static void help(ServerPlayer p) {
+        p.sendSystemMessage(Component.literal("体質コマンド一覧").withStyle(ChatFormatting.GOLD));
+        String[][] rows = {
+                {"/traits", "自分の体質を表示する"},
+                {"/traits help", "このコマンド一覧を表示する"},
+                {"/traits reroll", "体質を引き直す(なし50% / 1つ / 2つ)  ※OP専用"},
+                {"/traits reroll 0", "体質をすべて消す  ※OP専用"},
+                {"/traits reroll 1", "体質をランダムに1つだけ付ける  ※OP専用"},
+                {"/traits reroll 2", "体質をランダムに2つ付ける  ※OP専用"},
+        };
+        for (String[] r : rows) {
+            p.sendSystemMessage(Component.literal("  " + r[0]).withStyle(ChatFormatting.YELLOW)
+                    .append(Component.literal(" - " + r[1]).withStyle(ChatFormatting.GRAY)));
+        }
+    }
+
     @SubscribeEvent
     public static void onCommands(RegisterCommandsEvent e) {
         e.getDispatcher().register(Commands.literal("traits")
@@ -252,10 +279,21 @@ public class TraitHandler {
                     announce(ctx.getSource().getPlayerOrException(), false);
                     return 1;
                 })
+                .then(Commands.literal("help")
+                        .executes(ctx -> {
+                            help(ctx.getSource().getPlayerOrException());
+                            return 1;
+                        }))
                 .then(Commands.literal("reroll").requires(s -> s.hasPermission(2))
                         .executes(ctx -> {
                             roll(ctx.getSource().getPlayerOrException());
                             return 1;
-                        })));
+                        })
+                        .then(Commands.argument("count", IntegerArgumentType.integer(0, MAX_TRAITS))
+                                .executes(ctx -> {
+                                    int count = IntegerArgumentType.getInteger(ctx, "count");
+                                    rollWith(ctx.getSource().getPlayerOrException(), count);
+                                    return count;
+                                }))));
     }
 }
