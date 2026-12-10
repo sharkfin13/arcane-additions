@@ -68,5 +68,9 @@
   "ui.arcane_additions.silence_over": "沈黙が終わった: 次の呪文が強化される",
   "ui.arcane_additions.loan_default": "借りたマナを返せなかった",
   "ui.arcane_additions.mimic_result": "「%s」(レベル%s)をモノマネした(持ち主: %s)",
-  "ui.arcane_additions.mimic_none": "他のプレイヤーが装備している呪文がない"
+  "ui.arcane_additions.mimic_none": "他のプレイヤーが装備している呪文がない",
+  "entity.arcane_additions.labyrinth_minotaur": "迷宮の牛頭(ミノタウロス)",
+  "entity.arcane_additions.fenrir_cub": "フェンリルの子",
+  "item.arcane_additions.labyrinth_minotaur_spawn_egg": "迷宮の牛頭のスポーンエッグ",
+  "item.arcane_additions.fenrir_cub_spawn_egg": "フェンリルの子のスポーンエッグ"
 }

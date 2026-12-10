@@ -68,5 +68,9 @@
   "ui.arcane_additions.silence_over": "Silence over: your next spell is empowered",
   "ui.arcane_additions.loan_default": "You could not repay the mana loan",
   "ui.arcane_additions.mimic_result": "Mimicked %s (level %s) from %s",
-  "ui.arcane_additions.mimic_none": "No other player has a spell equipped"
+  "ui.arcane_additions.mimic_none": "No other player has a spell equipped",
+  "entity.arcane_additions.labyrinth_minotaur": "Labyrinth Minotaur",
+  "entity.arcane_additions.fenrir_cub": "Fenrir Cub",
+  "item.arcane_additions.labyrinth_minotaur_spawn_egg": "Labyrinth Minotaur Spawn Egg",
+  "item.arcane_additions.fenrir_cub_spawn_egg": "Fenrir Cub Spawn Egg"
 }
