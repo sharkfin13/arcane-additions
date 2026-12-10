@@ -1,5 +1,6 @@
 package com.arcane.additions.mobs;
 
+import com.arcane.additions.compat.EpicFightHooks;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -49,7 +50,7 @@ import java.util.UUID;
 /**
  * The Labyrinth Minotaur: a boss. All of its movement (walking, breathing, the overhead axe slam, the sweep, the
  * charge, the roar and the stagger after hitting a wall) is computed in code from the state that this class keeps
- * and syncs.
+ * and syncs. With Epic Fight installed, keyframe animations are played instead (see compat.epicfight).
  * Attacks: Axe Slam (close range, shockwave), Sweep (a wide horizontal axe sweep; enraged it swings back again),
  * Charge (long range, stuns itself when it hits a wall) and, below half health, a Roar that enrages it (faster and
  * harder, shorter cooldowns).
@@ -145,6 +146,7 @@ public class LabyrinthMinotaur extends Monster implements GeoEntity {
         if (state == SWEEP) {
             this.sweepHits.clear();
         }
+        EpicFightHooks.minotaurState(this, state);
     }
 
     private void endState(int slamCd, int chargeCd) {

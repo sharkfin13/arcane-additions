@@ -1,5 +1,6 @@
 package com.arcane.additions.mobs;
 
+import com.arcane.additions.compat.EpicFightHooks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -78,6 +79,13 @@ public class FenrirCub extends TamableAnimal implements GeoEntity {
         this.targetSelector.addGoal(1, new OwnerHurtByTargetGoal(this));
         this.targetSelector.addGoal(2, new OwnerHurtTargetGoal(this));
         this.targetSelector.addGoal(3, new HurtByTargetGoal(this).setAlertOthers());
+    }
+
+    @Override
+    public boolean doHurtTarget(net.minecraft.world.entity.Entity target) {
+        boolean hit = super.doHurtTarget(target);
+        if (hit) EpicFightHooks.fenrirBite(this);
+        return hit;
     }
 
     @Override
