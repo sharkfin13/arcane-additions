@@ -47,15 +47,17 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * The Labyrinth Minotaur: a boss. All of its movement (walking, breathing, the overhead axe slam, the charge, the
- * roar and the stagger after hitting a wall) is computed in code from the state that this class keeps and syncs.
- * Attacks: Axe Slam (close range, shockwave), Charge (long range, stuns itself when it hits a wall) and, below half
- * health, a Roar that enrages it (faster and harder, shorter cooldowns).
+ * The Labyrinth Minotaur: a boss. All of its movement (walking, breathing, the overhead axe slam, the sweep, the
+ * charge, the roar and the stagger after hitting a wall) is computed in code from the state that this class keeps
+ * and syncs.
+ * Attacks: Axe Slam (close range, shockwave), Sweep (a wide horizontal axe sweep; enraged it swings back again),
+ * Charge (long range, stuns itself when it hits a wall) and, below half health, a Roar that enrages it (faster and
+ * harder, shorter cooldowns).
  */
 public class LabyrinthMinotaur extends Monster implements GeoEntity {
-    public static final int IDLE = 0, SLAM = 1, CHARGE_WINDUP = 2, CHARGE = 3, ROAR = 4, STUN = 5;
+    public static final int IDLE = 0, SLAM = 1, CHARGE_WINDUP = 2, CHARGE = 3, ROAR = 4, STUN = 5, SWEEP = 6;
     public static final int SLAM_LENGTH = 40, SLAM_HIT = 25, WINDUP_LENGTH = 24, CHARGE_LENGTH = 44,
-            ROAR_LENGTH = 50, ROAR_PULSE = 15, STUN_LENGTH = 70;
+            ROAR_LENGTH = 50, ROAR_PULSE = 15, STUN_LENGTH = 70, SWEEP_LENGTH = 48;
 
     private static final EntityDataAccessor<Integer> STATE =
             SynchedEntityData.defineId(LabyrinthMinotaur.class, EntityDataSerializers.INT);
@@ -76,8 +78,10 @@ public class LabyrinthMinotaur extends Monster implements GeoEntity {
     // server side
     public int slamCooldown = 60;
     public int chargeCooldown = 120;
+    public int sweepCooldown = 80;
     private Vec3 chargeDir = Vec3.ZERO;
     private final Set<Integer> chargeHits = new HashSet<>();
+    private final Set<Integer> sweepHits = new HashSet<>();
 
     // client side blends, so the poses ease in and out
     private float chargeBlend, chargeBlendO, stunBlend, stunBlendO, roarBlend, roarBlendO;
@@ -138,6 +142,9 @@ public class LabyrinthMinotaur extends Monster implements GeoEntity {
         if (state == CHARGE) {
             this.chargeHits.clear();
         }
+        if (state == SWEEP) {
+            this.sweepHits.clear();
+        }
     }
 
     private void endState(int slamCd, int chargeCd) {
@@ -174,6 +181,7 @@ public class LabyrinthMinotaur extends Monster implements GeoEntity {
         this.bossEvent.setProgress(this.getHealth() / this.getMaxHealth());
         if (this.slamCooldown > 0) this.slamCooldown--;
         if (this.chargeCooldown > 0) this.chargeCooldown--;
+        if (this.sweepCooldown > 0) this.sweepCooldown--;
         tickState();
     }
 
@@ -200,7 +208,24 @@ public class LabyrinthMinotaur extends Monster implements GeoEntity {
                 this.getNavigation().stop();
                 if (target != null && t < 18) turnToward(target.position(), 25.0F);
                 if (t == SLAM_HIT) doSlam();
-                if (t >= SLAM_LENGTH) endState(enraged ? 20 : 45, 0);
+                if (t >= SLAM_LENGTH) {
+                    if (this.sweepCooldown < 20) this.sweepCooldown = 20;
+                    endState(enraged ? 20 : 45, 0);
+                }
+            }
+            case SWEEP -> {
+                this.getNavigation().stop();
+                if (target != null && t < 14) turnToward(target.position(), 30.0F);
+                if (t == 1) this.playSound(SoundEvents.RAVAGER_ROAR, 1.5F, 1.3F);
+                if (t >= 17 && t <= 24) sweepHit(t, 17, 24, 1);
+                if (enraged) {
+                    if (t == 33) this.sweepHits.clear();
+                    if (t >= 33 && t <= 40) sweepHit(t, 33, 40, -1);
+                }
+                if (t >= SWEEP_LENGTH) {
+                    this.sweepCooldown = enraged ? 35 : 60;
+                    endState(25, 0);
+                }
             }
             case CHARGE_WINDUP -> {
                 this.getNavigation().stop();
@@ -268,6 +293,47 @@ public class LabyrinthMinotaur extends Monster implements GeoEntity {
             sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, below), center.x, center.y + 0.2, center.z,
                     60, radius * 0.5, 0.2, radius * 0.5, 0.15);
             sl.sendParticles(ParticleTypes.POOF, center.x, center.y + 0.2, center.z, 25, radius * 0.5, 0.1, radius * 0.5, 0.05);
+        }
+    }
+
+    /**
+     * One tick of a sweep: the axe is at bearing phi (degrees, positive to the boss's right) and everything near
+     * that bearing is hit once. dir = 1 sweeps from the right to the left, -1 back again.
+     */
+    private void sweepHit(int t, int start, int end, int dir) {
+        boolean enraged = isEnraged();
+        float q = (float) (t - start) / (float) (end - start);
+        float e = q * q * (3.0F - 2.0F * q);
+        float phi = dir > 0 ? Mth.lerp(e, 85.0F, -85.0F) : Mth.lerp(e, -85.0F, 85.0F);
+        float yaw = this.getYRot();
+        double radius = enraged ? 6.4 : 5.6;
+        float damage = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE) * 1.1F;
+        Vec3 fwd = Vec3.directionFromRotation(0, yaw);
+        Vec3 left = new Vec3(Mth.cos(yaw * Mth.DEG_TO_RAD), 0, Mth.sin(yaw * Mth.DEG_TO_RAD));
+        Vec3 sweepDir = dir > 0 ? left : left.scale(-1.0);
+        AABB box = this.getBoundingBox().inflate(radius, 1.5, radius);
+        for (LivingEntity v : this.level().getEntitiesOfClass(LivingEntity.class, box,
+                x -> x != this && x.isAlive() && !(x instanceof LabyrinthMinotaur))) {
+            double dx = v.getX() - this.getX();
+            double dz = v.getZ() - this.getZ();
+            if (Math.sqrt(dx * dx + dz * dz) > radius + v.getBbWidth() * 0.5) continue;
+            float bearing = Mth.wrapDegrees((float) (Mth.atan2(-dx, dz) * (180.0 / Math.PI)) - yaw);
+            if (Math.abs(Mth.wrapDegrees(bearing - phi)) > 28.0F) continue;
+            if (!this.sweepHits.add(v.getId())) continue;
+            v.hurt(this.damageSources().mobAttack(this), damage);
+            v.push(sweepDir.x * 1.2 + fwd.x * 0.45, 0.4, sweepDir.z * 1.2 + fwd.z * 0.45);
+            v.hurtMarked = true;
+            this.level().playSound(null, v.getX(), v.getY(), v.getZ(), SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.HOSTILE, 1.2F, 0.7F);
+        }
+        if (this.level() instanceof ServerLevel sl) {
+            float rad = (yaw + phi) * Mth.DEG_TO_RAD;
+            double px = this.getX() - Mth.sin(rad) * (radius * 0.7);
+            double pz = this.getZ() + Mth.cos(rad) * (radius * 0.7);
+            sl.sendParticles(ParticleTypes.SWEEP_ATTACK, px, this.getY() + 1.4, pz, 1, 0, 0, 0, 0);
+            sl.sendParticles(ParticleTypes.CRIT, px, this.getY() + 1.4, pz, 3, 0.3, 0.3, 0.3, 0.1);
+            if (t == start) {
+                this.level().playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 2.0F, 0.6F);
+            }
         }
     }
 

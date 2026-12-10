@@ -59,7 +59,17 @@ public class MinotaurAttackGoal extends Goal {
             boss.startState(LabyrinthMinotaur.CHARGE_WINDUP);
             return;
         }
-        if (dist < 4.8 && boss.slamCooldown <= 0) {
+        boolean canSlam = dist < 4.8 && boss.slamCooldown <= 0;
+        boolean canSweep = dist < 6.0 && boss.sweepCooldown <= 0;
+        if (canSlam && canSweep) {
+            boss.startState(boss.getRandom().nextBoolean() ? LabyrinthMinotaur.SLAM : LabyrinthMinotaur.SWEEP);
+            return;
+        }
+        if (canSweep) {
+            boss.startState(LabyrinthMinotaur.SWEEP);
+            return;
+        }
+        if (canSlam) {
             boss.startState(LabyrinthMinotaur.SLAM);
             return;
         }
