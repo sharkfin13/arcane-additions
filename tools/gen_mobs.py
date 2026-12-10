@@ -331,6 +331,7 @@ def minotaur():
         {'name': 'arm_r', 'parent': 'torso', 'pivot': [12, 34, 0]},
         {'name': 'forearm_r', 'parent': 'arm_r', 'pivot': [12, 24, 0]},
         {'name': 'axe', 'parent': 'forearm_r', 'pivot': [12, 10, 0]},
+        {'name': 'axe_head', 'parent': 'axe', 'pivot': [12, 10, 0]},  # spins around the haft
     ]
     eye = {(1, 3), (2, 3), (6, 3), (7, 3), (1, 4), (2, 4), (6, 4), (7, 4)}
     head_glow = lambda f, i, j, fw, fh: REDG if f == 'N' and (i, j) in eye else None
@@ -381,21 +382,21 @@ def minotaur():
     steel = (150, 158, 178)
     edge = lambda f, i, j, fw, fh: EDGE if f in 'EW' and (i in (0, fw - 1) or j in (0, fh - 1)) else None
     rune_l = lambda f, i, j, fw, fh: REDG if f in 'EW' and i == 1 and 3 <= j <= 9 else None
-    cubes.append(Cube('axe', (10.5, 2, -1.5), (3, 32, 3), WOOD, 0.08))
-    cubes.append(Cube('axe', (10.5, 5, -1.5), (3, 8, 3), LEATHER, 0.06))
-    cubes.append(Cube('axe', (10, 29, -2), (4, 6, 4), GOLD, 0.03))
-    cubes.append(Cube('axe', (10, 3.5, -2), (4, 2, 4), GOLD, 0.03))
-    cubes.append(Cube('axe', (10.5, 0, -1.5), (3, 2, 3), GOLD, 0.03))
-    cubes.append(Cube('axe', (11, 35, -1), (2, 12, 2), STEEL, 0.04))
+    cubes.append(Cube('axe_head', (10.5, 2, -1.5), (3, 32, 3), WOOD, 0.08))
+    cubes.append(Cube('axe_head', (10.5, 5, -1.5), (3, 8, 3), LEATHER, 0.06))
+    cubes.append(Cube('axe_head', (10, 29, -2), (4, 6, 4), GOLD, 0.03))
+    cubes.append(Cube('axe_head', (10, 3.5, -2), (4, 2, 4), GOLD, 0.03))
+    cubes.append(Cube('axe_head', (10.5, 0, -1.5), (3, 2, 3), GOLD, 0.03))
+    cubes.append(Cube('axe_head', (11, 35, -1), (2, 12, 2), STEEL, 0.04))
     for z0 in (1.5, -13.5):
         out = 1 if z0 > 0 else -1
         zs = [z0, z0 + 4, z0 + 8]
         if out < 0:
             zs = [z0 + 8, z0 + 4, z0]  # inner layer is the one next to the haft
-        cubes.append(Cube('axe', (10.5, 30, zs[0]), (3, 10, 4), steel, 0.05, edge, rune_l))
-        cubes.append(Cube('axe', (10.5, 27, zs[1]), (3, 16, 4), steel, 0.05, edge, rune_l))
-        cubes.append(Cube('axe', (10.5, 38, zs[2]), (3, 8, 4), steel, 0.04, edge))
-        cubes.append(Cube('axe', (10.5, 24, zs[2]), (3, 8, 4), steel, 0.04, edge))
+        cubes.append(Cube('axe_head', (10.5, 30, zs[0]), (3, 10, 4), steel, 0.05, edge, rune_l))
+        cubes.append(Cube('axe_head', (10.5, 27, zs[1]), (3, 16, 4), steel, 0.05, edge, rune_l))
+        cubes.append(Cube('axe_head', (10.5, 38, zs[2]), (3, 8, 4), steel, 0.04, edge))
+        cubes.append(Cube('axe_head', (10.5, 24, zs[2]), (3, 8, 4), steel, 0.04, edge))
     return Model('labyrinth_minotaur', bones, cubes, [128, 256, 512])
 
 
