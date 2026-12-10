@@ -90,7 +90,7 @@ public class MinotaurModel extends GeoModel<LabyrinthMinotaur> {
         float armRz = 0.05F + breathe * 0.012F;
         float foreRx = 0.12F;
         float foreLx = 0.15F;
-        float axeTotal = armRx + foreRx; // the axe follows the arm unless an attack decides otherwise
+        float axeTotal = -0.5F + gait * 0.12F * s; // held ready, leaning forward; attacks override this
 
         float headX = 0.0F;
 
@@ -137,7 +137,7 @@ public class MinotaurModel extends GeoModel<LabyrinthMinotaur> {
                 float k = smooth(u / 0.45F);
                 a = lerp(0.2F, 2.9F, k);
                 f = lerp(0.12F, 0.5F, k);
-                tot = lerp(0.2F, 0.7F, k);
+                tot = lerp(-0.5F, 0.7F, k);
                 tx = lerp(0.0F, 0.32F, k);
                 hx = lerp(0.0F, 0.25F, k);
                 al = lerp(0.0F, 0.7F, k);
@@ -155,20 +155,20 @@ public class MinotaurModel extends GeoModel<LabyrinthMinotaur> {
                 k = k * k; // fast, accelerating strike
                 a = lerp(2.9F, 0.15F, k);
                 f = lerp(0.5F, 0.1F, k);
-                tot = lerp(0.7F, -2.0F, k);
+                tot = lerp(0.7F, -1.35F, k);
                 tx = lerp(0.32F, -0.55F, k);
                 hx = lerp(0.25F, -0.35F, k);
                 al = lerp(0.7F, -0.5F, k);
-                dip = lerp(0.0F, 2.5F, k);
+                dip = lerp(0.0F, 1.8F, k);
             } else {
-                float k = smooth((u - 0.72F) / 0.28F);
+                float k = smooth((u - 0.82F) / 0.18F); // the axe stays in the ground for a moment, then is lifted
                 a = lerp(0.15F, 0.2F, k);
                 f = lerp(0.1F, 0.12F, k);
-                tot = lerp(-2.0F, 0.2F, k);
+                tot = lerp(-1.35F, -0.5F, k);
                 tx = lerp(-0.55F, 0.0F, k);
                 hx = lerp(-0.35F, 0.0F, k);
                 al = lerp(-0.5F, 0.0F, k);
-                dip = lerp(2.5F, 0.0F, k);
+                dip = lerp(1.8F, 0.0F, k);
             }
             armRx = a;
             foreRx = f;

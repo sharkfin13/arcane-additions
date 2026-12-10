@@ -6,7 +6,6 @@ import json, os, math
 from PIL import Image, ImageFilter, ImageChops
 
 ROOT = 'src/main/resources/assets/arcane_additions/'
-K = 4  # texture detail: texels per model pixel
 
 
 def hsh(x, y, s=0):
@@ -53,6 +52,7 @@ class Model:
         self.bones = bones
         self.cubes = cubes
         self.sizes = sizes
+        self.k = 4  # texture detail: texels per model pixel
 
     def pack(self):
         for size in self.sizes:
@@ -104,6 +104,7 @@ class Model:
     def textures(self):
         """Paints the textures at K times the resolution of the layout. The geo file keeps the small texture size,
         so the UV coordinates (which are normalised) stay valid for the big PNG."""
+        K = self.k
         S = self.size
         T = S * K
         tex = Image.new('RGBA', (T, T), (0, 0, 0, 0))
@@ -215,50 +216,85 @@ LAV = (205, 178, 214)
 PAW = (116, 128, 152)
 
 
+def rnd(bone, o, s, base, noise=0.05, ns=None, ew=None, glow_ns=None, glow_ew=None, grad=0.0, c=1):
+    """A 'rounded' block: the same box several times, each with one pair of edges cut back by c pixels.
+    The overlap looks like a chamfered, rounder shape. Details for the north/south faces go on the cube that shows
+    them, details for the other faces on the cube that shows those. Axes shorter than 4 are not cut."""
+    x, y, z = o
+    w, h, d = s
+    cuts = [ax for ax, n in enumerate((w, h, d)) if n >= 4]
+    if len(cuts) < 2:
+        return [Cube(bone, o, s, base, noise, ns or ew, glow_ns or glow_ew, 0, grad)]
+    out = []
+    for k, ax in enumerate(cuts):
+        oo = [x, y, z]
+        ss = [w, h, d]
+        oo[ax] += c
+        ss[ax] -= 2 * c
+        det = gl = None
+        if ax == 1 and ns:        # y inset: shows north/south
+            det, gl = ns, glow_ns
+        if ax == 2 and ew:        # z inset: shows east/west/up/down
+            det, gl = ew, glow_ew
+        out.append(Cube(bone, tuple(oo), tuple(ss), base, noise,
+                        _faces(det, 'NS') if ax == 1 else (_faces(det, 'EWUD') if ax == 2 else None),
+                        _faces(gl, 'NS') if ax == 1 else (_faces(gl, 'EWUD') if ax == 2 else None),
+                        0.03 * k, grad))
+    return out
+
+
+def _faces(fn, faces):
+    if fn is None:
+        return None
+    return lambda f, i, j, fw, fh: fn(f, i, j, fw, fh) if f in faces else None
+
+
 def fenrir():
     bones = [
         {'name': 'root', 'pivot': [0, 0, 0]},
         {'name': 'body', 'parent': 'root', 'pivot': [0, 9, 0]},
         {'name': 'head', 'parent': 'body', 'pivot': [0, 11, -5]},
-        {'name': 'jaw', 'parent': 'head', 'pivot': [0, 8.5, -11]},
-        {'name': 'ear_l', 'parent': 'head', 'pivot': [-2.5, 14.5, -8]},
-        {'name': 'ear_r', 'parent': 'head', 'pivot': [2.5, 14.5, -8]},
-        {'name': 'tail', 'parent': 'body', 'pivot': [0, 11.5, 5]},
-        {'name': 'tail_tip', 'parent': 'tail', 'pivot': [0, 12, 9]},
-        {'name': 'leg_fl', 'parent': 'root', 'pivot': [-2.5, 7, -3.5]},
-        {'name': 'leg_fr', 'parent': 'root', 'pivot': [2.5, 7, -3.5]},
-        {'name': 'leg_bl', 'parent': 'root', 'pivot': [-2.5, 7, 3.5]},
-        {'name': 'leg_br', 'parent': 'root', 'pivot': [2.5, 7, 3.5]},
+        {'name': 'jaw', 'parent': 'head', 'pivot': [0, 8.5, -12.5]},
+        {'name': 'ear_l', 'parent': 'head', 'pivot': [-2.7, 16, -9]},
+        {'name': 'ear_r', 'parent': 'head', 'pivot': [2.7, 16, -9]},
+        {'name': 'tail', 'parent': 'body', 'pivot': [0, 12.5, 6]},
+        {'name': 'tail_tip', 'parent': 'tail', 'pivot': [0, 12.5, 10]},
+        {'name': 'leg_fl', 'parent': 'root', 'pivot': [-3, 7, -5]},
+        {'name': 'leg_fr', 'parent': 'root', 'pivot': [3, 7, -5]},
+        {'name': 'leg_bl', 'parent': 'root', 'pivot': [-3, 7, 4]},
+        {'name': 'leg_br', 'parent': 'root', 'pivot': [3, 7, 4]},
     ]
-    eyes = {(1, 2): BLUE2, (2, 2): BLUE2, (4, 2): BLUE2, (5, 2): BLUE2,
-            (1, 3): BLUE, (2, 3): BLUE, (4, 3): BLUE, (5, 3): BLUE, (3, 0): BLUE, (3, 1): BLUE}
+    # face (9 wide, 6 tall on the front of the rounded head): big glowing eyes with a dark pupil and lining
+    eyes = {(1, 2): BLUE, (1, 3): BLUE2, (2, 3): BLUE2, (7, 2): BLUE, (7, 3): BLUE2, (6, 3): BLUE2, (4, 0): BLUE,
+            (4, 1): BLUE}
     head_glow = lambda f, i, j, fw, fh: eyes.get((i, j)) if f == 'N' else None
-    head_detail = only('N', px((1, 1), (2, 1), (4, 1), (5, 1)), GRAY)
-    rune = [(5, 1), (5, 2), (5, 3), (5, 4), (4, 2), (3, 1), (6, 2), (7, 1), (6, 4), (7, 5)]
+    lining = {(1, 1), (2, 1), (6, 1), (7, 1), (0, 2), (0, 3), (8, 2), (8, 3), (2, 2), (6, 2)}
+    head_detail = lambda f, i, j, fw, fh: ((NOSE if (i, j) in ((2, 2), (6, 2)) else DARK)
+                                           if f == 'N' and (i, j) in lining else None)
+    rune = {(4, 1), (4, 2), (4, 3), (4, 4), (4, 5), (5, 2), (6, 1), (5, 3), (6, 4)}
     body_glow = lambda f, i, j, fw, fh: BLUE if f in 'EW' and (i, j) in rune else None
-    stripe = lambda f, i, j, fw, fh: mixc(GRAY, DARK, j / max(1, fh)) if f == 'U' and 2 <= i <= 4 else None
-    cubes = [
-        Cube('body', (-3.5, 6.5, -5), (7, 6, 10), FUR, 0.05, stripe, body_glow, 0, 0.12),
-        Cube('body', (-4, 6, -6), (8, 7, 4), FURL, 0.05),
-        Cube('body', (-4, 7, 1.5), (8, 5, 4), FUR, 0.05, None, None, 0, 0.1),
-        Cube('body', (-1, 7.5, -6.8), (2, 2, 1), BLUE, 0.0, None, lambda f, i, j, fw, fh: BLUE),
-        Cube('head', (-3.5, 8.5, -11), (7, 6, 6), FUR, 0.05, head_detail, head_glow),
-        Cube('head', (-2, 8.5, -14.5), (4, 3, 4), FUR, 0.04,
-             only('N', px((1, 0), (2, 0)), NOSE)),
-        Cube('head', (-4.5, 8.5, -10), (1, 3, 3), FURL, 0.05),
-        Cube('head', (3.5, 8.5, -10), (1, 3, 3), FURL, 0.05),
-        Cube('jaw', (-1.5, 7.5, -14), (3, 1, 3), FUR2, 0.03,
-             lambda f, i, j, fw, fh: (232, 130, 150) if f == 'U' else None),
-        Cube('ear_l', (-3.5, 14.5, -9), (2, 3, 2), GRAY, 0.05, only('N', lambda i, j: j >= 1, LAV)),
-        Cube('ear_r', (1.5, 14.5, -9), (2, 3, 2), GRAY, 0.05, only('N', lambda i, j: j >= 1, LAV)),
-        Cube('tail', (-1.5, 10.5, 5), (3, 3, 4), FUR, 0.05),
-        Cube('tail_tip', (-2, 10, 9), (4, 4, 5), BLUE2, 0.05, None,
-             lambda f, i, j, fw, fh: BLUE if f == 'S' and 1 <= i <= 2 and 1 <= j <= 2 else None, 0, 0.1),
-    ]
-    for name, x, z in (('leg_fl', -4, -5), ('leg_fr', 1, -5), ('leg_bl', -4, 2), ('leg_br', 1, 2)):
+    stripe = lambda f, i, j, fw, fh: mixc(GRAY, DARK, j / max(1, fh)) if f == 'U' and 3 <= i <= 5 else None
+    cubes = []
+    cubes += rnd('body', (-4.5, 5.5, -5), (9, 8, 11), FUR, 0.05, ew=stripe, glow_ew=body_glow, grad=0.12)
+    cubes += rnd('body', (-4.5, 5.5, -7.5), (9, 7, 3), FURL, 0.05)
+    cubes += rnd('body', (-4.5, 5.5, 3), (9, 7, 4), FUR2, 0.05, grad=0.1)
+    cubes.append(Cube('body', (-1, 8, -8), (2, 2, 1), BLUE, 0.0, None, lambda f, i, j, fw, fh: BLUE))
+    cubes += rnd('head', (-4.5, 8, -12.5), (9, 8, 8), FUR, 0.05, ns=head_detail, glow_ns=head_glow)
+    cubes.append(Cube('head', (-2, 8.5, -15.5), (4, 3, 3), FURL, 0.04))
+    cubes.append(Cube('head', (-1, 10.2, -16.2), (2, 1, 1), NOSE, 0.0))
+    cubes.append(Cube('head', (-5.5, 8.5, -11), (2, 3, 3), FURL, 0.05))
+    cubes.append(Cube('head', (3.5, 8.5, -11), (2, 3, 3), FURL, 0.05))
+    cubes.append(Cube('jaw', (-1.5, 7.5, -15.5), (3, 1, 3), FUR2, 0.03,
+                      lambda f, i, j, fw, fh: (232, 130, 150) if f == 'U' else None))
+    cubes.append(Cube('ear_l', (-4.2, 16, -10), (3, 4, 2), GRAY, 0.05, only('N', lambda i, j: i == 1 and j >= 1, LAV)))
+    cubes.append(Cube('ear_r', (1.2, 16, -10), (3, 4, 2), GRAY, 0.05, only('N', lambda i, j: i == 1 and j >= 1, LAV)))
+    cubes += rnd('tail', (-2, 10.5, 6), (4, 4, 4), FUR, 0.05)
+    cubes += rnd('tail_tip', (-2.5, 10, 10), (5, 5, 5), BLUE2, 0.05, ns=lambda f, i, j, fw, fh: None,
+                 glow_ns=lambda f, i, j, fw, fh: BLUE if f == 'S' and 1 <= i <= 3 and j == 1 else None, grad=0.1)
+    for name, x, z in (('leg_fl', -4.5, -6.5), ('leg_fr', 1.5, -6.5), ('leg_bl', -4.5, 2.5), ('leg_br', 1.5, 2.5)):
         cubes.append(Cube(name, (x, 1, z), (3, 6, 3), FUR, 0.05, None, None, 0, 0.1))
-        cubes.append(Cube(name, (x, 0, z - 0.6), (3, 2, 4), PAW, 0.06, None, None, 0.2))
-    return Model('fenrir_cub', bones, cubes, [64, 128])
+        cubes.append(Cube(name, (x - 0.5, 0, z - 0.6), (4, 2, 4), PAW, 0.06, None, None, 0.2))
+    return Model('fenrir_cub', bones, cubes, [64, 128, 256])
 
 
 # ------------------------------------------------------------------------------------------------------------
@@ -305,57 +341,56 @@ def minotaur():
     rune = {(4, 3), (4, 4), (4, 5), (3, 4), (5, 4), (4, 2)}
     blade_glow = lambda f, i, j, fw, fh: REDG if f in 'EW' and (i, j) in rune else None
     blade_edge = lambda f, i, j, fw, fh: EDGE if f in 'EW' and (i in (0, 8) or j in (0, 8)) else None
-    cubes = [
-        # legs
-        Cube('leg_l', (-7.5, 5, -3.5), (6, 14, 7), FURM, 0.08, None, None, 0, 0.2),
-        Cube('leg_l', (-8, 0, -4.5), (7, 5, 9), HOOF, 0.08),
-        Cube('leg_r', (1.5, 5, -3.5), (6, 14, 7), FURM, 0.08, None, None, 0, 0.2),
-        Cube('leg_r', (1, 0, -4.5), (7, 5, 9), HOOF, 0.08),
-        # hips, belt, loincloth
-        Cube('body', (-6.5, 17, -4), (13, 6, 8), FURM, 0.08),
-        Cube('body', (-7, 19, -4.5), (14, 3, 9), LEATHER, 0.05, belt_detail),
-        Cube('body', (-4.5, 9, -5.1), (9, 9, 1), CLOTH, 0.06,
-             only('N', lambda i, j: j >= 7 or i in (0, 8), GOLD)),
-        # torso
-        Cube('torso', (-9.5, 22, -5.5), (19, 13, 11), FURM, 0.09, None, None, 0, 0.1),
-        Cube('torso', (-8, 23, -6.3), (16, 9, 1), CHEST, 0.06,
-             only('N', lambda i, j: i == 8 or j == 4, mulc(CHEST, 0.8))),
-        Cube('torso', (-8, 33, -2), (16, 4, 8), FURM2, 0.1),
-        # head
-        Cube('head', (-3.5, 34, -6), (7, 3, 6), FURM2, 0.08),
-        Cube('head', (-4.5, 35, -10), (9, 9, 9), FURM, 0.08, head_detail, head_glow),
-        Cube('head', (-2.5, 35, -14), (5, 4, 4), CHEST, 0.06, nostril),
-        Cube('head', (-1.5, 33, -14.6), (3, 2, 1), GOLD, 0.03),
-        Cube('head', (-8.5, 38, -6), (4, 2, 2), SKIN, 0.05),
-        Cube('head', (4.5, 38, -6), (4, 2, 2), SKIN, 0.05),
-        # horns
-        Cube('horn_l', (-9, 40, -6.5), (5, 3, 3), HORN, 0.04),
-        Cube('horn_l', (-11, 41, -6.5), (3, 5, 3), HORN, 0.04),
-        Cube('horn_l', (-11, 46, -8), (2, 2, 4), mulc(HORN, 0.85), 0.04),
-        Cube('horn_r', (4, 40, -6.5), (5, 3, 3), HORN, 0.04),
-        Cube('horn_r', (8, 41, -6.5), (3, 5, 3), HORN, 0.04),
-        Cube('horn_r', (9, 46, -8), (2, 2, 4), mulc(HORN, 0.85), 0.04),
-        # left arm
-        Cube('arm_l', (-15, 24, -3.5), (6, 11, 7), SKIN, 0.08, None, None, 0, 0.15),
-        Cube('forearm_l', (-15.5, 12, -4), (7, 12, 8), FURM, 0.08, None, None, 0, 0.1),
-        Cube('forearm_l', (-16, 13, -4.5), (8, 5, 9), IRON, 0.05, stud),
-        Cube('forearm_l', (-15, 8, -3.5), (6, 4, 7), SKIN, 0.07),
-        # right arm
-        Cube('arm_r', (9, 24, -3.5), (6, 11, 7), SKIN, 0.08, None, None, 0, 0.15),
-        Cube('forearm_r', (8.5, 12, -4), (7, 12, 8), FURM, 0.08, None, None, 0, 0.1),
-        Cube('forearm_r', (8, 13, -4.5), (8, 5, 9), IRON, 0.05, stud),
-        Cube('forearm_r', (9, 8, -3.5), (6, 4, 7), SKIN, 0.07),
-        # labrys: haft, two blades, pommel
-        Cube('axe', (11, 2, -1), (2, 32, 2), WOOD, 0.08),
-        Cube('axe', (11, 26, -10), (2, 9, 9), STEEL, 0.05, blade_edge, blade_glow),
-        Cube('axe', (11, 26, 1), (2, 9, 9), STEEL, 0.05, blade_edge, blade_glow),
-        Cube('axe', (10.5, 33.5, -1.5), (3, 2, 3), GOLD, 0.03),
-    ]
-    return Model('labyrinth_minotaur', bones, cubes, [128, 256])
+    pec_detail = only('N', lambda i, j: j == 4 or i == 0, mulc(CHEST, 0.72))
+    abs_detail = only('N', lambda i, j: i == 3 or j in (1, 3), mulc(CHEST, 0.7))
+    cubes = []
+    # legs: thick thighs, calves, hooves
+    for side, tx, cx, hx in (('leg_l', -8.5, -7.5, -8), ('leg_r', 0.5, 1.5, 1)):
+        cubes += rnd(side, (tx, 10, -4.5), (8, 9, 9), FURM, 0.08, grad=0.15)
+        cubes += rnd(side, (cx, 4, -3.5), (6, 7, 7), FURM, 0.08, grad=0.15)
+        cubes.append(Cube(side, (hx, 0, -4.5), (7, 5, 9), HOOF, 0.08))
+    # hips, belt, loincloth
+    cubes.append(Cube('body', (-6.5, 17, -4), (13, 6, 8), FURM, 0.08))
+    cubes.append(Cube('body', (-7, 19, -4.5), (14, 3, 9), LEATHER, 0.05, belt_detail))
+    cubes.append(Cube('body', (-4.5, 9, -5.1), (9, 9, 1), CLOTH, 0.06,
+                      only('N', lambda i, j: j >= 7 or i in (0, 8), GOLD)))
+    # torso: narrow waist with abs, broad chest with pecs, thick traps (V shape)
+    cubes += rnd('torso', (-6, 22, -4), (12, 5, 8), SKIN, 0.07, grad=0.1)
+    cubes.append(Cube('torso', (-3.5, 22, -5), (7, 5, 1), CHEST, 0.05, abs_detail))
+    cubes += rnd('torso', (-9, 26, -5.5), (18, 9, 11), FURM, 0.09, grad=0.1, c=2)
+    cubes += rnd('torso', (-8, 28, -7.5), (8, 6, 2), CHEST, 0.06, ns=pec_detail)
+    cubes += rnd('torso', (0, 28, -7.5), (8, 6, 2), CHEST, 0.06, ns=pec_detail)
+    cubes.append(Cube('torso', (-8, 33, -2), (16, 4, 8), FURM2, 0.1))
+    # head
+    cubes.append(Cube('head', (-3.5, 34, -6), (7, 3, 6), FURM2, 0.08))
+    cubes.append(Cube('head', (-4.5, 35, -10), (9, 9, 9), FURM, 0.08, head_detail, head_glow))
+    cubes.append(Cube('head', (-2.5, 35, -14), (5, 4, 4), CHEST, 0.06, nostril))
+    cubes.append(Cube('head', (-1.5, 33, -14.6), (3, 2, 1), GOLD, 0.03))
+    cubes.append(Cube('head', (-8.5, 38, -6), (4, 2, 2), SKIN, 0.05))
+    cubes.append(Cube('head', (4.5, 38, -6), (4, 2, 2), SKIN, 0.05))
+    # horns
+    for sd, (a, b2, c2) in (('l', (-9, -11, -11)), ('r', (4, 8, 9))):
+        cubes.append(Cube('horn_' + sd, (a, 40, -6.5), (5, 3, 3), HORN, 0.04))
+        cubes.append(Cube('horn_' + sd, (b2, 41, -6.5), (3, 5, 3), HORN, 0.04))
+        cubes.append(Cube('horn_' + sd, (c2, 46, -8), (2, 2, 4), mulc(HORN, 0.85), 0.04))
+    # arms: big biceps, round shoulder caps, heavy forearms with bracers
+    for sd, ux, dx, fx, bx, hx in (('l', -15.5, -16.5, -16, -16.5, -15.5), ('r', 8.5, 8.5, 8, 7.5, 8.5)):
+        cubes += rnd('arm_' + sd, (ux, 24, -4.5), (7, 11, 9), SKIN, 0.08, grad=0.15)
+        cubes += rnd('arm_' + sd, (dx, 31, -5), (8, 5, 10), SKIN, 0.07)
+        cubes += rnd('forearm_' + sd, (fx, 12, -4.5), (8, 12, 9), FURM, 0.08, grad=0.1)
+        cubes.append(Cube('forearm_' + sd, (bx, 13, -5), (9, 5, 10), IRON, 0.05, stud))
+        cubes.append(Cube('forearm_' + sd, (hx, 8, -4), (7, 4, 8), SKIN, 0.07))
+    # labrys: haft, two blades, pommel
+    cubes.append(Cube('axe', (11, 5, -1), (2, 29, 2), WOOD, 0.08))
+    cubes.append(Cube('axe', (11, 26, -10), (2, 9, 9), STEEL, 0.05, blade_edge, blade_glow))
+    cubes.append(Cube('axe', (11, 26, 1), (2, 9, 9), STEEL, 0.05, blade_edge, blade_glow))
+    cubes.append(Cube('axe', (10.5, 33.5, -1.5), (3, 2, 3), GOLD, 0.03))
+    return Model('labyrinth_minotaur', bones, cubes, [128, 256, 512])
 
 
 def write_all(model, tex_name):
     model.pack()
+    model.k = 4 if model.size <= 256 else 2
     os.makedirs(ROOT + 'geo', exist_ok=True)
     os.makedirs(ROOT + 'textures/entity', exist_ok=True)
     os.makedirs(ROOT + 'animations', exist_ok=True)
