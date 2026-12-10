@@ -8,6 +8,7 @@ import io.redspace.ironsspellbooks.api.spells.CastSource;
 import io.redspace.ironsspellbooks.api.spells.CastType;
 import io.redspace.ironsspellbooks.api.spells.ICastData;
 import io.redspace.ironsspellbooks.capabilities.magic.TargetEntityCastData;
+import io.redspace.ironsspellbooks.entity.spells.AbstractConeProjectile;
 import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.damage.DamageSources;
 import net.minecraft.core.particles.ParticleTypes;
@@ -17,11 +18,13 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -78,7 +81,9 @@ public class StakeStandHandler {
         if (now % 40 != 0) return;
         List<Entity> expired = new ArrayList<>();
         for (Entity en : sl.getAllEntities()) {
-            if (en instanceof Display.BlockDisplay) {
+            if (en instanceof ArmorStand && en.getTags().contains(PROXY_TAG) && !isActiveProxy(en)) {
+                expired.add(en);
+            } else if (en instanceof Display.BlockDisplay) {
                 CompoundTag d = en.getPersistentData();
                 if (d.contains(STAND_END) && now >= d.getLong(STAND_END)) {
                     expired.add(en);
@@ -195,6 +200,9 @@ public class StakeStandHandler {
         ICastData castData;
         int remaining;
         int age;
+        /** Beam entities (cones) of this copy and the invisible stand that stands in for the caster as their owner. */
+        final List<AbstractConeProjectile> cones = new ArrayList<>();
+        ArmorStand proxy;
 
         Echo(Player caster, AbstractSpell spell, int level, Vec3 stake, Vec3 aim, LivingEntity target) {
             this.caster = caster;
@@ -232,7 +240,95 @@ public class StakeStandHandler {
         }
         step(echo, true);
         if (continuous) {
+            if (p.level() instanceof ServerLevel sl) {
+                adoptCones(sl, echo);
+            }
             ECHOES.add(echo);
+        }
+    }
+
+    private static final String PROXY_TAG = "aa_echo_proxy";
+
+    private static boolean isActiveProxy(Entity en) {
+        for (Echo echo : ECHOES) {
+            if (echo.proxy == en) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Beams (cones of fire, cold, lightning, breath) follow their owner every tick, so left alone they would be
+     * drawn at the caster instead of the scarecrow. They are handed to an invisible stand placed at the scarecrow.
+     */
+    private static void adoptCones(ServerLevel sl, Echo echo) {
+        try {
+            AABB box = new AABB(echo.stake, echo.stake).inflate(8);
+            List<AbstractConeProjectile> found = sl.getEntitiesOfClass(AbstractConeProjectile.class, box,
+                    c -> c.getOwner() == echo.caster && c.tickCount == 0);
+            if (found.isEmpty()) return;
+            ArmorStand stand = new ArmorStand(sl, echo.stake.x, echo.stake.y, echo.stake.z);
+            stand.setInvisible(true);
+            stand.setNoGravity(true);
+            stand.setInvulnerable(true);
+            stand.setSilent(true);
+            stand.addTag(PROXY_TAG);
+            echo.proxy = stand;
+            placeProxy(echo);
+            sl.addFreshEntity(stand);
+            for (AbstractConeProjectile c : found) {
+                c.setOwner(stand);
+                echo.cones.add(c);
+            }
+        } catch (Throwable ignored) {
+            // No beams to hand over: the copy keeps running the plain way.
+        }
+    }
+
+    /** Puts the stand at the scarecrow, turned toward the enemy (or the original aim point). */
+    private static void placeProxy(Echo echo) {
+        ArmorStand stand = echo.proxy;
+        if (stand == null) return;
+        Vec3 aim = echo.aim;
+        if (echo.target != null && echo.target.isAlive()) {
+            aim = echo.target.position().add(0, echo.target.getBbHeight() / 2, 0);
+        }
+        Vec3 eye = new Vec3(echo.stake.x, echo.stake.y + 0.8, echo.stake.z);
+        Vec3 d = aim.subtract(eye);
+        double horizontal = Math.sqrt(d.x * d.x + d.z * d.z);
+        float yaw = (float) Math.toDegrees(Math.atan2(-d.x, d.z));
+        float pitch = (float) -Math.toDegrees(Math.atan2(d.y, horizontal));
+        stand.moveTo(echo.stake.x, eye.y - stand.getEyeHeight(), echo.stake.z, yaw, pitch);
+        stand.setYHeadRot(yaw);
+    }
+
+    private static void finish(Echo echo) {
+        for (AbstractConeProjectile c : echo.cones) {
+            c.discard();
+        }
+        echo.cones.clear();
+        if (echo.proxy != null) {
+            echo.proxy.discard();
+            echo.proxy = null;
+        }
+        try {
+            if (echo.castData != null) echo.castData.reset();
+        } catch (Throwable ignored) {
+            // Nothing left to clean up.
+        }
+    }
+
+    /** What the scarecrow's beams do must not hurt the caster or the caster's friends. */
+    @SubscribeEvent
+    public static void onAttack(LivingAttackEvent e) {
+        Entity src = e.getSource().getEntity();
+        if (src == null || !src.getTags().contains(PROXY_TAG)) return;
+        for (Echo echo : ECHOES) {
+            if (echo.proxy == src) {
+                if (e.getEntity() == echo.caster || DamageSources.isFriendlyFireBetween(echo.caster, e.getEntity())) {
+                    e.setCanceled(true);
+                }
+                return;
+            }
         }
     }
 
@@ -246,9 +342,22 @@ public class StakeStandHandler {
                 continue;
             }
             echo.age++;
-            step(echo, false);
+            if (!echo.cones.isEmpty()) {
+                // The beams do their own work from the stand; just keep it aimed and re-arm their damage.
+                placeProxy(echo);
+                if (echo.age % CONTINUOUS_INTERVAL == 0) {
+                    for (AbstractConeProjectile c : echo.cones) {
+                        c.setDealDamageActive();
+                    }
+                }
+            } else {
+                step(echo, false);
+            }
             echo.remaining--;
             if (echo.remaining <= 0) done.add(echo);
+        }
+        for (Echo echo : done) {
+            finish(echo);
         }
         ECHOES.removeAll(done);
     }
