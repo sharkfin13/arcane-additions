@@ -25,7 +25,8 @@ def mixc(a, b, t):
 
 
 class Cube:
-    def __init__(self, bone, origin, size, base, noise=0.06, detail=None, glow=None, inflate=0.0, grad=0.0):
+    def __init__(self, bone, origin, size, base, noise=0.06, detail=None, glow=None, inflate=0.0, grad=0.0, smooth=False):
+        self.smooth = smooth  # polished metal: no edge darkening, no fur streaks, so slices join seamlessly
         self.bone = bone
         self.o = origin
         self.s = size
@@ -143,12 +144,16 @@ class Model:
                         g = 1.0 - c.grad * (j / max(1, FH)) if side else 1.0
                         n = (hsh(X // 2, Y // 2, ci) - 0.5) * 2 * c.noise          # coarse mottling
                         n += (hsh(X, Y, 11 + ci) - 0.5) * 0.07                       # fine grain
-                        streak = hsh(X if side else Y, 5, ci) - 0.5                 # fur / grain streaks
-                        n += streak * (0.10 if c.noise >= 0.05 else 0.04)
-                        if hsh(X, Y // 3, 17) < 0.025:                              # light flecks
-                            n += 0.10
-                        dd = min(i, j, FW - 1 - i, FH - 1 - j)
-                        ao = 1.0 - 0.10 * max(0.0, 1.0 - dd / (K * 0.8))            # soft edge darkening
+                        if c.smooth:
+                            n *= 0.4
+                            ao = 1.0
+                        else:
+                            streak = hsh(X if side else Y, 5, ci) - 0.5             # fur / grain streaks
+                            n += streak * (0.10 if c.noise >= 0.05 else 0.04)
+                            if hsh(X, Y // 3, 17) < 0.025:                          # light flecks
+                                n += 0.10
+                            dd = min(i, j, FW - 1 - i, FH - 1 - j)
+                            ao = 1.0 - 0.10 * max(0.0, 1.0 - dd / (K * 0.8))        # soft edge darkening
                         col = mulc(c.base, shade[f] * g * ao * (1 + n))
                         da = dec_big.getpixel((i, j))
                         if da[3]:
@@ -378,25 +383,45 @@ def minotaur():
         cubes += rnd('forearm_' + sd, (fx, 12, -4.5), (8, 12, 9), FURM, 0.08, grad=0.1)
         cubes.append(Cube('forearm_' + sd, (bx, 13, -5), (9, 5, 10), IRON, 0.05, stud))
         cubes.append(Cube('forearm_' + sd, (hx, 8, -4), (7, 4, 8), SKIN, 0.07))
-    # labrys: a huge double-headed war axe with crescent blades, a spike on top, gold fittings and glowing runes
+    # great axe: one big bearded blade that thins to a bright, sharp edge, a back spike and a spear point on top.
+    # Built from 1 px slices so the outline is a smooth crescent; the edge slices are thinner and bright.
+    dsteel = (96, 102, 118)
     steel = (150, 158, 178)
-    edge = lambda f, i, j, fw, fh: EDGE if f in 'EW' and (i in (0, fw - 1) or j in (0, fh - 1)) else None
-    rune_l = lambda f, i, j, fw, fh: REDG if f in 'EW' and i == 1 and 3 <= j <= 9 else None
-    cubes.append(Cube('axe_head', (10.5, 2, -1.5), (3, 32, 3), WOOD, 0.08))
-    cubes.append(Cube('axe_head', (10.5, 5, -1.5), (3, 8, 3), LEATHER, 0.06))
-    cubes.append(Cube('axe_head', (10, 29, -2), (4, 6, 4), GOLD, 0.03))
-    cubes.append(Cube('axe_head', (10, 3.5, -2), (4, 2, 4), GOLD, 0.03))
-    cubes.append(Cube('axe_head', (10.5, 0, -1.5), (3, 2, 3), GOLD, 0.03))
-    cubes.append(Cube('axe_head', (11, 35, -1), (2, 12, 2), STEEL, 0.04))
-    for z0 in (1.5, -13.5):
-        out = 1 if z0 > 0 else -1
-        zs = [z0, z0 + 4, z0 + 8]
-        if out < 0:
-            zs = [z0 + 8, z0 + 4, z0]  # inner layer is the one next to the haft
-        cubes.append(Cube('axe_head', (10.5, 30, zs[0]), (3, 10, 4), steel, 0.05, edge, rune_l))
-        cubes.append(Cube('axe_head', (10.5, 27, zs[1]), (3, 16, 4), steel, 0.05, edge, rune_l))
-        cubes.append(Cube('axe_head', (10.5, 38, zs[2]), (3, 8, 4), steel, 0.04, edge))
-        cubes.append(Cube('axe_head', (10.5, 24, zs[2]), (3, 8, 4), steel, 0.04, edge))
+    bevel = (196, 202, 216)
+    rune = lambda f, i, j, fw, fh: REDG if f in 'EW' and j in (fh // 2 - 2, fh // 2 + 1) and i == 0 else None
+    cubes.append(Cube('axe_head', (10.5, 0, -1.5), (3, 41, 3), WOOD, 0.08))                # haft
+    cubes.append(Cube('axe_head', (10.5, 5, -1.5), (3, 10, 3), LEATHER, 0.06, inflate=0.1))  # grip
+    cubes.append(Cube('axe_head', (10, 15, -2), (4, 1, 4), GOLD, 0.03))
+    cubes.append(Cube('axe_head', (10, 4, -2), (4, 1, 4), GOLD, 0.03))
+    cubes.append(Cube('axe_head', (10, -1, -2), (4, 2, 4), GOLD, 0.03))                     # pommel
+    cubes.append(Cube('axe_head', (10, 27, -2.5), (4, 13, 5), dsteel, 0.05,                  # socket (eye)
+                      only('N', lambda i, j: j in (0, 12), GOLD)))
+    cubes.append(Cube('axe_head', (10.5, 40, -1.5), (3, 2, 3), GOLD, 0.03))
+    n = 13
+    for k in range(n):
+        q = k / (n - 1)
+        top = 39 + round(4 * q ** 1.7)
+        bot = 28 - round(11 * q ** 1.3)
+        z0 = -3.5 - k
+        if k < 2:
+            cubes.append(Cube('axe_head', (10.5, 28, z0), (3, 11, 1), dsteel, 0.03, smooth=True))
+            continue
+        if k >= n - 2:
+            col, x0, w = EDGE, 11.5, 1
+        elif k == n - 3:
+            col, x0, w = bevel, 11.5, 1
+        else:
+            col, x0, w = steel, 11, 2
+        # each slice reaches one pixel back into the previous one, so there are no seams between them
+        cubes.append(Cube('axe_head', (x0, bot, z0), (w, top - bot, 2), col, 0.03,
+                          None, rune if 4 <= k <= 7 else None, 0.0, smooth=True))
+    for k, (h, inf) in enumerate(((6, 0.0), (4, -0.05), (3, -0.15), (2, -0.3))):  # back spike
+        cubes.append(Cube('axe_head', (11, 34 - h / 2, 2.5 + 1.5 * k), (2, h, 2), steel if k < 3 else EDGE, 0.03,
+                          inflate=inf, smooth=True))
+    for k, (s2, h, inf) in enumerate(((2, 3, 0.0), (2, 3, -0.2), (1, 3, -0.1), (1, 2, -0.3))):  # spear point
+        o = 12 - s2 / 2
+        cubes.append(Cube('axe_head', (o, 42 + 3 * k - (k > 2), o - 12), (s2, h, s2),
+                          steel if k < 2 else EDGE, 0.03, inflate=inf, smooth=True))
     return Model('labyrinth_minotaur', bones, cubes, [128, 256, 512])
 
 
@@ -422,3 +447,6 @@ if __name__ == '__main__':
     write_all(fenrir(), 'fenrir_cub')
     write_all(minotaur(), 'labyrinth_minotaur')
     print('mob models and textures written')
+    import gen_ef  # Epic Fight meshes, skeletons and animations (same cubes and texture layout)
+    gen_ef.write_all()
+    print('epic fight files written')
