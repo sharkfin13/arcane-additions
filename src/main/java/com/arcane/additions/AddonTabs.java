@@ -8,7 +8,6 @@ import io.redspace.ironsspellbooks.registries.ItemRegistry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
@@ -33,11 +32,8 @@ public class AddonTabs {
     }
 
     private static void fill(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
-            event.accept(AddonEntities.MINOTAUR_EGG.get());
-            event.accept(AddonEntities.FENRIR_EGG.get());
-            return;
-        }
+        // The spawn eggs are added to the vanilla Spawn Eggs tab by Forge itself; adding them again there
+        // makes the creative inventory throw "same item stack twice" and refuse to open.
         if (event.getTab() != SCROLLS.get()) return;
         event.accept(AddonEntities.MINOTAUR_EGG.get());
         event.accept(AddonEntities.FENRIR_EGG.get());
