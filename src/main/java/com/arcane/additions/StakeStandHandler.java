@@ -5,6 +5,9 @@ import io.redspace.ironsspellbooks.api.magic.MagicData;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.api.spells.CastSource;
+import io.redspace.ironsspellbooks.api.spells.CastType;
+import io.redspace.ironsspellbooks.api.spells.ICastData;
+import io.redspace.ironsspellbooks.capabilities.magic.TargetEntityCastData;
 import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.damage.DamageSources;
 import net.minecraft.core.particles.ParticleTypes;
@@ -70,6 +73,7 @@ public class StakeStandHandler {
     @SubscribeEvent
     public static void onLevelTick(TickEvent.LevelTickEvent e) {
         if (e.phase != TickEvent.Phase.END || !(e.level instanceof ServerLevel sl)) return;
+        tickEchoes(sl);
         long now = sl.getGameTime();
         if (now % 40 != 0) return;
         List<Entity> expired = new ArrayList<>();
@@ -142,6 +146,7 @@ public class StakeStandHandler {
             CompoundTag entry = list.getCompound(i);
             Vec3 stake = new Vec3(entry.getDouble("x"), entry.getDouble("y"), entry.getDouble("z"));
             Vec3 aim = null;
+            LivingEntity aimTarget = null;
             if (p.distanceToSqr(stake) <= 14 * 14) {
                 LivingEntity target = null;
                 double best = Double.MAX_VALUE;
@@ -155,6 +160,7 @@ public class StakeStandHandler {
                     }
                 }
                 if (target != null) {
+                    aimTarget = target;
                     aim = target.position().add(0, target.getBbHeight() / 2, 0);
                 } else if (mayAim) {
                     if (lookPoint == null) {
@@ -168,7 +174,7 @@ public class StakeStandHandler {
                 keep.add(entry);
                 continue;
             }
-            echoSpell(p, spell, level, stake, aim);
+            echoSpell(p, spell, level, stake, aim, aimTarget);
             removeOne(sl, base, entry);
         }
         if (keep.isEmpty()) {
@@ -178,37 +184,120 @@ public class StakeStandHandler {
         }
     }
 
+    /** A copied spell that is still running (continuous spells such as beams and breaths last several seconds). */
+    private static final class Echo {
+        final Player caster;
+        final AbstractSpell spell;
+        final int level;
+        final Vec3 stake;
+        final Vec3 aim;
+        final LivingEntity target;
+        ICastData castData;
+        int remaining;
+        int age;
+
+        Echo(Player caster, AbstractSpell spell, int level, Vec3 stake, Vec3 aim, LivingEntity target) {
+            this.caster = caster;
+            this.spell = spell;
+            this.level = level;
+            this.stake = stake;
+            this.aim = aim;
+            this.target = target;
+        }
+    }
+
+    private static final List<Echo> ECHOES = new ArrayList<>();
+    /** Iron's Spells calls onCast of a continuous spell once per this many ticks. */
+    private static final int CONTINUOUS_INTERVAL = 10;
+
     /**
      * Casts the same spell from the stake: the caster is moved to the stake for a moment, turned toward the
-     * aim point, the spell's effect is run, then the caster is put back exactly where they were.
+     * aim point, the spell is run the way Iron's Spells runs it (pre-cast check that picks the target, pre-cast,
+     * cast; for continuous spells also every tick of the cast), then the caster is put back exactly where they were.
      */
-    private static void echoSpell(Player p, AbstractSpell spell, int spellLevel, Vec3 stake, Vec3 aim) {
-        Vec3 oldPos = p.position();
-        float oldYaw = p.getYRot();
-        float oldPitch = p.getXRot();
-        float oldHead = p.getYHeadRot();
-
-        Vec3 eye = new Vec3(stake.x, stake.y + 0.8, stake.z);
-        Vec3 d = aim.subtract(eye);
-        double horizontal = Math.sqrt(d.x * d.x + d.z * d.z);
-        float yaw = (float) Math.toDegrees(Math.atan2(-d.x, d.z));
-        float pitch = (float) -Math.toDegrees(Math.atan2(d.y, horizontal));
-
+    private static void echoSpell(Player p, AbstractSpell spell, int spellLevel, Vec3 stake, Vec3 aim, LivingEntity target) {
         if (p.level() instanceof ServerLevel sl) {
             sl.sendParticles(ParticleTypes.END_ROD, stake.x, stake.y + 0.5, stake.z, 20, 0.2, 0.5, 0.2, 0.05);
             sl.sendParticles(ParticleTypes.REVERSE_PORTAL, stake.x, stake.y + 0.5, stake.z, 25, 0.3, 0.5, 0.3, 0.1);
         }
+        Echo echo = new Echo(p, spell, spellLevel, stake, aim, target);
+        boolean continuous = false;
+        try {
+            continuous = spell.getCastType() == CastType.CONTINUOUS;
+            if (continuous) {
+                echo.remaining = Math.max(CONTINUOUS_INTERVAL, Math.min(120, spell.getEffectiveCastTime(spellLevel, p)));
+            }
+        } catch (Throwable ignored) {
+            continuous = false;
+        }
+        step(echo, true);
+        if (continuous) {
+            ECHOES.add(echo);
+        }
+    }
+
+    private static void tickEchoes(ServerLevel sl) {
+        if (ECHOES.isEmpty()) return;
+        List<Echo> done = new ArrayList<>();
+        for (Echo echo : new ArrayList<>(ECHOES)) {
+            if (echo.caster.level() != sl) continue;
+            if (echo.caster.isRemoved() || !echo.caster.isAlive() || echo.remaining <= 0) {
+                done.add(echo);
+                continue;
+            }
+            echo.age++;
+            step(echo, false);
+            echo.remaining--;
+            if (echo.remaining <= 0) done.add(echo);
+        }
+        ECHOES.removeAll(done);
+    }
+
+    /** One run of the copy with the caster standing at the stake. {@code first} is the cast start. */
+    private static void step(Echo echo, boolean first) {
+        Player p = echo.caster;
+        Vec3 oldPos = p.position();
+        float oldYaw = p.getYRot();
+        float oldPitch = p.getXRot();
+        float oldHead = p.getYHeadRot();
+        MagicData md = MagicData.getPlayerMagicData(p);
+        ICastData oldData = md.getAdditionalCastData();
+
+        Vec3 eye = new Vec3(echo.stake.x, echo.stake.y + 0.8, echo.stake.z);
+        Vec3 d = echo.aim.subtract(eye);
+        double horizontal = Math.sqrt(d.x * d.x + d.z * d.z);
+        float yaw = (float) Math.toDegrees(Math.atan2(-d.x, d.z));
+        float pitch = (float) -Math.toDegrees(Math.atan2(d.y, horizontal));
 
         copying = true;
         try {
-            p.setPos(stake.x, eye.y - p.getEyeHeight(), stake.z);
+            p.setPos(echo.stake.x, eye.y - p.getEyeHeight(), echo.stake.z);
             p.setYRot(yaw);
             p.setXRot(pitch);
             p.setYHeadRot(yaw);
-            spell.onCast(p.level(), spellLevel, p, CastSource.NONE, MagicData.getPlayerMagicData(p));
-        } catch (Exception ignored) {
+            if (first) {
+                md.setAdditionalCastData(null); // not reset(): the caster's own data must stay intact
+                boolean ok = echo.spell.checkPreCastConditions(p.level(), echo.level, p, md);
+                if (!ok && echo.target != null) {
+                    // The pre-cast check found nothing in view: give the spell the enemy the scarecrow picked.
+                    md.setAdditionalCastData(new TargetEntityCastData(echo.target));
+                }
+                echo.spell.onServerPreCast(p.level(), echo.level, p, md);
+            } else {
+                md.setAdditionalCastData(echo.castData);
+            }
+            if (first || echo.age % CONTINUOUS_INTERVAL == 0) {
+                echo.spell.onCast(p.level(), echo.level, p, CastSource.NONE, md);
+            }
+            if (!first || echo.remaining > 0) {
+                echo.spell.onServerCastTick(p.level(), echo.level, p, md);
+            }
+            echo.castData = md.getAdditionalCastData();
+        } catch (Throwable ignored) {
             // A spell that cannot be copied this way is simply skipped.
+            echo.remaining = 0;
         } finally {
+            md.setAdditionalCastData(oldData);
             p.setPos(oldPos.x, oldPos.y, oldPos.z);
             p.setYRot(oldYaw);
             p.setXRot(oldPitch);
