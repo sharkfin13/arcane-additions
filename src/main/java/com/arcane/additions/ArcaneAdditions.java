@@ -1,5 +1,6 @@
 package com.arcane.additions;
 
+import com.arcane.additions.mobs.AddonEntities;
 import com.arcane.additions.spells.AddonSpells;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
@@ -14,6 +15,7 @@ public class ArcaneAdditions {
         AddonBlocks.register(bus);
         AddonItems.register(bus);
         AddonSpells.register(bus);
+        AddonEntities.register(bus);
         AddonTabs.register(bus);
     }
 }

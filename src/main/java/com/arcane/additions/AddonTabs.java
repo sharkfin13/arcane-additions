@@ -1,5 +1,6 @@
 package com.arcane.additions;
 
+import com.arcane.additions.mobs.AddonEntities;
 import com.arcane.additions.spells.AddonSpells;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.api.spells.ISpellContainer;
@@ -7,6 +8,7 @@ import io.redspace.ironsspellbooks.registries.ItemRegistry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
@@ -31,7 +33,14 @@ public class AddonTabs {
     }
 
     private static void fill(BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
+            event.accept(AddonEntities.MINOTAUR_EGG.get());
+            event.accept(AddonEntities.FENRIR_EGG.get());
+            return;
+        }
         if (event.getTab() != SCROLLS.get()) return;
+        event.accept(AddonEntities.MINOTAUR_EGG.get());
+        event.accept(AddonEntities.FENRIR_EGG.get());
         event.accept(AddonItems.RANDOM_SCROLL.get());
         for (RegistryObject<Item> lvScroll : AddonItems.LEVEL_SCROLLS) {
             event.accept(lvScroll.get());
