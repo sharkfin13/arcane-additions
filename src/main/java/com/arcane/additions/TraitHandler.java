@@ -3,7 +3,9 @@ package com.arcane.additions;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
 import net.minecraft.ChatFormatting;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
@@ -24,6 +26,7 @@ import net.minecraftforge.fml.common.Mod;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -35,7 +38,8 @@ import java.util.function.Supplier;
  * when max health is the lowered stat it is at most 95%.
  * Eating a golden carrot while Regeneration is active removes one random trait for good.
  * Stored on the player under Forge's "PlayerPersisted" tag, so it survives death.
- * Commands: /traits, /traits help, and (OP) /traits reroll [0|1|2].
+ * Commands: /traits, /traits help, and (OP) /traits [targets], /traits reroll [0|1|2], /traits reroll targets 0|1|2.
+ * Targets are ordinary selectors (@p, @a, @s, @r, a player name).
  */
 @Mod.EventBusSubscriber(modid = ArcaneAdditions.MODID)
 public class TraitHandler {
@@ -256,20 +260,55 @@ public class TraitHandler {
                 .append(Component.literal(describe(lost)).withStyle(ChatFormatting.YELLOW)));
     }
 
-    private static void help(ServerPlayer p) {
-        p.sendSystemMessage(Component.literal("体質コマンド一覧").withStyle(ChatFormatting.GOLD));
+    // ---- commands ----
+
+    private static void help(CommandSourceStack src) {
+        src.sendSuccess(() -> Component.literal("体質コマンド一覧").withStyle(ChatFormatting.GOLD), false);
         String[][] rows = {
                 {"/traits", "自分の体質を表示する"},
                 {"/traits help", "このコマンド一覧を表示する"},
-                {"/traits reroll", "体質を引き直す(なし50% / 1つ / 2つ)  ※OP専用"},
-                {"/traits reroll 0", "体質をすべて消す  ※OP専用"},
-                {"/traits reroll 1", "体質をランダムに1つだけ付ける  ※OP専用"},
-                {"/traits reroll 2", "体質をランダムに2つ付ける  ※OP専用"},
+                {"/traits <対象>", "対象(@p @a @s @r やプレイヤー名)の体質を表示する  ※OP専用"},
+                {"/traits reroll", "自分の体質を引き直す(なし50% / 1つ / 2つ)  ※OP専用"},
+                {"/traits reroll 0", "自分の体質をすべて消す  ※OP専用"},
+                {"/traits reroll 1", "自分にランダムな体質を1つだけ付ける  ※OP専用"},
+                {"/traits reroll 2", "自分にランダムな体質を2つ付ける  ※OP専用"},
+                {"/traits reroll <対象> <0|1|2>", "対象全員に同じことをする(例: /traits reroll @a 1)  ※OP専用"},
         };
         for (String[] r : rows) {
-            p.sendSystemMessage(Component.literal("  " + r[0]).withStyle(ChatFormatting.YELLOW)
-                    .append(Component.literal(" - " + r[1]).withStyle(ChatFormatting.GRAY)));
+            final String cmd = r[0];
+            final String text = r[1];
+            src.sendSuccess(() -> Component.literal("  " + cmd).withStyle(ChatFormatting.YELLOW)
+                    .append(Component.literal(" - " + text).withStyle(ChatFormatting.GRAY)), false);
         }
+    }
+
+    /** Shows the traits of other players to whoever ran the command. */
+    private static int showOf(CommandSourceStack src, Collection<ServerPlayer> targets) {
+        for (ServerPlayer t : targets) {
+            List<Trait> traits = get(t);
+            final String name = t.getGameProfile().getName();
+            if (traits.isEmpty()) {
+                src.sendSuccess(() -> Component.literal(name + " の体質: なし").withStyle(ChatFormatting.GRAY), false);
+                continue;
+            }
+            src.sendSuccess(() -> Component.literal(name + " の体質:").withStyle(ChatFormatting.GOLD), false);
+            for (Trait tr : traits) {
+                final String line = describe(tr);
+                src.sendSuccess(() -> Component.literal("  - " + line).withStyle(ChatFormatting.YELLOW), false);
+            }
+        }
+        return targets.size();
+    }
+
+    /** Gives every target exactly {@code count} random traits (0 clears them) and tells the one who ran the command. */
+    private static int rerollFor(CommandSourceStack src, Collection<ServerPlayer> targets, int count) {
+        for (ServerPlayer t : targets) {
+            rollWith(t, count);
+        }
+        final int n = targets.size();
+        final String what = count == 0 ? "体質をすべて消しました" : "体質を" + count + "つ付けました";
+        src.sendSuccess(() -> Component.literal(n + "人の" + what).withStyle(ChatFormatting.GOLD), true);
+        return n;
     }
 
     @SubscribeEvent
@@ -281,7 +320,7 @@ public class TraitHandler {
                 })
                 .then(Commands.literal("help")
                         .executes(ctx -> {
-                            help(ctx.getSource().getPlayerOrException());
+                            help(ctx.getSource());
                             return 1;
                         }))
                 .then(Commands.literal("reroll").requires(s -> s.hasPermission(2))
@@ -289,11 +328,19 @@ public class TraitHandler {
                             roll(ctx.getSource().getPlayerOrException());
                             return 1;
                         })
+                        // /traits reroll 0|1|2  (yourself). Registered before the target form so a bare number is a count.
                         .then(Commands.argument("count", IntegerArgumentType.integer(0, MAX_TRAITS))
-                                .executes(ctx -> {
-                                    int count = IntegerArgumentType.getInteger(ctx, "count");
-                                    rollWith(ctx.getSource().getPlayerOrException(), count);
-                                    return count;
-                                }))));
+                                .executes(ctx -> rerollFor(ctx.getSource(),
+                                        List.of(ctx.getSource().getPlayerOrException()),
+                                        IntegerArgumentType.getInteger(ctx, "count"))))
+                        // /traits reroll @a 1  (targets, then the count)
+                        .then(Commands.argument("targets", EntityArgument.players())
+                                .then(Commands.argument("count", IntegerArgumentType.integer(0, MAX_TRAITS))
+                                        .executes(ctx -> rerollFor(ctx.getSource(),
+                                                EntityArgument.getPlayers(ctx, "targets"),
+                                                IntegerArgumentType.getInteger(ctx, "count"))))))
+                // /traits @a  (see other players' traits)
+                .then(Commands.argument("targets", EntityArgument.players()).requires(s -> s.hasPermission(2))
+                        .executes(ctx -> showOf(ctx.getSource(), EntityArgument.getPlayers(ctx, "targets")))));
     }
 }
