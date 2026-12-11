@@ -1,0 +1,85 @@
+name: curseforge
+
+# Uploads the newest jar of the `latest` release to CurseForge.
+#  - Manual: Actions > curseforge > Run workflow
+#  - Automatic: after a successful `build` whose commit message contains [cf]
+#
+# Needed repository secrets:
+#   CURSEFORGE_TOKEN       API token (CurseForge account > API tokens)
+#   CURSEFORGE_PROJECT_ID  numeric project ID shown on the project page
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_type:
+        description: release / beta / alpha
+        default: beta
+      changelog:
+        description: Changelog text
+        default: Update
+  workflow_run:
+    workflows: [build]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  upload:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       contains(github.event.workflow_run.head_commit.message, '[cf]'))
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      CF_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+      CF_PROJECT: ${{ secrets.CURSEFORGE_PROJECT_ID }}
+      INPUT_RELEASE_TYPE: ${{ github.event.inputs.release_type }}
+      INPUT_CHANGELOG: ${{ github.event.inputs.changelog }}
+      COMMIT_MSG: ${{ github.event.workflow_run.head_commit.message }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - name: Upload to CurseForge
+        run: |
+          set -euo pipefail
+          if [ -z "${CF_TOKEN:-}" ] || [ -z "${CF_PROJECT:-}" ]; then
+            echo "CURSEFORGE_TOKEN / CURSEFORGE_PROJECT_ID secrets are not set"; exit 1
+          fi
+          VERSION=$(grep '^mod_version=' gradle.properties | cut -d= -f2)
+          RELEASE_TYPE="${INPUT_RELEASE_TYPE:-beta}"
+          CHANGELOG="${INPUT_CHANGELOG:-${COMMIT_MSG:-Update}}"
+
+          NAME=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/latest" \
+            --jq '.assets | map(select((.name|endswith(".jar")) and ((.name|test("sources"))|not))) | sort_by(.created_at) | reverse | .[0].name')
+          echo "Uploading $NAME (mod_version $VERSION)"
+          mkdir -p dist
+          gh release download latest -p "$NAME" -D dist
+
+          VERS=$(curl -fsS -H "X-Api-Token: $CF_TOKEN" https://minecraft.curseforge.com/api/game/versions)
+          id_of() { echo "$VERS" | jq -r --arg n "$1" '[.[] | select(.name==$n)][0].id // empty'; }
+          MC=$(id_of "1.20.1"); FORGE=$(id_of "Forge"); JAVA=$(id_of "Java 17")
+          if [ -z "$MC" ] || [ -z "$FORGE" ] || [ -z "$JAVA" ]; then
+            echo "Could not resolve game version ids: mc=$MC forge=$FORGE java=$JAVA"; exit 1
+          fi
+
+          META=$(jq -nc \
+            --arg cl "$CHANGELOG" \
+            --arg dn "Arcane Additions $VERSION" \
+            --arg rt "$RELEASE_TYPE" \
+            --argjson gv "[$MC,$FORGE,$JAVA]" \
+            '{changelog:$cl, changelogType:"text", displayName:$dn, gameVersions:$gv, releaseType:$rt,
+              relations:{projects:[
+                {slug:"irons-spells-n-spellbooks", type:"requiredDependency"},
+                {slug:"geckolib", type:"requiredDependency"},
+                {slug:"epic-fight-mod", type:"optionalDependency"}
+              ]}}')
+
+          curl -fsS -X POST \
+            -H "X-Api-Token: $CF_TOKEN" \
+            --form-string "metadata=$META" \
+            -F "file=@dist/$NAME" \
+            "https://minecraft.curseforge.com/api/projects/$CF_PROJECT/upload-file"
+          echo
