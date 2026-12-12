@@ -37,6 +37,9 @@ public class FormRenderer {
     private static final ResourceLocation WITCH_TEX = new ResourceLocation(ArcaneAdditions.MODID, "textures/entity/form_witch.png");
     private static final ResourceLocation WITCH_GLOW = new ResourceLocation(ArcaneAdditions.MODID, "textures/entity/form_witch_glow.png");
 
+    /** The Witch is drawn a little smaller than a player (the hitbox stays the same). */
+    private static final float WITCH_SCALE = 0.85F;
+
     private static FormModel golem;
     private static FormModel witch;
 
@@ -82,6 +85,10 @@ public class FormRenderer {
             ps.mulPose(Axis.ZP.rotationDegrees(f * 90F));
         }
         ps.scale(-1F, -1F, 1F);
+        if (form == FormState.WITCH) {
+            // scaled before the move down to the feet, so the feet stay on the ground
+            ps.scale(WITCH_SCALE, WITCH_SCALE, WITCH_SCALE);
+        }
         ps.translate(0F, -1.501F, 0F);
 
         m.pose(p, limbSwing, limbAmount, age, netHeadYaw, pitch, pt);

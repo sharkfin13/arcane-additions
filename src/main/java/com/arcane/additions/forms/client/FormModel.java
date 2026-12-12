@@ -16,8 +16,8 @@ import java.lang.reflect.Method;
  * vanilla animation; everything else hangs on them as children and moves along. Vanilla moves the parts around
  * (arm x, leg y, ...), so their home positions are put back after the animation.
  * On top of the vanilla pose each form has motions of its own (the same with or without Epic Fight, whose own
- * animations cannot drive these models): the Golem breathes, stomps and slams both fists down, the Witch sways,
- * holds her hands in front of her, thrusts when she hits and raises both arms when she casts.
+ * animations cannot drive these models): the Golem breathes, shifts its weight, stomps and slams both fists down
+ * with a step, the Witch sways, winds up and thrusts with a step and raises both arms when she casts.
  */
 public class FormModel extends HumanoidModel<Player> {
     private final ModelPart[] parts;
@@ -86,16 +86,23 @@ public class FormModel extends HumanoidModel<Player> {
     // ---- Golem ------------------------------------------------------------------------------------------------
     private void golemMotion(float limbSwing, float limbAmount, float age) {
         float walk = Mth.clamp(limbAmount, 0F, 1F);
+        float idleK = 1F - Mth.clamp(walk * 3F, 0F, 1F);
         float breath = Mth.sin(age * 0.07F);
+        float shift = Mth.sin(age * 0.03F);
         float t = this.attackTime;
 
-        // heavy, wide stance and slow breathing
+        // heavy, wide stance, slow breathing and a weight shift from one leg to the other
         body.xRot += 0.03F + breath * 0.015F;
         head.xRot -= 0.03F;
-        rightArm.zRot += 0.10F + breath * 0.02F;
-        leftArm.zRot -= 0.10F + breath * 0.02F;
+        rightArm.zRot += 0.10F + breath * 0.03F;
+        leftArm.zRot -= 0.10F + breath * 0.03F;
         rightLeg.zRot += 0.04F;
         leftLeg.zRot -= 0.04F;
+        rightArm.xRot += breath * 0.04F * idleK;
+        leftArm.xRot += breath * 0.04F * idleK;
+        body.yRot += shift * 0.05F * idleK;
+        rightLeg.xRot += shift * 0.04F * idleK;
+        leftLeg.xRot -= shift * 0.04F * idleK;
 
         // stomping walk: the arms swing less, the body twists and rolls with each step
         rightArm.xRot *= 0.75F;
@@ -106,24 +113,32 @@ public class FormModel extends HumanoidModel<Player> {
         body.zRot += Mth.sin(limbSwing * 0.6662F) * 0.05F * walk;
 
         if (t > 0F) {
-            // both fists go up over the head, then crash down; the vanilla swing is thrown away for both arms
-            float up = -2.7F;
-            float down = -0.15F;
+            // wind up with both fists over the head and a step back, then crash down with a step forward
+            float up = -2.9F;
+            float down = -0.2F;
             float arm;
             float lean;
-            if (t < 0.4F) {
-                float k = smooth(t / 0.4F);
+            float tw;
+            float legs;
+            if (t < 0.35F) {
+                float k = smooth(t / 0.35F);
                 arm = up * k;
-                lean = -0.2F * k;
-            } else if (t < 0.65F) {
-                float k = (t - 0.4F) / 0.25F;
+                lean = -0.12F * k;
+                tw = 0.25F * k;
+                legs = k;
+            } else if (t < 0.6F) {
+                float k = Mth.clamp((t - 0.35F) / 0.25F, 0F, 1F);
                 k = k * k;
                 arm = lerp(up, down, k);
-                lean = lerp(-0.2F, 0.5F, k);
+                lean = lerp(-0.12F, 0.15F, k);
+                tw = lerp(0.25F, -0.15F, k);
+                legs = 1F;
             } else {
-                float k = smooth((t - 0.65F) / 0.35F);
+                float k = smooth((t - 0.6F) / 0.4F);
                 arm = lerp(down, 0F, k);
-                lean = lerp(0.5F, 0F, k);
+                lean = lerp(0.15F, 0F, k);
+                tw = lerp(-0.15F, 0F, k);
+                legs = 1F - k;
             }
             rightArm.xRot = arm;
             leftArm.xRot = arm;
@@ -131,25 +146,30 @@ public class FormModel extends HumanoidModel<Player> {
             leftArm.yRot = -0.12F;
             rightArm.zRot = 0.10F;
             leftArm.zRot = -0.10F;
-            body.yRot = twist;
+            body.yRot = tw;
             body.xRot += lean;
-            head.xRot -= lean * 0.6F;
+            head.xRot -= lean;          // the head stays level while the body leans
+            head.yRot -= tw * 0.7F;
+            leftLeg.xRot = -0.35F * legs;
+            rightLeg.xRot = 0.25F * legs;
         }
     }
 
     // ---- Witch ------------------------------------------------------------------------------------------------
     private void witchMotion(boolean casting, float limbSwing, float limbAmount, float age) {
         float walk = Mth.clamp(limbAmount, 0F, 1F);
+        float idleK = 1F - Mth.clamp(walk * 3F, 0F, 1F);
         float sway = Mth.sin(age * 0.05F);
+        float shift = Mth.sin(age * 0.03F);
         float t = this.attackTime;
 
-        // robe and hat sway, a little lean when she walks
+        // robe and hat sway, a little lean when she walks, weight shifting when she stands
         body.zRot += sway * 0.03F;
         head.zRot += sway * 0.04F;
         body.xRot += 0.06F * walk;
-        body.yRot += Mth.cos(limbSwing * 0.6662F) * 0.08F * walk;
-        rightLeg.xRot *= 0.8F;
-        leftLeg.xRot *= 0.8F;
+        body.yRot += Mth.cos(limbSwing * 0.6662F) * 0.08F * walk + shift * 0.04F * idleK;
+        rightLeg.xRot = rightLeg.xRot * 0.8F + shift * 0.03F * idleK;
+        leftLeg.xRot = leftLeg.xRot * 0.8F - shift * 0.03F * idleK;
 
         // standing still: hands held in front of the chest
         float idle = 1F - Mth.clamp(walk * 2F, 0F, 1F);
@@ -167,13 +187,45 @@ public class FormModel extends HumanoidModel<Player> {
             leftArm.yRot = 0.15F;
             body.xRot -= 0.05F;
         } else if (t > 0F) {
-            // a thrust with the right arm; the left arm stays where it is (vanilla would swing it with the body)
-            float swing = Mth.sin(t * Mth.PI);
-            rightArm.xRot = -0.8F - swing * 0.9F;
-            rightArm.yRot = (t - 0.5F) * 0.8F;
-            body.yRot = (t - 0.5F) * 0.3F;
-            leftArm.xRot = lerp(leftArm.xRot, -0.7F, 1F - Mth.clamp(walk * 2F, 0F, 1F) * 0.0F);
-            leftArm.yRot = 0.25F;
+            // wind up (arm pulled back, body turned, a step back), then thrust (arm straight out, a step forward)
+            float arm;
+            float tw;
+            float lean;
+            float rl;
+            float ll;
+            if (t < 0.3F) {
+                float k = smooth(t / 0.3F);
+                arm = lerp(-0.6F, 0.6F, k);
+                tw = 0.35F * k;
+                lean = -0.05F * k;
+                rl = 0.3F * k;
+                ll = -0.3F * k;
+            } else if (t < 0.65F) {
+                float k = Mth.clamp((t - 0.3F) / 0.2F, 0F, 1F);
+                k = 1F - (1F - k) * (1F - k);
+                arm = lerp(0.6F, -1.55F, k);
+                tw = lerp(0.35F, -0.3F, k);
+                lean = lerp(-0.05F, 0.12F, k);
+                rl = lerp(0.3F, -0.5F, k);
+                ll = lerp(-0.3F, 0.35F, k);
+            } else {
+                float k = smooth((t - 0.65F) / 0.35F);
+                arm = lerp(-1.55F, -0.6F, k);
+                tw = lerp(-0.3F, 0F, k);
+                lean = lerp(0.12F, 0F, k);
+                rl = lerp(-0.5F, 0F, k);
+                ll = lerp(0.35F, 0F, k);
+            }
+            rightArm.xRot = arm;
+            rightArm.yRot = -0.2F;
+            body.yRot = tw;
+            body.xRot += lean;
+            head.yRot -= tw * 0.5F;
+            rightLeg.xRot = rl;
+            leftLeg.xRot = ll;
+            // the left arm is held out for balance and does not follow the vanilla swing
+            leftArm.xRot = -0.9F;
+            leftArm.yRot = 0.3F;
             leftArm.zRot = 0F;
         }
     }
