@@ -19,13 +19,12 @@ public class AddonSpells {
     public static final RegistryObject<AbstractSpell> LIFE_SWAP = SPELLS.register("life_swap", LifeSwapSpell::new);
     public static final RegistryObject<AbstractSpell> PRICE_OF_SILENCE = SPELLS.register("price_of_silence", PriceOfSilenceSpell::new);
     public static final RegistryObject<AbstractSpell> MIMIC = SPELLS.register("mimic", MimicSpell::new);
-    public static final RegistryObject<AbstractSpell> GOLEM_FORM = SPELLS.register("golem_form", GolemFormSpell::new);
-    public static final RegistryObject<AbstractSpell> WITCH_FORM = SPELLS.register("witch_form", WitchFormSpell::new);
+    public static final RegistryObject<AbstractSpell> SHAPESHIFT = SPELLS.register("shapeshift", ShapeshiftSpell::new);
 
     /** Every spell of this addon, in display order (used for the creative tab). */
     public static List<RegistryObject<AbstractSpell>> all() {
         return List.of(BORROWED_TIME, OVERCHARGE, RESONANCE_STAKE, LIFE_SWAP,
-                PRICE_OF_SILENCE, MIMIC, GOLEM_FORM, WITCH_FORM);
+                PRICE_OF_SILENCE, MIMIC, SHAPESHIFT);
     }
 
     public static void register(IEventBus bus) {

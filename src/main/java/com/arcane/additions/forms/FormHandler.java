@@ -60,7 +60,7 @@ public class FormHandler {
         if (p.level().isClientSide) return;
         if (FormState.current(p) != FormState.GOLEM) return;
         String id = e.getSpellId();
-        if (id != null && (id.endsWith("golem_form") || id.endsWith("witch_form"))) return; // the way back out of the form
+        if (id != null && id.endsWith("shapeshift")) return; // the way on to the next form
         e.setCanceled(true);
         if (p instanceof ServerPlayer sp) {
             sp.displayClientMessage(Component.translatable("ui.arcane_additions.golem_no_magic"), true);
