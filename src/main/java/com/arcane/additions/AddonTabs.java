@@ -37,6 +37,8 @@ public class AddonTabs {
         if (event.getTab() != SCROLLS.get()) return;
         event.accept(AddonEntities.MINOTAUR_EGG.get());
         event.accept(AddonEntities.FENRIR_EGG.get());
+        event.accept(AddonItems.MINOTAUR_MEAT.get());
+        event.accept(AddonItems.COOKED_MINOTAUR_MEAT.get());
         event.accept(AddonItems.RANDOM_SCROLL.get());
         for (RegistryObject<Item> lvScroll : AddonItems.LEVEL_SCROLLS) {
             event.accept(lvScroll.get());

@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:smelting",
+  "category": "food",
+  "ingredient": { "item": "arcane_additions:minotaur_meat" },
+  "result": "arcane_additions:cooked_minotaur_meat",
+  "experience": 0.35,
+  "cookingtime": 200
+}

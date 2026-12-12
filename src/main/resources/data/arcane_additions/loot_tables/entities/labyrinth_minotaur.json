@@ -6,24 +6,31 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "arcane_additions:random_scroll_lv4",
+          "name": "minecraft:gold_ingot",
           "functions": [
-            { "function": "minecraft:set_count", "count": { "type": "minecraft:uniform", "min": 1, "max": 2 } }
+            { "function": "minecraft:set_count", "count": { "type": "minecraft:uniform", "min": 6, "max": 9 } }
           ]
         }
       ]
     },
     {
       "rolls": 1,
-      "conditions": [ { "condition": "minecraft:random_chance", "chance": 0.5 } ],
-      "entries": [ { "type": "minecraft:item", "name": "arcane_additions:random_scroll_lv5" } ]
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:diamond",
+          "functions": [
+            { "function": "minecraft:set_count", "count": { "type": "minecraft:uniform", "min": 4, "max": 9 } }
+          ]
+        }
+      ]
     },
     {
       "rolls": 1,
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "minecraft:gold_ingot",
+          "name": "arcane_additions:minotaur_meat",
           "functions": [
             { "function": "minecraft:set_count", "count": { "type": "minecraft:uniform", "min": 8, "max": 16 } }
           ]

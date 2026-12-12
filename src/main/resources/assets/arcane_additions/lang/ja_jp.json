@@ -73,5 +73,7 @@
   "ui.arcane_additions.play_dead.recover": "倒れている間、1秒ごとに食料を1消費して体力+2、MP+25",
   "ui.arcane_additions.play_dead.revive": "しゃがむと、その場で復活する",
   "ui.arcane_additions.play_dead.hint": "しゃがむと復活する",
-  "ui.arcane_additions.play_dead.revived": "復活した"
+  "ui.arcane_additions.play_dead.revived": "復活した",
+  "item.arcane_additions.minotaur_meat": "ミノタウロスの肉",
+  "item.arcane_additions.cooked_minotaur_meat": "焼いたミノタウロスの肉"
 }

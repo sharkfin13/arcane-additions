@@ -73,5 +73,7 @@
   "ui.arcane_additions.play_dead.recover": "While down, each second: -1 hunger, +2 health, +25 mana",
   "ui.arcane_additions.play_dead.revive": "Sneak to get up on the spot",
   "ui.arcane_additions.play_dead.hint": "Sneak to get up",
-  "ui.arcane_additions.play_dead.revived": "You got up"
+  "ui.arcane_additions.play_dead.revived": "You got up",
+  "item.arcane_additions.minotaur_meat": "Minotaur Meat",
+  "item.arcane_additions.cooked_minotaur_meat": "Cooked Minotaur Meat"
 }
