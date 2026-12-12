@@ -51,7 +51,6 @@ jobs:
           VERSION=$(grep '^mod_version=' gradle.properties | cut -d= -f2)
           RELEASE_TYPE="${INPUT_RELEASE_TYPE:-beta}"
           CHANGELOG="${INPUT_CHANGELOG:-${COMMIT_MSG:-Update}}"
-          echo "Project id length: ${#CF_PROJECT}"
 
           NAME=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/latest" \
             --jq '.assets | map(select((.name|endswith(".jar")) and ((.name|test("sources"))|not))) | sort_by(.created_at) | reverse | .[0].name')
@@ -64,8 +63,9 @@ jobs:
           if [ "$CODE" != "200" ]; then cat vers.json; echo; exit 1; fi
           id_of() { jq -r --arg n "$1" '[.[] | select(.name==$n)][0].id // empty' vers.json; }
           MC=$(id_of "1.20.1"); FORGE=$(id_of "Forge"); JAVA=$(id_of "Java 17")
-          echo "ids: mc=$MC forge=$FORGE java=$JAVA"
-          if [ -z "$MC" ] || [ -z "$FORGE" ] || [ -z "$JAVA" ]; then
+          CLIENT=$(id_of "Client"); SERVER=$(id_of "Server")
+          echo "ids: mc=$MC forge=$FORGE java=$JAVA client=$CLIENT server=$SERVER"
+          if [ -z "$MC" ] || [ -z "$FORGE" ] || [ -z "$JAVA" ] || [ -z "$CLIENT" ] || [ -z "$SERVER" ]; then
             echo "Could not resolve game version ids"; exit 1
           fi
 
@@ -73,7 +73,7 @@ jobs:
             --arg cl "$CHANGELOG" \
             --arg dn "Arcane Additions $VERSION" \
             --arg rt "$RELEASE_TYPE" \
-            --argjson gv "[$MC,$FORGE,$JAVA]" \
+            --argjson gv "[$MC,$FORGE,$JAVA,$CLIENT,$SERVER]" \
             '{changelog:$cl, changelogType:"text", displayName:$dn, gameVersions:$gv, releaseType:$rt,
               relations:{projects:[
                 {slug:"irons-spells-n-spellbooks", type:"requiredDependency"},
