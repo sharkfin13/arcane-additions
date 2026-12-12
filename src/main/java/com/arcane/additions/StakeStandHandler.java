@@ -9,7 +9,6 @@ import io.redspace.ironsspellbooks.api.spells.CastType;
 import io.redspace.ironsspellbooks.api.spells.ICastData;
 import io.redspace.ironsspellbooks.capabilities.magic.TargetEntityCastData;
 import io.redspace.ironsspellbooks.entity.spells.AbstractConeProjectile;
-import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.damage.DamageSources;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -21,7 +20,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
@@ -40,7 +38,7 @@ import java.util.List;
  * When the caster casts any other spell, every scarecrow within 14 blocks of them copies it: it casts the very same
  * spell, at the same level, from its own position at the enemy closest to it, and then vanishes (for a continuous
  * spell such as a beam, once the spell is over).
- * With an Epic or higher scarecrow spell, a scarecrow with no enemy near it fires at the spot the caster is looking at.
+ * With an Epic or higher scarecrow spell, a scarecrow with no enemy near it fires the way the caster is facing.
  * Scarecrows that are not used vanish when their time runs out.
  */
 @Mod.EventBusSubscriber(modid = ArcaneAdditions.MODID)
@@ -51,7 +49,7 @@ public class StakeStandHandler {
     public static final String LIST_KEY = "aa_scarecrows";
     public static final String END_KEY = "aa_scarecrows_end";
     public static final String DIM_KEY = "aa_scarecrows_dim";
-    /** On the caster: true when the scarecrows may fire at the caster's look point (Epic or higher). */
+    /** On the caster: true when the scarecrows may fire the way the caster faces (Epic or higher). */
     public static final String AIM_KEY = "aa_scarecrows_aim";
     /** On each scarecrow part: game time when it must disappear. */
     public static final String STAND_END = "aa_stand_end";
@@ -147,8 +145,8 @@ public class StakeStandHandler {
         ListTag list = t.getList(LIST_KEY, 10);
         ListTag keep = new ListTag();
         int level = e.getSpellLevel();
-        // Where the caster is looking, found once: the point every aiming scarecrow fires at.
-        Vec3 lookPoint = null;
+        // The way the caster is facing: every aiming scarecrow fires the same way (parallel to the caster's view).
+        Vec3 lookDir = p.getLookAngle();
         for (int i = 0; i < list.size(); i++) {
             CompoundTag entry = list.getCompound(i);
             Vec3 stake = new Vec3(entry.getDouble("x"), entry.getDouble("y"), entry.getDouble("z"));
@@ -170,10 +168,9 @@ public class StakeStandHandler {
                     aimTarget = target;
                     aim = target.position().add(0, target.getBbHeight() / 2, 0);
                 } else if (mayAim) {
-                    if (lookPoint == null) {
-                        lookPoint = Utils.getTargetBlock(sl, p, ClipContext.Fluid.NONE, 40).getLocation();
-                    }
-                    aim = lookPoint;
+                    // A point on the ground where the caster looks would send the shot down at the ground from a
+                    // scarecrow that stands higher or nearer; a point far along the same direction keeps it level.
+                    aim = new Vec3(stake.x, stake.y + 0.8, stake.z).add(lookDir.scale(40));
                 }
             }
             if (aim == null) {
