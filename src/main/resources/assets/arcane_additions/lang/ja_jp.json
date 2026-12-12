@@ -65,5 +65,13 @@
   "spell.arcane_additions.chrono_anchor.guide": "使った瞬間の位置と体力を記録します。レベルに応じた秒数が過ぎると、記録した場所へ引き戻され、体力が記録した値まで戻ります(体力が減ることはありません)。燃えていた火も消え、落下ダメージもなくなります。別のディメンションに行っていても、記録した場所へ戻ります。錨の場所には光る輪が見えます。死ぬと錨は消えます。",
   "ui.arcane_additions.anchor.delay": "戻るまで: %s",
   "ui.arcane_additions.anchor.rewind": "戻った時、体力が記録した値まで回復し、炎が消える",
-  "ui.arcane_additions.anchor.back": "錨の場所へ戻った"
+  "ui.arcane_additions.anchor.back": "錨の場所へ戻った",
+  "spell.arcane_additions.play_dead": "死んだフリ",
+  "spell.arcane_additions.play_dead.desc": "装備していると、致命傷を受けた時にMPが200以上あれば自動で発動する。MPを200使って倒れた演出になり、好きなタイミングでその場で復活できる。倒れている間は食料ゲージを使って体力とMPが回復する。",
+  "spell.arcane_additions.play_dead.guide": "この呪文を装備している(スペルブック、指輪、手に持った物、防具のどれでも可)と、致命傷を受けた時にMPが200以上あれば、死なずに発動します。MPを200使い、体力1の状態で地面に倒れた演出になります。倒れている間は敵に狙われず、ダメージも受けず、動くことも呪文を使うこともできません。1秒ごとに食料ゲージを1つ使って、体力が2(ハート1個)とMPが25回復します。食料が0になると回復は止まります。しゃがむと、その場で復活します(倒れてから1秒後から)。自分で唱えても同じ状態になります。虚空ダメージや/killでは救われません。",
+  "ui.arcane_additions.play_dead.auto": "致命傷を受けた時、MP200以上なら自動発動(MP200消費)",
+  "ui.arcane_additions.play_dead.recover": "倒れている間、1秒ごとに食料を1消費して体力+2、MP+25",
+  "ui.arcane_additions.play_dead.revive": "しゃがむと、その場で復活する",
+  "ui.arcane_additions.play_dead.hint": "しゃがむと復活する",
+  "ui.arcane_additions.play_dead.revived": "復活した"
 }

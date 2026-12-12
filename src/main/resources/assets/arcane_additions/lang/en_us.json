@@ -65,5 +65,13 @@
   "spell.arcane_additions.chrono_anchor.guide": "Records your position and health when cast. When the time for its level is up you are pulled back to that spot and your health is raised back to the recorded value (it is never lowered). Fire is put out and fall damage is cancelled. It works across dimensions. A ring of light shows where the anchor is. Dying removes the anchor.",
   "ui.arcane_additions.anchor.delay": "Pulled back after: %s",
   "ui.arcane_additions.anchor.rewind": "On return: health restored to the recorded value, fire put out",
-  "ui.arcane_additions.anchor.back": "Pulled back to the anchor"
+  "ui.arcane_additions.anchor.back": "Pulled back to the anchor",
+  "spell.arcane_additions.play_dead": "Play Dead",
+  "spell.arcane_additions.play_dead.desc": "While equipped, a deadly hit with 200 or more mana left does not kill you. It costs 200 mana and you fall down as if dead. Get up again on the spot whenever you like. While down, the hunger bar pays for health and mana.",
+  "spell.arcane_additions.play_dead.guide": "With this spell equipped (spellbook, ring, held item or armor), a deadly hit while you have at least 200 mana does not kill you: it costs 200 mana, leaves you at 1 health and lays you on the ground as if dead. While down, enemies lose interest, nothing can hurt you, and you cannot move or cast. Every second one hunger point is spent for 2 health (one heart) and 25 mana; with an empty hunger bar nothing is restored. Sneak to get up on the spot (after the first second). Casting it yourself starts the same state. The void and /kill still kill you.",
+  "ui.arcane_additions.play_dead.auto": "On a deadly hit with 200+ mana: starts by itself (costs 200 mana)",
+  "ui.arcane_additions.play_dead.recover": "While down, each second: -1 hunger, +2 health, +25 mana",
+  "ui.arcane_additions.play_dead.revive": "Sneak to get up on the spot",
+  "ui.arcane_additions.play_dead.hint": "Sneak to get up",
+  "ui.arcane_additions.play_dead.revived": "You got up"
 }

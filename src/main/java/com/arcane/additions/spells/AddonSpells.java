@@ -21,11 +21,12 @@ public class AddonSpells {
     public static final RegistryObject<AbstractSpell> MIMIC = SPELLS.register("mimic", MimicSpell::new);
     public static final RegistryObject<AbstractSpell> SHAPESHIFT = SPELLS.register("shapeshift", ShapeshiftSpell::new);
     public static final RegistryObject<AbstractSpell> CHRONO_ANCHOR = SPELLS.register("chrono_anchor", ChronoAnchorSpell::new);
+    public static final RegistryObject<AbstractSpell> PLAY_DEAD = SPELLS.register("play_dead", PlayDeadSpell::new);
 
     /** Every spell of this addon, in display order (used for the creative tab). */
     public static List<RegistryObject<AbstractSpell>> all() {
         return List.of(BORROWED_TIME, OVERCHARGE, RESONANCE_STAKE, LIFE_SWAP,
-                PRICE_OF_SILENCE, MIMIC, SHAPESHIFT, CHRONO_ANCHOR);
+                PRICE_OF_SILENCE, MIMIC, SHAPESHIFT, CHRONO_ANCHOR, PLAY_DEAD);
     }
 
     public static void register(IEventBus bus) {

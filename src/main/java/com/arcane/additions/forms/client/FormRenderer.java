@@ -53,7 +53,8 @@ public class FormRenderer {
     public static void onRender(RenderPlayerEvent.Pre e) {
         Player p = e.getEntity();
         int form = FormClientData.get(p.getUUID());
-        if (form == FormState.NONE || p.isSpectator() || p.isInvisible()) return;
+        // codes above the two forms belong to other effects (Play Dead) and are drawn by their own handlers
+        if (form == FormState.NONE || form > FormState.WITCH || p.isSpectator() || p.isInvisible()) return;
         // poses the form model does not have: let the vanilla model be drawn
         if (p.isFallFlying() || p.isSwimming() || p.isVisuallyCrawling() || p.isSleeping()) return;
         e.setCanceled(true);
