@@ -51,6 +51,7 @@ jobs:
           VERSION=$(grep '^mod_version=' gradle.properties | cut -d= -f2)
           RELEASE_TYPE="${INPUT_RELEASE_TYPE:-beta}"
           CHANGELOG="${INPUT_CHANGELOG:-${COMMIT_MSG:-Update}}"
+          echo "Project id length: ${#CF_PROJECT}"
 
           NAME=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/latest" \
             --jq '.assets | map(select((.name|endswith(".jar")) and ((.name|test("sources"))|not))) | sort_by(.created_at) | reverse | .[0].name')
@@ -58,11 +59,14 @@ jobs:
           mkdir -p dist
           gh release download latest -p "$NAME" -D dist
 
-          VERS=$(curl -fsS -H "X-Api-Token: $CF_TOKEN" https://minecraft.curseforge.com/api/game/versions)
-          id_of() { echo "$VERS" | jq -r --arg n "$1" '[.[] | select(.name==$n)][0].id // empty'; }
+          CODE=$(curl -sS -o vers.json -w '%{http_code}' -H "X-Api-Token: $CF_TOKEN" https://minecraft.curseforge.com/api/game/versions)
+          echo "game/versions -> HTTP $CODE"
+          if [ "$CODE" != "200" ]; then cat vers.json; echo; exit 1; fi
+          id_of() { jq -r --arg n "$1" '[.[] | select(.name==$n)][0].id // empty' vers.json; }
           MC=$(id_of "1.20.1"); FORGE=$(id_of "Forge"); JAVA=$(id_of "Java 17")
+          echo "ids: mc=$MC forge=$FORGE java=$JAVA"
           if [ -z "$MC" ] || [ -z "$FORGE" ] || [ -z "$JAVA" ]; then
-            echo "Could not resolve game version ids: mc=$MC forge=$FORGE java=$JAVA"; exit 1
+            echo "Could not resolve game version ids"; exit 1
           fi
 
           META=$(jq -nc \
@@ -76,10 +80,13 @@ jobs:
                 {slug:"geckolib", type:"requiredDependency"},
                 {slug:"epic-fight-mod", type:"optionalDependency"}
               ]}}')
+          echo "metadata: $META"
 
-          curl -fsS -X POST \
+          CODE=$(curl -sS -o resp.json -w '%{http_code}' -X POST \
             -H "X-Api-Token: $CF_TOKEN" \
             --form-string "metadata=$META" \
             -F "file=@dist/$NAME" \
-            "https://minecraft.curseforge.com/api/projects/$CF_PROJECT/upload-file"
-          echo
+            "https://minecraft.curseforge.com/api/projects/$CF_PROJECT/upload-file")
+          echo "upload-file -> HTTP $CODE"
+          cat resp.json; echo
+          if [ "$CODE" != "200" ]; then exit 1; fi
