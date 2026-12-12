@@ -48,5 +48,18 @@
   "entity.arcane_additions.labyrinth_minotaur": "Labyrinth Minotaur",
   "entity.arcane_additions.fenrir_cub": "Fenrir Cub",
   "item.arcane_additions.labyrinth_minotaur_spawn_egg": "Labyrinth Minotaur Spawn Egg",
-  "item.arcane_additions.fenrir_cub_spawn_egg": "Fenrir Cub Spawn Egg"
+  "item.arcane_additions.fenrir_cub_spawn_egg": "Fenrir Cub Spawn Egg",
+  "spell.arcane_additions.golem_form": "Golem Form",
+  "spell.arcane_additions.golem_form.desc": "Turn into a mossy stone golem. You cannot cast spells, but you resist magic heavily and physical damage well, and you hit hard. You are slow.",
+  "spell.arcane_additions.golem_form.guide": "You take the shape of a golem for a while. You cannot cast spells (except transformations), but magic and physical resistance and physical attack go way up, while movement and attack speed drop. Cast it again to turn back.",
+  "spell.arcane_additions.witch_form": "Witch Form",
+  "spell.arcane_additions.witch_form.desc": "Turn into a hooded witch. Your spells are much stronger, but your punch is weak and you take more physical damage.",
+  "spell.arcane_additions.witch_form.guide": "You take the shape of a witch for a while. Spell power goes way up, while physical attack drops, physical damage taken rises and you move a little slower. Cast it again to turn back.",
+  "ui.arcane_additions.golem_form.1": "Cannot cast spells (transformations excepted)",
+  "ui.arcane_additions.golem_form.2": "Magic damage halved, physical damage -28%, physical attack +45%",
+  "ui.arcane_additions.golem_form.3": "Movement speed -12%, attack speed -25%",
+  "ui.arcane_additions.witch_form.1": "Spell power +40%",
+  "ui.arcane_additions.witch_form.2": "Physical attack -35%, physical damage taken +30%, movement speed -8%",
+  "ui.arcane_additions.golem_no_magic": "You cannot cast spells as a golem",
+  "ui.arcane_additions.form_ended": "The transformation wore off"
 }

@@ -48,5 +48,18 @@
   "entity.arcane_additions.labyrinth_minotaur": "迷宮の牛頭(ミノタウロス)",
   "entity.arcane_additions.fenrir_cub": "フェンリルの子",
   "item.arcane_additions.labyrinth_minotaur_spawn_egg": "迷宮の牛頭のスポーンエッグ",
-  "item.arcane_additions.fenrir_cub_spawn_egg": "フェンリルの子のスポーンエッグ"
+  "item.arcane_additions.fenrir_cub_spawn_egg": "フェンリルの子のスポーンエッグ",
+  "spell.arcane_additions.golem_form": "ゴーレム化",
+  "spell.arcane_additions.golem_form.desc": "苔むした岩のゴーレムに変身する。魔法は使えなくなるが、魔法にとても強く、物理にも強くなり、殴りが重くなる。動きは遅い。",
+  "spell.arcane_additions.golem_form.guide": "一定時間ゴーレムの姿になります。呪文を使えなくなる代わりに、魔法耐性・物理耐性・物理攻撃が大きく上がり、移動速度と攻撃速度が下がります。もう一度このスキルを使うと元に戻れます。",
+  "spell.arcane_additions.witch_form": "魔女化",
+  "spell.arcane_additions.witch_form.desc": "フードの魔女に変身する。魔法の威力が大きく上がる代わりに、殴りが弱くなり、物理ダメージに弱くなる。",
+  "spell.arcane_additions.witch_form.guide": "一定時間魔女の姿になります。魔法の威力が大きく上がる代わりに、物理攻撃が下がり、受ける物理ダメージが増え、移動速度が少し下がります。もう一度このスキルを使うと元に戻れます。",
+  "ui.arcane_additions.golem_form.1": "呪文を使えなくなる(変化スキルを除く)",
+  "ui.arcane_additions.golem_form.2": "魔法ダメージ半減、物理ダメージ-28%、物理攻撃+45%",
+  "ui.arcane_additions.golem_form.3": "移動速度-12%、攻撃速度-25%",
+  "ui.arcane_additions.witch_form.1": "呪文の威力+40%",
+  "ui.arcane_additions.witch_form.2": "物理攻撃-35%、受ける物理ダメージ+30%、移動速度-8%",
+  "ui.arcane_additions.golem_no_magic": "ゴーレムの姿では呪文を使えない",
+  "ui.arcane_additions.form_ended": "変化が解けた"
 }
