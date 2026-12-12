@@ -15,12 +15,11 @@ import java.lang.reflect.Method;
 
 /**
  * A humanoid model with a body of its own. The seven standard parts (head, hat, body, arms, legs) are posed here, by
- * code that does what the vanilla animation does (head look, walking swing) and nothing else: the vanilla
+ * code that does what the vanilla animation does (head look, walking swing, punch swing) and nothing else: the vanilla
  * HumanoidModel.setupAnim is NOT called, because mods hook into it and turn the parts of any humanoid model into their
  * own pose, which scrambled these models.
- * Attacks use a three-hit combo of their own (see FormAttackData): the right arm, the left arm, then a big finisher
- * with both arms, each with a step. It does not depend on the vanilla swing, which mods such as Epic Fight replace, and
- * it gets slower when the attack speed is lowered (the Golem).
+ * The attack is the plain punch of the player with the main arm. It does not depend on the vanilla swing, which mods
+ * such as Epic Fight replace, and it gets slower when the attack speed is lowered (the Golem).
  * On top of that each form has idle, walking and casting motions of its own: the upper body bounces and shifts its
  * weight with every step, the head nods against the body, the Witch hovers a little and the tip of her hat sways.
  */
@@ -69,15 +68,14 @@ public class FormModel extends HumanoidModel<Player> {
         this.riding = false;
         this.attackTime = FormAttackData.progress(p, ATTACK_TICKS);
         int form = FormClientData.get(p.getUUID());
-        int combo = FormAttackData.combo(p);
-        basePose(p, form, combo, limbSwing, limbAmount, age, netHeadYaw, headPitch);
+        basePose(p, limbSwing, limbAmount, age, netHeadYaw, headPitch);
         this.upDx = 0F;
         this.upDy = 0F;
         this.allDy = 0F;
         if (form == FormState.GOLEM) {
             golemMotion(limbSwing, limbAmount, age);
         } else if (form == FormState.WITCH) {
-            witchMotion(casting(p), combo, limbSwing, limbAmount, age);
+            witchMotion(casting(p), p.getMainArm(), limbSwing, limbAmount, age);
         }
         for (int i = 0; i < parts.length; i++) {
             parts[i].x = home[i][0];
@@ -91,8 +89,8 @@ public class FormModel extends HumanoidModel<Player> {
         this.hat.copyFrom(this.head);
     }
 
-    /** The vanilla pose, written out: look direction, walking swing and a little idle sway; then the attack combo. */
-    private void basePose(Player p, int form, int combo, float limbSwing, float limbAmount, float age, float netHeadYaw, float headPitch) {
+    /** The vanilla pose, written out: look direction, walking swing and a little idle sway; then the punch. */
+    private void basePose(Player p, float limbSwing, float limbAmount, float age, float netHeadYaw, float headPitch) {
         for (ModelPart part : parts) {
             part.xRot = 0F;
             part.yRot = 0F;
@@ -115,13 +113,8 @@ public class FormModel extends HumanoidModel<Player> {
 
         float t = this.attackTime;
         if (t <= 0F) return;
-        if (combo == 2) {
-            finisher(form, t);
-            return;
-        }
-        // hits 1 and 2: the vanilla punch swing, with the main arm and then with the other one, and a step
-        boolean rightMain = p.getMainArm() == HumanoidArm.RIGHT;
-        ModelPart swing = (combo == 0) == rightMain ? rightArm : leftArm;
+        // the vanilla punch swing with the main arm
+        ModelPart swing = p.getMainArm() == HumanoidArm.RIGHT ? rightArm : leftArm;
         body.yRot = Mth.sin(Mth.sqrt(t) * Mth.TWO_PI) * 0.2F;
         if (swing == leftArm) body.yRot *= -1F;
         rightArm.yRot += body.yRot;
@@ -136,76 +129,6 @@ public class FormModel extends HumanoidModel<Player> {
         swing.xRot -= f1 * 1.2F + f2;
         swing.yRot += body.yRot * 2F;
         swing.zRot += Mth.sin(t * Mth.PI) * -0.4F;
-        // the leg opposite to the swinging arm steps forward
-        float step = Mth.sin(t * Mth.PI);
-        ModelPart front = swing == rightArm ? leftLeg : rightLeg;
-        ModelPart back = swing == rightArm ? rightLeg : leftLeg;
-        front.xRot = -0.5F * step;
-        back.xRot = 0.3F * step;
-    }
-
-    /** The third hit: both arms go up (Golem) or are pulled back (Witch), then crash down or thrust forward, with a step. */
-    private void finisher(int form, float t) {
-        float arm;
-        float lean;
-        float twist;
-        float legs;
-        if (form == FormState.GOLEM) {
-            if (t < 0.4F) {
-                float k = Mth.clamp(t / 0.4F, 0F, 1F);
-                k = k * k * (3F - 2F * k);
-                arm = -2.8F * k;
-                lean = -0.10F * k;
-                twist = 0.2F * k;
-                legs = k;
-            } else if (t < 0.62F) {
-                float k = (t - 0.4F) / 0.22F;
-                k = k * k;
-                arm = lerp(-2.8F, -0.2F, k);
-                lean = lerp(-0.10F, 0.18F, k);
-                twist = lerp(0.2F, -0.1F, k);
-                legs = 1F;
-            } else {
-                float k = Mth.clamp((t - 0.62F) / 0.38F, 0F, 1F);
-                k = k * k * (3F - 2F * k);
-                arm = lerp(-0.2F, 0F, k);
-                lean = lerp(0.18F, 0F, k);
-                twist = lerp(-0.1F, 0F, k);
-                legs = 1F - k;
-            }
-        } else {
-            if (t < 0.35F) {
-                float k = Mth.clamp(t / 0.35F, 0F, 1F);
-                k = k * k * (3F - 2F * k);
-                arm = lerp(0F, 0.4F, k);
-                lean = -0.06F * k;
-                twist = 0F;
-                legs = k;
-            } else if (t < 0.6F) {
-                float k = Mth.clamp((t - 0.35F) / 0.25F, 0F, 1F);
-                k = 1F - (1F - k) * (1F - k);
-                arm = lerp(0.4F, -1.6F, k);
-                lean = lerp(-0.06F, 0.16F, k);
-                twist = 0F;
-                legs = 1F;
-            } else {
-                float k = Mth.clamp((t - 0.6F) / 0.4F, 0F, 1F);
-                k = k * k * (3F - 2F * k);
-                arm = lerp(-1.6F, 0F, k);
-                lean = lerp(0.16F, 0F, k);
-                twist = 0F;
-                legs = 1F - k;
-            }
-        }
-        rightArm.xRot = arm;
-        leftArm.xRot = arm;
-        rightArm.yRot = 0.12F;
-        leftArm.yRot = -0.12F;
-        body.xRot += lean;
-        body.yRot = twist;
-        head.xRot -= lean;
-        leftLeg.xRot = -0.35F * legs;
-        rightLeg.xRot = 0.25F * legs;
     }
 
     // ---- helpers ------------------------------------------------------------------------------------------------
@@ -266,9 +189,9 @@ public class FormModel extends HumanoidModel<Player> {
     }
 
     // ---- Witch ------------------------------------------------------------------------------------------------
-    private void witchMotion(boolean casting, int combo, float limbSwing, float limbAmount, float age) {
+    private void witchMotion(boolean casting, HumanoidArm mainArm, float limbSwing, float limbAmount, float age) {
         float w = Mth.clamp(limbAmount, 0F, 1F);
-        float idleK = 1F - Mth.clamp(w * 3F, 0F, 1F);
+        float idleK = 1F - Mth.clamp(w * 2F, 0F, 1F);
         float c = limbSwing * 0.6662F;
         float sway = Mth.sin(age * 0.05F);
         float shift = Mth.sin(age * 0.03F);
@@ -286,15 +209,14 @@ public class FormModel extends HumanoidModel<Player> {
         body.xRot += 0.10F * w;
         body.yRot += Mth.cos(c) * 0.10F * w + shift * 0.04F * idleK;
         head.yRot -= Mth.cos(c) * 0.06F * w;
-        if (!attacking) {
-            rightLeg.xRot = rightLeg.xRot * 0.9F + shift * 0.03F * idleK;
-            leftLeg.xRot = leftLeg.xRot * 0.9F - shift * 0.03F * idleK;
-        }
+        rightLeg.xRot = rightLeg.xRot * 0.9F + shift * 0.03F * idleK;
+        leftLeg.xRot = leftLeg.xRot * 0.9F - shift * 0.03F * idleK;
 
         // standing still: hands held in front of the chest; while attacking the arm that is not hitting keeps this pose
         float idle = 1F - Mth.clamp(w * 2F, 0F, 1F);
-        boolean holdRight = !attacking || combo == 1;
-        boolean holdLeft = !attacking || combo == 0;
+        boolean rightHits = mainArm == HumanoidArm.RIGHT;
+        boolean holdRight = !attacking || !rightHits;
+        boolean holdLeft = !attacking || rightHits;
         if (holdRight) {
             rightArm.xRot = lerp(rightArm.xRot, -0.6F + sway * 0.03F, attacking ? 1F : idle);
             rightArm.yRot = lerp(rightArm.yRot, -0.25F, attacking ? 1F : idle);
