@@ -58,6 +58,11 @@ public class MobRenderers {
             super.render(entity, entityYaw, partialTick, poseStack, bufferSource, packedLight);
         }
 
+        /** The cub does not tip over onto its side when it dies: its own death pose lays it flat on its belly. */
+        protected float getDeathMaxRotation(FenrirCub animatable) {
+            return 0.0F;
+        }
+
         @Override
         public void preRender(PoseStack poseStack, FenrirCub animatable, BakedGeoModel model, MultiBufferSource bufferSource,
                               VertexConsumer buffer, boolean isReRender, float partialTick, int packedLight, int packedOverlay,

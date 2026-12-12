@@ -14,8 +14,9 @@ import static com.arcane.additions.mobs.client.Bones.rot;
 
 /**
  * All motion of the Fenrir Cub is computed here: a trot that turns into a bounding gallop as it speeds up,
- * body and spine movement, head look, panting, ear flicks, a wagging tail with a lagging tip, a bite lunge and
- * a sitting pose. Sign convention as in MinotaurModel (positive X swings a hanging limb forward).
+ * body and spine movement, head look, panting, ear flicks, a wagging tail with a lagging tip, a bite lunge, a
+ * sitting pose and a death in which it drops flat on its belly with all four legs spread out.
+ * Sign convention as in MinotaurModel (positive X swings a hanging limb forward).
  */
 public class FenrirModel extends GeoModel<FenrirCub> {
     private static final ResourceLocation MODEL = new ResourceLocation(ArcaneAdditions.MODID, "geo/fenrir_cub.geo.json");
@@ -73,6 +74,9 @@ public class FenrirModel extends GeoModel<FenrirCub> {
         float frx = Mth.cos(ph + pFr) * swing;
         float brx = Mth.cos(ph + pBr) * swing * 1.1F;
         float blx = Mth.cos(ph + pBl) * swing * 1.1F;
+        float flz = 0.0F;
+        float frz = 0.0F;
+        float legY = 0.0F;
 
         // ---- body: bounce, spine rock, breathing ----
         float bodyY = Math.abs(Mth.cos(ph)) * 0.55F * s * (1.0F + run) * move;
@@ -127,10 +131,34 @@ public class FenrirModel extends GeoModel<FenrirCub> {
             tailX = 0.8F;
         }
 
-        rot(fl, flx, 0.0F, 0.0F);
-        rot(fr, frx, 0.0F, 0.0F);
+        // ---- death: it drops onto its belly with all four legs thrown out to the sides (a little overshoot) ----
+        if (!alive && e.deathTime > 0) {
+            float q = Mth.clamp((e.deathTime + pt) / 10.0F, 0.0F, 1.0F) - 1.0F;
+            float d = 1.0F + 2.4F * q * q * q + 1.4F * q * q;
+            flx = -0.5F * d;
+            frx = -0.5F * d;
+            blx = 0.55F * d;
+            brx = 0.55F * d;
+            flz = -1.2F * d;
+            frz = 1.2F * d;
+            blz = -1.15F * d;
+            brz = 1.15F * d;
+            bodyY = -4.4F * d;
+            bodyX = 0.0F;
+            bodyZ = 0.0F;
+            legY = -4.4F * d;
+            hindY = legY;
+            headX = -0.25F * d;
+            earZ = 0.5F * d;
+            flick = 0.0F;
+        }
+
+        rot(fl, flx, 0.0F, flz);
+        rot(fr, frx, 0.0F, frz);
         rot(bl, blx, 0.0F, blz);
         rot(br, brx, 0.0F, brz);
+        pos(fl, 0.0F, legY, 0.0F);
+        pos(fr, 0.0F, legY, 0.0F);
         pos(bl, 0.0F, hindY, 0.0F);
         pos(br, 0.0F, hindY, 0.0F);
         pos(body, 0.0F, bodyY, 0.0F);
