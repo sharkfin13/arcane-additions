@@ -7,18 +7,19 @@ import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 
 import java.lang.reflect.Method;
 
 /**
- * A humanoid model with a body of its own. The seven standard parts (head, hat, body, arms, legs) are posed by the
- * vanilla animation; everything else hangs on them as children and moves along. Vanilla moves the parts around
- * (arm x, leg y, ...), so their home positions are put back after the animation.
- * On top of the vanilla pose each form has idle, walking and casting motions of its own (the same with or without
- * Epic Fight, whose own animations cannot drive these models). Attacks use the normal player swing.
- * The motions move the parts as well as turning them: the upper body bounces and shifts its weight with every step,
- * the head nods against the body, the Witch hovers a little and the tip of her hat sways.
+ * A humanoid model with a body of its own. The seven standard parts (head, hat, body, arms, legs) are posed here, by
+ * code that does what the vanilla animation does (head look, walking swing, punch swing) and nothing else: the vanilla
+ * HumanoidModel.setupAnim is NOT called, because mods such as Epic Fight hook into it and turn the parts of any
+ * humanoid model into their own pose, which scrambled these models.
+ * On top of that each form has idle, walking and casting motions of its own. The motions move the parts as well as
+ * turning them: the upper body bounces and shifts its weight with every step, the head nods against the body, the
+ * Witch hovers a little and the tip of her hat sways.
  */
 public class FormModel extends HumanoidModel<Player> {
     private final ModelPart[] parts;
@@ -61,8 +62,7 @@ public class FormModel extends HumanoidModel<Player> {
         this.young = false;
         this.riding = false;
         this.attackTime = p.getAttackAnim(partial);
-        this.prepareMobModel(p, limbSwing, limbAmount, partial);
-        this.setupAnim(p, limbSwing, limbAmount, age, netHeadYaw, headPitch);
+        basePose(p, limbSwing, limbAmount, age, netHeadYaw, headPitch);
         this.upDx = 0F;
         this.upDy = 0F;
         this.allDy = 0F;
@@ -82,6 +82,48 @@ public class FormModel extends HumanoidModel<Player> {
             }
         }
         this.hat.copyFrom(this.head);
+    }
+
+    /** The vanilla pose, written out: look direction, walking swing, a little idle sway and the punch swing. */
+    private void basePose(Player p, float limbSwing, float limbAmount, float age, float netHeadYaw, float headPitch) {
+        for (ModelPart part : parts) {
+            part.xRot = 0F;
+            part.yRot = 0F;
+            part.zRot = 0F;
+        }
+        head.yRot = netHeadYaw * Mth.DEG_TO_RAD;
+        head.xRot = Mth.clamp(headPitch, -80F, 80F) * Mth.DEG_TO_RAD;
+
+        float lm = Mth.clamp(limbAmount, 0F, 1F);
+        float c = limbSwing * 0.6662F;
+        rightArm.xRot = Mth.cos(c + Mth.PI) * lm;
+        leftArm.xRot = Mth.cos(c) * lm;
+        rightLeg.xRot = Mth.cos(c) * 1.4F * lm;
+        leftLeg.xRot = Mth.cos(c + Mth.PI) * 1.4F * lm;
+        // the arms hang loosely and sway a little
+        rightArm.zRot += Mth.cos(age * 0.09F) * 0.05F + 0.05F;
+        leftArm.zRot -= Mth.cos(age * 0.09F) * 0.05F + 0.05F;
+        rightArm.xRot += Mth.sin(age * 0.067F) * 0.05F;
+        leftArm.xRot -= Mth.sin(age * 0.067F) * 0.05F;
+
+        float t = this.attackTime;
+        if (t > 0F) {
+            ModelPart swing = p.getMainArm() == HumanoidArm.RIGHT ? rightArm : leftArm;
+            body.yRot = Mth.sin(Mth.sqrt(t) * Mth.TWO_PI) * 0.2F;
+            if (swing == leftArm) body.yRot *= -1F;
+            rightArm.yRot += body.yRot;
+            leftArm.yRot += body.yRot;
+            leftArm.xRot += body.yRot;
+            float f = 1F - t;
+            f *= f;
+            f *= f;
+            f = 1F - f;
+            float f1 = Mth.sin(f * Mth.PI);
+            float f2 = Mth.sin(t * Mth.PI) * -(head.xRot - 0.7F) * 0.75F;
+            swing.xRot -= f1 * 1.2F + f2;
+            swing.yRot += body.yRot * 2F;
+            swing.zRot += Mth.sin(t * Mth.PI) * -0.4F;
+        }
     }
 
     // ---- helpers ------------------------------------------------------------------------------------------------
@@ -174,7 +216,7 @@ public class FormModel extends HumanoidModel<Player> {
         leftArm.xRot = lerp(leftArm.xRot, -0.7F, idle);
         leftArm.yRot = lerp(leftArm.yRot, 0.25F, idle);
         if (swinging) {
-            // vanilla would swing the left arm along with the body: hold it still instead
+            // the left arm is held still instead of following the swing
             leftArm.xRot = -0.7F;
             leftArm.yRot = 0.25F;
             leftArm.zRot = 0F;
