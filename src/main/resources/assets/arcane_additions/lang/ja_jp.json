@@ -59,5 +59,11 @@
   "ui.arcane_additions.witch_form.1": "魔女: 呪文の威力+40%",
   "ui.arcane_additions.witch_form.2": "魔女: 物理攻撃-35%、受ける物理ダメージ+30%、移動速度-8%",
   "ui.arcane_additions.golem_no_magic": "ゴーレムの姿では呪文を使えない",
-  "ui.arcane_additions.form_ended": "変化が解けた"
+  "ui.arcane_additions.form_ended": "変化が解けた",
+  "spell.arcane_additions.chrono_anchor": "時の錨",
+  "spell.arcane_additions.chrono_anchor.desc": "今いる場所と体力に錨を下ろす。数秒後、その場所に引き戻され、その間に受けたダメージもなかったことになる。",
+  "spell.arcane_additions.chrono_anchor.guide": "使った瞬間の位置と体力を記録します。レベルに応じた秒数が過ぎると、記録した場所へ引き戻され、体力が記録した値まで戻ります(体力が減ることはありません)。燃えていた火も消え、落下ダメージもなくなります。別のディメンションに行っていても、記録した場所へ戻ります。錨の場所には光る輪が見えます。死ぬと錨は消えます。",
+  "ui.arcane_additions.anchor.delay": "戻るまで: %s",
+  "ui.arcane_additions.anchor.rewind": "戻った時、体力が記録した値まで回復し、炎が消える",
+  "ui.arcane_additions.anchor.back": "錨の場所へ戻った"
 }

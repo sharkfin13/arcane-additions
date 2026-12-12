@@ -59,5 +59,11 @@
   "ui.arcane_additions.witch_form.1": "Witch: spell power +40%",
   "ui.arcane_additions.witch_form.2": "Witch: physical attack -35%, physical damage taken +30%, movement speed -8%",
   "ui.arcane_additions.golem_no_magic": "You cannot cast spells as a golem",
-  "ui.arcane_additions.form_ended": "The transformation wore off"
+  "ui.arcane_additions.form_ended": "The transformation wore off",
+  "spell.arcane_additions.chrono_anchor": "Chrono Anchor",
+  "spell.arcane_additions.chrono_anchor.desc": "Drops an anchor on your position and health. After a few seconds you are pulled back to it and the damage you took meanwhile is undone.",
+  "spell.arcane_additions.chrono_anchor.guide": "Records your position and health when cast. When the time for its level is up you are pulled back to that spot and your health is raised back to the recorded value (it is never lowered). Fire is put out and fall damage is cancelled. It works across dimensions. A ring of light shows where the anchor is. Dying removes the anchor.",
+  "ui.arcane_additions.anchor.delay": "Pulled back after: %s",
+  "ui.arcane_additions.anchor.rewind": "On return: health restored to the recorded value, fire put out",
+  "ui.arcane_additions.anchor.back": "Pulled back to the anchor"
 }

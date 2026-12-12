@@ -20,11 +20,12 @@ public class AddonSpells {
     public static final RegistryObject<AbstractSpell> PRICE_OF_SILENCE = SPELLS.register("price_of_silence", PriceOfSilenceSpell::new);
     public static final RegistryObject<AbstractSpell> MIMIC = SPELLS.register("mimic", MimicSpell::new);
     public static final RegistryObject<AbstractSpell> SHAPESHIFT = SPELLS.register("shapeshift", ShapeshiftSpell::new);
+    public static final RegistryObject<AbstractSpell> CHRONO_ANCHOR = SPELLS.register("chrono_anchor", ChronoAnchorSpell::new);
 
     /** Every spell of this addon, in display order (used for the creative tab). */
     public static List<RegistryObject<AbstractSpell>> all() {
         return List.of(BORROWED_TIME, OVERCHARGE, RESONANCE_STAKE, LIFE_SWAP,
-                PRICE_OF_SILENCE, MIMIC, SHAPESHIFT);
+                PRICE_OF_SILENCE, MIMIC, SHAPESHIFT, CHRONO_ANCHOR);
     }
 
     public static void register(IEventBus bus) {
