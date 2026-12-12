@@ -2,14 +2,18 @@ package com.arcane.additions.mobs;
 
 import com.arcane.additions.compat.EpicFightHooks;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.TamableAnimal;
@@ -44,10 +48,15 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 /**
  * The Fenrir Cub: a tameable mythical wolf pup. Feed it fish to tame it (about one in three tries). A tamed cub
  * follows you, sits when you right-click it, fights what attacks you and heals with fish.
- * It has no special ability yet.
+ * It has no special ability yet. When it dies it does not just vanish: it falls, and its body dissolves into particles
+ * of light that rise and scatter.
  */
 public class FenrirCub extends TamableAnimal implements GeoEntity {
     private static final RawAnimation BLANK = RawAnimation.begin().thenLoop("blank");
+    /** How long the death lasts (ticks): the body falls, glows apart and is gone at the end. */
+    private static final int DEATH_TICKS = 40;
+    /** From this tick on the body is no longer drawn; only the light is left. */
+    private static final int VANISH_AT = 30;
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 
     // client side sit blend, so the cub eases down and up
@@ -82,7 +91,7 @@ public class FenrirCub extends TamableAnimal implements GeoEntity {
     }
 
     @Override
-    public boolean doHurtTarget(net.minecraft.world.entity.Entity target) {
+    public boolean doHurtTarget(Entity target) {
         boolean hit = super.doHurtTarget(target);
         if (hit) EpicFightHooks.fenrirBite(this);
         return hit;
@@ -162,6 +171,47 @@ public class FenrirCub extends TamableAnimal implements GeoEntity {
         if (this.isInvulnerableTo(source)) return false;
         this.setOrderedToSit(false);
         return super.hurt(source, amount);
+    }
+
+    // ---------------------------------------------------------------- death: dissolving into light
+
+    @Override
+    protected void tickDeath() {
+        this.deathTime++;
+        if (this.level() instanceof ServerLevel sl && !this.isRemoved()) {
+            float progress = Mth.clamp(this.deathTime / (float) VANISH_AT, 0F, 1F);
+            double w = this.getBbWidth();
+            double h = this.getBbHeight();
+            // light lifts off the body, more and more of it as the body fades
+            int count = 2 + (int) (progress * 6);
+            for (int i = 0; i < count; i++) {
+                double x = this.getX() + (this.random.nextDouble() - 0.5) * w * 1.4;
+                double y = this.getY() + this.random.nextDouble() * h * 0.9 + 0.1;
+                double z = this.getZ() + (this.random.nextDouble() - 0.5) * w * 1.4;
+                sl.sendParticles(ParticleTypes.END_ROD, x, y, z, 1, 0.0, 0.0, 0.0, 0.015 + 0.03 * progress);
+            }
+            if (this.deathTime % 2 == 0) {
+                sl.sendParticles(ParticleTypes.GLOW, this.getX(), this.getY() + h * 0.5, this.getZ(),
+                        3, w * 0.5, h * 0.4, w * 0.5, 0.05);
+            }
+            if (this.deathTime == 1) {
+                sl.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE,
+                        SoundSource.NEUTRAL, 1.2F, 1.5F);
+            }
+            if (this.deathTime == VANISH_AT) {
+                // the body is gone, a last burst of light rises
+                this.setInvisible(true);
+                sl.sendParticles(ParticleTypes.END_ROD, this.getX(), this.getY() + h * 0.5, this.getZ(),
+                        45, w * 0.6, h * 0.5, w * 0.6, 0.12);
+                sl.sendParticles(ParticleTypes.GLOW, this.getX(), this.getY() + h * 0.5, this.getZ(),
+                        20, w * 0.5, h * 0.5, w * 0.5, 0.2);
+                sl.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.AMETHYST_CLUSTER_BREAK,
+                        SoundSource.NEUTRAL, 1.4F, 1.3F);
+            }
+            if (this.deathTime >= DEATH_TICKS) {
+                this.remove(Entity.RemovalReason.KILLED);
+            }
+        }
     }
 
     // ---------------------------------------------------------------- client
