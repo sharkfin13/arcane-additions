@@ -36,3 +36,12 @@ jobs:
             | while read -r id; do
                 gh api -X DELETE "repos/${{ github.repository }}/releases/assets/$id"
               done
+  # Only runs when the commit message contains [cf]; otherwise it is just a skipped job inside this run.
+  curseforge:
+    needs: build
+    if: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[cf]') }}
+    uses: ./.github/workflows/curseforge.yml
+    secrets: inherit
+    with:
+      release_type: release
+      changelog: ''

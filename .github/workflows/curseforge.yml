@@ -2,13 +2,11 @@ name: curseforge
 
 # Uploads the newest jar of the `latest` release to CurseForge.
 #  - Manual: Actions > curseforge > Run workflow
-#  - Automatic: after a successful `build` whose commit message contains [cf]
+#  - Automatic: the `build` workflow calls this when the commit message contains [cf]
 #
 # Needed repository secrets:
 #   CURSEFORGE_TOKEN       API token (CurseForge account > API tokens)
 #   CURSEFORGE_PROJECT_ID  numeric project ID shown on the project page
-#
-# Put [cf] in a commit message to publish that build to CurseForge.
 
 on:
   workflow_dispatch:
@@ -19,31 +17,30 @@ on:
       changelog:
         description: Changelog text
         default: Update
-  workflow_run:
-    workflows: [build]
-    types: [completed]
+  workflow_call:
+    inputs:
+      release_type:
+        type: string
+        default: release
+      changelog:
+        type: string
+        default: ''
 
 permissions:
   contents: read
 
 jobs:
   upload:
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' &&
-       contains(github.event.workflow_run.head_commit.message, '[cf]'))
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       CF_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
       CF_PROJECT: ${{ secrets.CURSEFORGE_PROJECT_ID }}
-      INPUT_RELEASE_TYPE: ${{ github.event.inputs.release_type }}
-      INPUT_CHANGELOG: ${{ github.event.inputs.changelog }}
-      COMMIT_MSG: ${{ github.event.workflow_run.head_commit.message }}
+      INPUT_RELEASE_TYPE: ${{ inputs.release_type }}
+      INPUT_CHANGELOG: ${{ inputs.changelog }}
+      COMMIT_MSG: ${{ github.event.head_commit.message }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - name: Upload to CurseForge
         run: |
           set -euo pipefail
