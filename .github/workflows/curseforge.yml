@@ -7,6 +7,8 @@ name: curseforge
 # Needed repository secrets:
 #   CURSEFORGE_TOKEN       API token (CurseForge account > API tokens)
 #   CURSEFORGE_PROJECT_ID  numeric project ID shown on the project page
+#
+# Put [cf] in a commit message to publish that build to CurseForge.
 
 on:
   workflow_dispatch:
