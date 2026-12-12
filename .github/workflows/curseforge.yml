@@ -77,7 +77,7 @@ jobs:
               relations:{projects:[
                 {slug:"irons-spells-n-spellbooks", type:"requiredDependency"},
                 {slug:"geckolib", type:"requiredDependency"},
-                {slug:"epic-fight-mod", type:"optionalDependency"}
+                {slug:"epic-fight-mod", type:"requiredDependency"}
               ]}}')
           echo "metadata: $META"
 

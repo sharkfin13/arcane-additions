@@ -5,7 +5,7 @@ license="MIT"
 modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
-description='''Iron's Spells 'n Spellbooks addon: adds new spells.'''
+description='''Iron's Spells 'n Spellbooks addon: adds new spells, a boss and a pet. Needs Epic Fight for the animations of the mobs.'''
 [[dependencies.${mod_id}]]
     modId="forge"
     mandatory=true
@@ -26,7 +26,7 @@ description='''Iron's Spells 'n Spellbooks addon: adds new spells.'''
     side="BOTH"
 [[dependencies.${mod_id}]]
     modId="epicfight"
-    mandatory=false
+    mandatory=true
     versionRange="[20.14,)"
-    ordering="NONE"
+    ordering="AFTER"
     side="BOTH"
