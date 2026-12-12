@@ -106,7 +106,7 @@ public class FormModel extends HumanoidModel<Player> {
         body.zRot += Mth.sin(limbSwing * 0.6662F) * 0.05F * walk;
 
         if (t > 0F) {
-            // both fists go up over the head, then crash down
+            // both fists go up over the head, then crash down; the vanilla swing is thrown away for both arms
             float up = -2.7F;
             float down = -0.15F;
             float arm;
@@ -129,6 +129,8 @@ public class FormModel extends HumanoidModel<Player> {
             leftArm.xRot = arm;
             rightArm.yRot = 0.12F;
             leftArm.yRot = -0.12F;
+            rightArm.zRot = 0.10F;
+            leftArm.zRot = -0.10F;
             body.yRot = twist;
             body.xRot += lean;
             head.xRot -= lean * 0.6F;
@@ -165,11 +167,14 @@ public class FormModel extends HumanoidModel<Player> {
             leftArm.yRot = 0.15F;
             body.xRot -= 0.05F;
         } else if (t > 0F) {
-            // a thrust with the right arm
+            // a thrust with the right arm; the left arm stays where it is (vanilla would swing it with the body)
             float swing = Mth.sin(t * Mth.PI);
             rightArm.xRot = -0.8F - swing * 0.9F;
             rightArm.yRot = (t - 0.5F) * 0.8F;
-            body.yRot += (t - 0.5F) * 0.3F;
+            body.yRot = (t - 0.5F) * 0.3F;
+            leftArm.xRot = lerp(leftArm.xRot, -0.7F, 1F - Mth.clamp(walk * 2F, 0F, 1F) * 0.0F);
+            leftArm.yRot = 0.25F;
+            leftArm.zRot = 0F;
         }
     }
 }
