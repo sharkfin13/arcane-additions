@@ -1,6 +1,7 @@
 package com.arcane.additions.forms.client;
 
 import com.arcane.additions.ArcaneAdditions;
+import com.arcane.additions.forms.FormAttackData;
 import com.arcane.additions.forms.FormClientData;
 import com.arcane.additions.forms.FormState;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -43,7 +44,7 @@ public class FormRenderer {
     private static FormModel golem;
     private static FormModel witch;
 
-    private static FormModel model(int form) {
+    static FormModel modelFor(int form) {
         if (golem == null) {
             var set = Minecraft.getInstance().getEntityModels();
             golem = new FormModel(set.bakeLayer(FormLayers.GOLEM));
@@ -52,12 +53,21 @@ public class FormRenderer {
         return form == FormState.GOLEM ? golem : witch;
     }
 
+    static ResourceLocation texture(int form) {
+        return form == FormState.GOLEM ? GOLEM_TEX : WITCH_TEX;
+    }
+
+    static ResourceLocation glow(int form) {
+        return form == FormState.GOLEM ? GOLEM_GLOW : WITCH_GLOW;
+    }
+
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onRender(RenderPlayerEvent.Pre e) {
         Player p = e.getEntity();
         int form = FormClientData.get(p.getUUID());
         // codes above the two forms belong to other effects (Play Dead) and are drawn by their own handlers
         if (form == FormState.NONE || form > FormState.WITCH || p.isSpectator() || p.isInvisible()) return;
+        FormAttackData.observe(p);
         // poses the form model does not have: let the vanilla model be drawn
         if (p.isFallFlying() || p.isSwimming() || p.isVisuallyCrawling() || p.isSleeping()) return;
         e.setCanceled(true);
@@ -65,7 +75,7 @@ public class FormRenderer {
         float pt = e.getPartialTick();
         PoseStack ps = e.getPoseStack();
         MultiBufferSource buffers = e.getMultiBufferSource();
-        FormModel m = model(form);
+        FormModel m = modelFor(form);
 
         float bodyYaw = Mth.rotLerp(pt, p.yBodyRotO, p.yBodyRot);
         float headYaw = Mth.rotLerp(pt, p.yHeadRotO, p.yHeadRot);
@@ -94,11 +104,9 @@ public class FormRenderer {
         m.pose(p, limbSwing, limbAmount, age, netHeadYaw, pitch, pt);
         int light = e.getPackedLight();
         int overlay = LivingEntityRenderer.getOverlayCoords(p, 0F);
-        ResourceLocation tex = form == FormState.GOLEM ? GOLEM_TEX : WITCH_TEX;
-        ResourceLocation glow = form == FormState.GOLEM ? GOLEM_GLOW : WITCH_GLOW;
-        VertexConsumer base = buffers.getBuffer(RenderType.entityCutoutNoCull(tex));
+        VertexConsumer base = buffers.getBuffer(RenderType.entityCutoutNoCull(texture(form)));
         m.renderToBuffer(ps, base, light, overlay, 1F, 1F, 1F, 1F);
-        VertexConsumer lit = buffers.getBuffer(RenderType.eyes(glow));
+        VertexConsumer lit = buffers.getBuffer(RenderType.eyes(glow(form)));
         m.renderToBuffer(ps, lit, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1F, 1F, 1F, 1F);
 
         // items in the hands; the hand of a golem hangs much lower than a player's
@@ -128,5 +136,6 @@ public class FormRenderer {
     @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut e) {
         FormClientData.clear();
+        FormAttackData.clear();
     }
 }

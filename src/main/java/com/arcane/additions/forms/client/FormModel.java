@@ -1,5 +1,6 @@
 package com.arcane.additions.forms.client;
 
+import com.arcane.additions.forms.FormAttackData;
 import com.arcane.additions.forms.FormClientData;
 import com.arcane.additions.forms.FormState;
 import io.redspace.ironsspellbooks.api.magic.MagicData;
@@ -15,13 +16,17 @@ import java.lang.reflect.Method;
 /**
  * A humanoid model with a body of its own. The seven standard parts (head, hat, body, arms, legs) are posed here, by
  * code that does what the vanilla animation does (head look, walking swing, punch swing) and nothing else: the vanilla
- * HumanoidModel.setupAnim is NOT called, because mods such as Epic Fight hook into it and turn the parts of any
- * humanoid model into their own pose, which scrambled these models.
- * On top of that each form has idle, walking and casting motions of its own. The motions move the parts as well as
- * turning them: the upper body bounces and shifts its weight with every step, the head nods against the body, the
- * Witch hovers a little and the tip of her hat sways.
+ * HumanoidModel.setupAnim is NOT called, because mods hook into it and turn the parts of any humanoid model into their
+ * own pose, which scrambled these models.
+ * The punch uses an attack motion of its own (see FormAttackData): it does not depend on the vanilla swing, which mods
+ * such as Epic Fight replace, and it gets slower when the attack speed is lowered (the Golem).
+ * On top of that each form has idle, walking and casting motions of its own: the upper body bounces and shifts its
+ * weight with every step, the head nods against the body, the Witch hovers a little and the tip of her hat sways.
  */
 public class FormModel extends HumanoidModel<Player> {
+    /** Length of an attack motion in ticks at the normal attack speed of 4.0. */
+    private static final float ATTACK_TICKS = 9.0F;
+
     private final ModelPart[] parts;
     private final float[][] home;
     /** The three parts of the Witch's bent hat tip (null when the model has none) and their rest rotations. */
@@ -61,7 +66,7 @@ public class FormModel extends HumanoidModel<Player> {
         this.crouching = false;
         this.young = false;
         this.riding = false;
-        this.attackTime = p.getAttackAnim(partial);
+        this.attackTime = FormAttackData.progress(p, ATTACK_TICKS);
         basePose(p, limbSwing, limbAmount, age, netHeadYaw, headPitch);
         this.upDx = 0F;
         this.upDy = 0F;
