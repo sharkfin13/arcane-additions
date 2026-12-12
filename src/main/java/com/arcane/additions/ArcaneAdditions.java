@@ -6,6 +6,7 @@ import com.arcane.additions.compat.epicfight.EfCommon;
 import com.arcane.additions.forms.FormNet;
 import com.arcane.additions.mobs.AddonEntities;
 import com.arcane.additions.spells.AddonSpells;
+import com.arcane.additions.spells.SoundlessVeilNet;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.loading.FMLEnvironment;
@@ -24,6 +25,7 @@ public class ArcaneAdditions {
         AddonEntities.register(bus);
         AddonTabs.register(bus);
         FormNet.init();
+        SoundlessVeilNet.init();
         if (EpicFightHooks.loaded()) { // optional: finer skeletons and keyframe animations for the mobs
             EfCommon.init(bus);
             if (FMLEnvironment.dist == Dist.CLIENT) EfClient.init(bus);

@@ -75,5 +75,10 @@
   "ui.arcane_additions.play_dead.hint": "Sneak to get up",
   "ui.arcane_additions.play_dead.revived": "You got up",
   "item.arcane_additions.minotaur_meat": "Minotaur Meat",
-  "item.arcane_additions.cooked_minotaur_meat": "Cooked Minotaur Meat"
+  "item.arcane_additions.cooked_minotaur_meat": "Cooked Minotaur Meat",
+  "spell.arcane_additions.soundless_veil": "Soundless Veil",
+  "spell.arcane_additions.soundless_veil.desc": "Wraps the spot where you cast it in a sphere of silence for a while. Inside it nobody hears any sound, and Wardens, sculk sensors and sculk shriekers feel no vibrations.",
+  "spell.arcane_additions.soundless_veil.guide": "Creates a sphere of silence at the spot where you cast it. Sounds that start inside it, and every sound you would hear while you stand inside it, are muted for everyone. Vibrations (game events: steps, blocks, hits, doors and so on) that happen inside the sphere are never sent, so Wardens, sculk sensors and sculk shriekers do not notice them. Radius and time grow with the level. The sphere stays where it was cast and its edge shows as drifting ash. Music and menu sounds are not affected.",
+  "ui.arcane_additions.veil.radius": "Radius: %s blocks",
+  "ui.arcane_additions.veil.effect": "No sound is heard, no vibration is felt (Warden, sculk)"
 }
