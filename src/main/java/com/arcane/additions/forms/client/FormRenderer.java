@@ -14,7 +14,11 @@ import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.RenderPlayerEvent;
@@ -23,8 +27,8 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * Replaces the look of a player who is in a form: the normal player model is not drawn, the form model is. Items in
- * hand, armor and the name tag of the vanilla renderer are not drawn while the form is active.
+ * Replaces the look of a player who is in a form: the normal player model is not drawn, the form model is. The items
+ * in the hands are drawn on the form's hands; armor and the name tag of the vanilla renderer are not drawn.
  */
 @Mod.EventBusSubscriber(modid = ArcaneAdditions.MODID, value = Dist.CLIENT)
 public class FormRenderer {
@@ -88,6 +92,28 @@ public class FormRenderer {
         m.renderToBuffer(ps, base, light, overlay, 1F, 1F, 1F, 1F);
         VertexConsumer lit = buffers.getBuffer(RenderType.eyes(glow));
         m.renderToBuffer(ps, lit, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1F, 1F, 1F, 1F);
+
+        // items in the hands; the hand of a golem hangs much lower than a player's
+        float handDepth = form == FormState.GOLEM ? 12F : 2F;
+        boolean rightMain = p.getMainArm() == HumanoidArm.RIGHT;
+        hold(p, rightMain ? p.getMainHandItem() : p.getOffhandItem(), false, m.rightArm, handDepth, ps, buffers, light);
+        hold(p, rightMain ? p.getOffhandItem() : p.getMainHandItem(), true, m.leftArm, handDepth, ps, buffers, light);
+        ps.popPose();
+    }
+
+    /** Same placement as the vanilla item layer, moved down by extra pixels for long arms. */
+    private static void hold(Player p, ItemStack stack, boolean left, ModelPart arm, float extra,
+                             PoseStack ps, MultiBufferSource buffers, int light) {
+        if (stack.isEmpty()) return;
+        ps.pushPose();
+        arm.translateAndRotate(ps);
+        ps.translate(0F, extra / 16F, 0F);
+        ps.mulPose(Axis.XP.rotationDegrees(-90F));
+        ps.mulPose(Axis.YP.rotationDegrees(180F));
+        ps.translate((left ? -1F : 1F) / 16F, 0.125F, -0.625F);
+        Minecraft.getInstance().getEntityRenderDispatcher().getItemInHandRenderer().renderItem(p, stack,
+                left ? ItemDisplayContext.THIRD_PERSON_LEFT_HAND : ItemDisplayContext.THIRD_PERSON_RIGHT_HAND,
+                left, ps, buffers, light);
         ps.popPose();
     }
 

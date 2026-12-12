@@ -308,7 +308,7 @@ def witch():
     add(Cube('body', (3, 9, -3.9), (2, 2, 2), (232, 228, 214), 0.05,                                           # little skull charm
              only('N', lambda i, j: (i, j) in ((0, 1), (1, 1)), (40, 30, 40))))
 
-    # ---- arms -------------------------------------------------------------------------------------------------------
+    # ---- arms (the staff is an item, so it is not part of the model) -----------------------------------------------
     for sd, bone in ((-1, 'right_arm'), (1, 'left_arm')):
         ax = sd * 5
         s2 = 70 if sd < 0 else 80
@@ -321,16 +321,6 @@ def witch():
         for k in range(3):
             add(Cube(bone, (ax - 1.5 + k, 6.5, -2.0), (1, 2, 1), GLOVE, 0.05))                                # fingers
         add(Cube(bone, (ax - 0.5 - sd * 2.0, 8.5, -0.5), (1, 2, 1), GLOVE, 0.05))                              # thumb
-    # staff in the right hand: twisted wood, a claw of prongs and a glowing orb
-    st = 'right_arm'
-    add(Cube(st, (-6.6, -0.5, -2.2), (2, 28, 2), WOOD, 0.10, hstripes(WOOD_D, 3, 1, 'NSEW', 1)))
-    for k, yy in enumerate((6, 12, 18, 23)):
-        add(Cube(st, (-7.1 + (k % 2) * 0.5, yy, -2.7 + (k % 2) * 0.5), (3, 1, 3), WOOD_D, 0.08))
-    add(Cube(st, (-7.2, 27.5, -2.8), (4, 1, 4), TRIM, 0.04))
-    for k, (dx, dz) in enumerate(((-1, -1), (2, -1), (-1, 2), (2, 2))):
-        add(Cube(st, (-6.6 + dx, 28.5, -2.2 + dz), (1, 4, 1), WOOD_D, 0.06))
-    add(Cube(st, (-6.1, 29.2, -1.7), (1, 3, 1), ORB, 0.02, None, solid(ORB)))
-    add(Cube(st, (-6.6, 29.5, -2.2), (2, 2, 2), ORB, 0.02, None, solid(ORB), 0.4))
 
     # ---- hooded head -------------------------------------------------------------------------------------------------
     add(Cube('head', (-3, 24, -3.5), (6, 6, 7), VOID, 0.02, None,
