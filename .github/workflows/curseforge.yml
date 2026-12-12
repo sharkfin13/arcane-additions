@@ -15,7 +15,7 @@ on:
     inputs:
       release_type:
         description: release / beta / alpha
-        default: beta
+        default: release
       changelog:
         description: Changelog text
         default: Update
@@ -51,7 +51,7 @@ jobs:
             echo "CURSEFORGE_TOKEN / CURSEFORGE_PROJECT_ID secrets are not set"; exit 1
           fi
           VERSION=$(grep '^mod_version=' gradle.properties | cut -d= -f2)
-          RELEASE_TYPE="${INPUT_RELEASE_TYPE:-beta}"
+          RELEASE_TYPE="${INPUT_RELEASE_TYPE:-release}"
           CHANGELOG="${INPUT_CHANGELOG:-${COMMIT_MSG:-Update}}"
 
           NAME=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/latest" \
