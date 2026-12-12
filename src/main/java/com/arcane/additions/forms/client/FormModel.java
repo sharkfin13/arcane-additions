@@ -16,8 +16,8 @@ import java.lang.reflect.Method;
  * vanilla animation; everything else hangs on them as children and moves along. Vanilla moves the parts around
  * (arm x, leg y, ...), so their home positions are put back after the animation.
  * On top of the vanilla pose each form has motions of its own (the same with or without Epic Fight, whose own
- * animations cannot drive these models): the Golem breathes, shifts its weight, stomps and slams both fists down
- * with a step, the Witch sways, winds up and thrusts with a step and raises both arms when she casts.
+ * animations cannot drive these models): the Golem breathes, shifts its weight and stomps (it punches like a normal
+ * player), the Witch sways, winds up and thrusts with a step and raises both arms when she casts.
  */
 public class FormModel extends HumanoidModel<Player> {
     private final ModelPart[] parts;
@@ -89,7 +89,6 @@ public class FormModel extends HumanoidModel<Player> {
         float idleK = 1F - Mth.clamp(walk * 3F, 0F, 1F);
         float breath = Mth.sin(age * 0.07F);
         float shift = Mth.sin(age * 0.03F);
-        float t = this.attackTime;
 
         // heavy, wide stance, slow breathing and a weight shift from one leg to the other
         body.xRot += 0.03F + breath * 0.015F;
@@ -104,55 +103,15 @@ public class FormModel extends HumanoidModel<Player> {
         rightLeg.xRot += shift * 0.04F * idleK;
         leftLeg.xRot -= shift * 0.04F * idleK;
 
-        // stomping walk: the arms swing less, the body twists and rolls with each step
-        rightArm.xRot *= 0.75F;
-        leftArm.xRot *= 0.75F;
+        // stomping walk: the body twists and rolls with each step; the arms swing less (but a punch is left alone)
+        if (this.attackTime <= 0F) {
+            rightArm.xRot *= 0.75F;
+            leftArm.xRot *= 0.75F;
+        }
         float twist = Mth.cos(limbSwing * 0.6662F) * 0.18F * walk;
         body.yRot += twist;
         head.yRot -= twist * 0.6F;
         body.zRot += Mth.sin(limbSwing * 0.6662F) * 0.05F * walk;
-
-        if (t > 0F) {
-            // wind up with both fists over the head and a step back, then crash down with a step forward
-            float up = -2.9F;
-            float down = -0.2F;
-            float arm;
-            float lean;
-            float tw;
-            float legs;
-            if (t < 0.35F) {
-                float k = smooth(t / 0.35F);
-                arm = up * k;
-                lean = -0.12F * k;
-                tw = 0.25F * k;
-                legs = k;
-            } else if (t < 0.6F) {
-                float k = Mth.clamp((t - 0.35F) / 0.25F, 0F, 1F);
-                k = k * k;
-                arm = lerp(up, down, k);
-                lean = lerp(-0.12F, 0.15F, k);
-                tw = lerp(0.25F, -0.15F, k);
-                legs = 1F;
-            } else {
-                float k = smooth((t - 0.6F) / 0.4F);
-                arm = lerp(down, 0F, k);
-                lean = lerp(0.15F, 0F, k);
-                tw = lerp(-0.15F, 0F, k);
-                legs = 1F - k;
-            }
-            rightArm.xRot = arm;
-            leftArm.xRot = arm;
-            rightArm.yRot = 0.12F;
-            leftArm.yRot = -0.12F;
-            rightArm.zRot = 0.10F;
-            leftArm.zRot = -0.10F;
-            body.yRot = tw;
-            body.xRot += lean;
-            head.xRot -= lean;          // the head stays level while the body leans
-            head.yRot -= tw * 0.7F;
-            leftLeg.xRot = -0.35F * legs;
-            rightLeg.xRot = 0.25F * legs;
-        }
     }
 
     // ---- Witch ------------------------------------------------------------------------------------------------
