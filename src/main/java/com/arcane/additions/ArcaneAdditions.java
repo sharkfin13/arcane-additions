@@ -3,6 +3,7 @@ package com.arcane.additions;
 import com.arcane.additions.compat.EpicFightHooks;
 import com.arcane.additions.compat.epicfight.EfClient;
 import com.arcane.additions.compat.epicfight.EfCommon;
+import com.arcane.additions.forms.FormNet;
 import com.arcane.additions.mobs.AddonEntities;
 import com.arcane.additions.spells.AddonSpells;
 import net.minecraftforge.api.distmarker.Dist;
@@ -22,6 +23,7 @@ public class ArcaneAdditions {
         AddonSpells.register(bus);
         AddonEntities.register(bus);
         AddonTabs.register(bus);
+        FormNet.init();
         if (EpicFightHooks.loaded()) { // optional: finer skeletons and keyframe animations for the mobs
             EfCommon.init(bus);
             if (FMLEnvironment.dist == Dist.CLIENT) EfClient.init(bus);
