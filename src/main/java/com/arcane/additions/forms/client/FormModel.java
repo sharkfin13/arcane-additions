@@ -21,8 +21,9 @@ import java.lang.reflect.Method;
  * The attack is the plain punch of the player with the main arm. It does not depend on the vanilla swing, which mods
  * such as Epic Fight replace, and it gets slower when the attack speed is lowered (the Golem).
  * In Epic Fight's battle mode the attacks are three punches in a row: right, left, right (a combo that counts up while
- * the attacks follow each other). Only the arms move there: the parts of this model are separate, so turning or
- * leaning the body alone would leave the head and arms behind and look broken.
+ * the attacks follow each other). Each punch twists the body, steps with the opposite leg and keeps the other hand up
+ * as a guard. As in the vanilla punch the twist is added to both arms, because the parts of this model are separate
+ * and the arms would otherwise be left behind by the body.
  * On top of that each form has idle, walking and casting motions of its own: the upper body bounces and shifts its
  * weight with every step, the head nods against the body, the Witch hovers a little and the tip of her hat sways.
  */
@@ -164,24 +165,44 @@ public class FormModel extends HumanoidModel<Player> {
     }
 
     /**
-     * The attacks of the battle mode: three punches, right, left, right. The arm is pulled back a little and then
-     * thrown forward; the other arm stays where it was (the Witch holds hers in front of the chest).
+     * The attacks of the battle mode: three punches, right, left, right. The punch pulls the arm back a little and
+     * throws it forward while the body turns into it (the twist goes to both arms and counter-turns the head), the
+     * opposite leg steps forward, the body dips a little, and the other hand stays up as a guard.
      */
     private void efSwing(int form) {
         float t = this.attackTime;
         boolean rightPunch = combo != 1; // 0: right, 1: left, 2: right
-        ModelPart hit = rightPunch ? rightArm : leftArm;
+        float sg = rightPunch ? 1F : -1F;
+        float tw = sg * k(t, -0.15F, 0.3F);
         if (form == FormState.WITCH) {
+            // hands held in front of the chest
             rightArm.xRot = -0.6F;
             rightArm.yRot = -0.25F;
             rightArm.zRot = 0F;
             leftArm.xRot = -0.7F;
             leftArm.yRot = 0.25F;
             leftArm.zRot = 0F;
+        } else {
+            // the Golem keeps both fists half raised
+            rightArm.xRot = -0.5F;
+            leftArm.xRot = -0.5F;
+            rightArm.zRot = 0F;
+            leftArm.zRot = 0F;
         }
-        hit.xRot = k(t, 0.5F, -1.6F);
-        hit.yRot = 0F;
+        body.yRot += tw;
+        rightArm.yRot += tw;
+        leftArm.yRot += tw;
+        head.yRot -= tw * 0.7F;
+        ModelPart hit = rightPunch ? rightArm : leftArm;
+        hit.xRot = k(t, 0.4F, -1.5F);
+        hit.yRot = tw * 3F;
         hit.zRot = 0F;
+        // the opposite leg steps forward, the other one pushes off
+        ModelPart front = rightPunch ? leftLeg : rightLeg;
+        ModelPart back = rightPunch ? rightLeg : leftLeg;
+        front.xRot = -k(t, 0.1F, 0.45F);
+        back.xRot = k(t, 0.05F, 0.25F);
+        upDy += 0.5F * k(t, 0.2F, 1.2F);
     }
 
     private static Method castingMethod;
