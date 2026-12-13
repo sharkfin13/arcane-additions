@@ -28,13 +28,14 @@ import java.util.UUID;
  * - Standing in battle mode the form keeps a guard: both fists up in front, one foot forward, a light bounce.
  * - The attacks are three hooks in a row: right, left, right (a combo that counts up while the attacks follow each
  *   other). Each starts from the guard: the punching arm goes up above shoulder height, is drawn back out to the side
- *   while the upper body coils the other way, then the body snaps through and the fist sweeps across the front. After
+ *   while the upper body coils the other way, then the body snaps through and the fist lands straight in front. After
  *   a short hold everything returns to the guard.
  * - The upper body (head, body and both arms) turns as one piece on the hips. The parts of this model are separate,
  *   so a turn has to move the shoulders along as well, exactly the way the vanilla punch does (the arm positions
  *   follow the body angle); the head turns only a little so the eyes stay on the target.
  * - The weight moves with the punch: the body dips while coiling and shifts to the side of the punching arm, then
- *   shifts across; the opposite leg steps forward, the other pushes off.
+ *   shifts across; the opposite leg steps forward, the other pushes off. On impact the whole upper body lunges
+ *   forward and shakes a little.
  * On top of that each form has idle, walking and casting motions of its own: the upper body bounces and shifts its
  * weight with every step, the head nods against the body, the Witch hovers a little and the tip of her hat sways.
  */
@@ -53,7 +54,7 @@ public class FormModel extends HumanoidModel<Player> {
     private final float[][] tipRest = new float[3][3];
 
     // offsets (model pixels, y down) of the current pose: the upper body (head, body, arms) and everything
-    private float upDx, upDy, allDy;
+    private float upDx, upDy, upDz, allDy;
     /** Turn of the upper body (radians, + = right shoulder forward); the shoulders are moved along with it. */
     private float twist;
     private boolean ef;
@@ -105,6 +106,7 @@ public class FormModel extends HumanoidModel<Player> {
         basePose(p, limbSwing, limbAmount, age, netHeadYaw, headPitch);
         this.upDx = 0F;
         this.upDy = 0F;
+        this.upDz = 0F;
         this.allDy = 0F;
         this.twist = 0F;
         if (form == FormState.GOLEM) {
@@ -126,6 +128,7 @@ public class FormModel extends HumanoidModel<Player> {
             if (i < 4) { // head, body and arms ride on the bounce and the weight shift; the legs stay on the ground
                 parts[i].x += upDx;
                 parts[i].y += upDy;
+                parts[i].z += upDz;
             }
             if (i == 2 || i == 3) { // the shoulders turn with the upper body (same as the vanilla punch does)
                 float dx = home[i][0] - home[1][0];
@@ -197,13 +200,13 @@ public class FormModel extends HumanoidModel<Player> {
     }
 
     /**
-     * A punch over t (0..1): a quick wind-up to the wind value, a snapping strike to the strike value, a short hold,
-     * then a slower return to rest.
+     * A punch over t (0..1): a wind-up to the wind value, a very quick snapping strike to the strike value (at about a
+     * third of the way), a hold on impact, then a slower return to rest.
      */
     private static float k(float t, float wind, float strike) {
-        float a = smooth(t / 0.28F);
-        float b = easeOut((t - 0.28F) / 0.14F);
-        float c = smooth((t - 0.58F) / 0.42F);
+        float a = smooth(t / 0.24F);
+        float b = easeOut((t - 0.24F) / 0.09F);
+        float c = smooth((t - 0.46F) / 0.54F);
         float v = lerp(lerp(0F, wind, a), strike, b);
         return lerp(v, 0F, c);
     }
@@ -258,8 +261,9 @@ public class FormModel extends HumanoidModel<Player> {
     /**
      * The attacks of the battle mode: three hooks, right, left, right. They start from the guard: the punching arm
      * is raised above shoulder height at once (and stays there), the upper body coils away and snaps through while
-     * the arm sweeps from the outside to the inside, the other fist stays up and turns with the body. The opposite
-     * leg steps forward, the weight dips and shifts. Everything eases back to the guard at the end.
+     * the arm sweeps from the outside to the inside and lands straight in front, the whole upper body lunges forward
+     * on impact, the other fist stays up and turns with the body. The opposite leg steps forward, the weight dips and
+     * shifts. Everything eases back to the guard at the end.
      */
     private void efSwing(int form) {
         float t = this.attackTime;
@@ -273,9 +277,9 @@ public class FormModel extends HumanoidModel<Player> {
         body.yRot += th;
         head.yRot += 0.15F * th; // the head turns only a little: the eyes stay on the target
 
-        // the hitting arm: above the shoulder line, out to the side and then across the front
-        float hx = -1.75F;
-        float hy = sg * k(t, 1.1F, -0.5F);
+        // the hitting arm: above the shoulder line, out to the side and then straight in front on impact
+        float hx = lerp(-1.75F, -1.6F, Math.max(0F, k(t, 0F, 1F)));
+        float hy = sg * k(t, 1.15F, -0.2F);
         if (rightPunch) {
             rightArm.xRot = lerp(rightArm.xRot, hx, env);
             rightArm.yRot = lerp(rightArm.yRot, hy, env);
@@ -297,6 +301,10 @@ public class FormModel extends HumanoidModel<Player> {
         // the weight dips while coiling and moves from the side of the punching arm across
         upDy += k(t, 1.0F, 0.3F);
         upDx += -sg * k(t, 1.2F, -1.0F) * (form == FormState.GOLEM ? 1.3F : 1F);
+        // the whole upper body leans into the punch (moves forward as one piece), and shakes a little on impact
+        upDz += k(t, -0.8F, 2.4F);
+        float ip = (t - 0.33F) / 0.13F;
+        if (ip > 0F && ip < 1F) upDx += Mth.sin(ip * 40F) * 0.6F * (1F - ip);
     }
 
     private static Method castingMethod;
