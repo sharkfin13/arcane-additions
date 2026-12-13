@@ -20,11 +20,11 @@ import java.lang.reflect.Method;
  * own pose, which scrambled these models.
  * The attack is the plain punch of the player with the main arm. It does not depend on the vanilla swing, which mods
  * such as Epic Fight replace, and it gets slower when the attack speed is lowered (the Golem).
- * In Epic Fight's battle mode the attacks are three punches in a row: right, left, right (a combo that counts up while
- * the attacks follow each other). Each punch has a quick wind-up, a snapping strike, a short hold and a slower return;
- * it twists the body, leans into the hit, steps with the opposite leg and keeps the other hand up as a guard. The
- * parts of this model are separate (the arms do not turn with the body), so the guard arms get the twist added and the
- * punching arm is aimed straight ahead.
+ * In Epic Fight's battle mode the attacks are three hooks in a row: right, left, right (a combo that counts up while
+ * the attacks follow each other). Each one has a quick wind-up out to the side, a snapping strike that sweeps from the
+ * outside to the inside, a short hold and a slower return; the opposite leg steps forward and the other hand stays up
+ * as a guard. The torso does not move: the parts of this model are separate (the arms do not turn with the body), so
+ * turning or leaning the body alone looks broken.
  * On top of that each form has idle, walking and casting motions of its own: the upper body bounces and shifts its
  * weight with every step, the head nods against the body, the Witch hovers a little and the tip of her hat sways.
  */
@@ -176,15 +176,14 @@ public class FormModel extends HumanoidModel<Player> {
     }
 
     /**
-     * The attacks of the battle mode: three punches, right, left, right. The punch pulls the arm back and throws it
-     * straight forward while the body turns and leans into it (the twist goes to the guard arm and counter-turns the
-     * head), the opposite leg steps forward, the body dips a little, and the other hand stays up as a guard.
+     * The attacks of the battle mode: three hooks, right, left, right. The arm is drawn back out to the side and then
+     * swept forward and inward; the opposite leg steps forward, the body dips a little, the other hand stays up as a
+     * guard. The torso itself does not move.
      */
     private void efSwing(int form) {
         float t = this.attackTime;
         boolean rightPunch = combo != 1; // 0: right, 1: left, 2: right
         float sg = rightPunch ? 1F : -1F;
-        float tw = sg * k(t, -0.2F, 0.38F);
         if (form == FormState.WITCH) {
             // hands held in front of the chest
             rightArm.xRot = -0.6F;
@@ -200,17 +199,11 @@ public class FormModel extends HumanoidModel<Player> {
             rightArm.zRot = 0F;
             leftArm.zRot = 0F;
         }
-        body.yRot += tw;
-        rightArm.yRot += tw;
-        leftArm.yRot += tw;
-        head.yRot -= tw * 0.7F;
-        float lean = k(t, -0.04F, 0.2F);
-        body.xRot += lean;
-        head.xRot -= lean * 0.6F;
+        head.yRot -= sg * k(t, -0.05F, 0.12F);
         ModelPart hit = rightPunch ? rightArm : leftArm;
-        hit.xRot = k(t, 0.55F, -1.58F);
-        hit.yRot = -tw * 0.35F; // straight ahead, a little towards the middle
-        hit.zRot = 0F;
+        hit.xRot = k(t, -0.8F, -1.5F);
+        hit.yRot = sg * k(t, 0.9F, -0.5F); // out to the side, then in towards the middle
+        hit.zRot = sg * k(t, 0.55F, 0.05F);
         // the opposite leg steps forward, the other one pushes off
         ModelPart front = rightPunch ? leftLeg : rightLeg;
         ModelPart back = rightPunch ? rightLeg : leftLeg;
