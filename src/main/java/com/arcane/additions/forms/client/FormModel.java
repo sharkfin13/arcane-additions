@@ -22,9 +22,9 @@ import java.lang.reflect.Method;
  * such as Epic Fight replace, and it gets slower when the attack speed is lowered (the Golem).
  * In Epic Fight's battle mode the attacks are three punches in a row: right, left, right (a combo that counts up while
  * the attacks follow each other). Each punch has a quick wind-up, a snapping strike, a short hold and a slower return;
- * it twists the body, leans into the hit, steps with the opposite leg and keeps the other hand up as a guard. As in
- * the vanilla punch the twist is added to both arms, because the parts of this model are separate and the arms would
- * otherwise be left behind by the body.
+ * it twists the body, leans into the hit, steps with the opposite leg and keeps the other hand up as a guard. The
+ * parts of this model are separate (the arms do not turn with the body), so the guard arms get the twist added and the
+ * punching arm is aimed straight ahead.
  * On top of that each form has idle, walking and casting motions of its own: the upper body bounces and shifts its
  * weight with every step, the head nods against the body, the Witch hovers a little and the tip of her hat sways.
  */
@@ -177,8 +177,8 @@ public class FormModel extends HumanoidModel<Player> {
 
     /**
      * The attacks of the battle mode: three punches, right, left, right. The punch pulls the arm back and throws it
-     * forward while the body turns and leans into it (the twist goes to both arms and counter-turns the head), the
-     * opposite leg steps forward, the body dips a little, and the other hand stays up as a guard.
+     * straight forward while the body turns and leans into it (the twist goes to the guard arm and counter-turns the
+     * head), the opposite leg steps forward, the body dips a little, and the other hand stays up as a guard.
      */
     private void efSwing(int form) {
         float t = this.attackTime;
@@ -209,7 +209,7 @@ public class FormModel extends HumanoidModel<Player> {
         head.xRot -= lean * 0.6F;
         ModelPart hit = rightPunch ? rightArm : leftArm;
         hit.xRot = k(t, 0.55F, -1.58F);
-        hit.yRot = tw * 3F;
+        hit.yRot = -tw * 0.35F; // straight ahead, a little towards the middle
         hit.zRot = 0F;
         // the opposite leg steps forward, the other one pushes off
         ModelPart front = rightPunch ? leftLeg : rightLeg;
