@@ -76,17 +76,25 @@ public class RandomScrollItem extends Item {
         ItemStack scroll = new ItemStack(ItemRegistry.SCROLL.get());
         ISpellContainer.createScrollContainer(spell, spellLevel, scroll).save(scroll);
 
-        if (!player.getAbilities().instabuild) {
-            self.shrink(1);
-        }
-        if (!player.getInventory().add(scroll)) {
-            player.drop(scroll, false);
-        }
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 1.0f, 1.0f);
         if (player instanceof ServerPlayer sp) {
             sp.displayClientMessage(Component.translatable("ui.arcane_additions.random_scroll_result",
                     spell.getDisplayName(player), spellLevel), true);
+        }
+
+        boolean creative = player.getAbilities().instabuild;
+        if (!creative && self.getCount() == 1) {
+            // This was the last one: hand the new scroll back in its place. (Putting it into the inventory instead
+            // would land it in this very slot, and the game then empties the slot because the used stack is empty,
+            // so the scroll would be announced but never arrive in survival.)
+            return InteractionResultHolder.success(scroll);
+        }
+        if (!creative) {
+            self.shrink(1);
+        }
+        if (!player.getInventory().add(scroll)) {
+            player.drop(scroll, false);
         }
         return InteractionResultHolder.consume(self);
     }
