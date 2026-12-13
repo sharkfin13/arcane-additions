@@ -25,12 +25,14 @@ import java.util.List;
  * Server side of Soundless Veil. Keeps the zones, removes them when their time is up, tells every client where the
  * zones are (the clients silence the sounds) and cancels the game events (vibrations) that happen inside a zone, which
  * is what Wardens, sculk sensors and sculk shriekers listen to.
- * So that it is easy to see whether a zone is there: its surface is drawn with violet dust and grey ash, everybody inside
+ * So that it is easy to see whether and where a zone is: its surface is drawn with a dense layer of violet dust, there
+ * is a bright ring on the ground and one at the equator, columns of light stand on the ground ring, everybody inside
  * sees the seconds left above the hotbar, and when it ends there is a sound and a message.
  */
 @Mod.EventBusSubscriber(modid = ArcaneAdditions.MODID)
 public class SoundlessVeilHandler {
-    private static final DustParticleOptions DUST = new DustParticleOptions(new Vector3f(0.62F, 0.5F, 0.95F), 1.6F);
+    private static final DustParticleOptions DUST = new DustParticleOptions(new Vector3f(0.62F, 0.5F, 0.95F), 1.8F);
+    private static final DustParticleOptions RING = new DustParticleOptions(new Vector3f(0.85F, 0.75F, 1.0F), 2.4F);
 
     public static class Zone {
         public final String dim;
@@ -81,6 +83,8 @@ public class SoundlessVeilHandler {
         }
     }
 
+    private static final List<Object[]> ended = new ArrayList<>();
+
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent e) {
         if (e.phase != TickEvent.Phase.END) return;
@@ -109,7 +113,7 @@ public class SoundlessVeilHandler {
                 ended.add(new Object[]{level, z});
                 continue;
             }
-            if (tick % 5 == 0) drawSurface(level, z);
+            if (tick % 3 == 0) drawSurface(level, z);
             if (tick % 10 == 0) {
                 long left = Math.max(0, z.end - level.getGameTime());
                 for (ServerPlayer p : level.players()) {
@@ -138,24 +142,38 @@ public class SoundlessVeilHandler {
         hadZones = !ZONES.isEmpty();
     }
 
-    private static final List<Object[]> ended = new ArrayList<>();
-
-    /** The surface of the sphere in violet dust, a ring of ash at the equator and a little ash inside. */
+    /**
+     * The zone must be easy to see: a dense layer of dust on the whole sphere, a bright ring where the sphere meets the
+     * ground (a little above it), a bright ring at the equator, and columns of light standing on the ground ring.
+     */
     private static void drawSurface(ServerLevel level, Zone z) {
         var rnd = level.getRandom();
-        int n = 14 + (int) (z.radius * 2);
+        double area = 4 * Math.PI * z.radius * z.radius;
+        int n = (int) Math.min(260, 40 + area / 5);
         for (int i = 0; i < n; i++) {
             double u = rnd.nextDouble() * 2 - 1;
             double a = rnd.nextDouble() * Math.PI * 2;
             double s = Math.sqrt(1 - u * u);
             level.sendParticles(DUST, z.x + s * Math.cos(a) * z.radius, z.y + u * z.radius, z.z + s * Math.sin(a) * z.radius, 1, 0, 0, 0, 0);
         }
-        long t = level.getGameTime();
-        for (int k = 0; k < 6; k++) {
-            double b = (t % 80) / 80.0 * Math.PI * 2 + k * Math.PI / 3;
-            level.sendParticles(ParticleTypes.ASH, z.x + Math.cos(b) * z.radius, z.y, z.z + Math.sin(b) * z.radius, 3, 0.2, 0.5, 0.2, 0.0);
+        int ringN = (int) Math.min(140, 24 + z.radius * 6);
+        double phase = (level.getGameTime() % 60) / 60.0 * Math.PI * 2 / ringN;
+        for (int i = 0; i < ringN; i++) {
+            double b = i * Math.PI * 2 / ringN + phase;
+            double cx = Math.cos(b) * z.radius, cz = Math.sin(b) * z.radius;
+            // the ring on the ground (the feet of the caster) and the ring at the equator, which is a little higher
+            level.sendParticles(RING, z.x + cx, z.y - 0.3, z.z + cz, 1, 0, 0, 0, 0);
+            level.sendParticles(RING, z.x + cx, z.y + 1.2, z.z + cz, 1, 0, 0, 0, 0);
         }
-        level.sendParticles(ParticleTypes.ASH, z.x, z.y + 0.5, z.z, 4, z.radius * 0.4, 0.8, z.radius * 0.4, 0.0);
+        // eight columns of light on the ground ring
+        for (int k = 0; k < 8; k++) {
+            double b = k * Math.PI / 4;
+            double cx = Math.cos(b) * z.radius, cz = Math.sin(b) * z.radius;
+            for (int h = 0; h < 6; h++) {
+                level.sendParticles(ParticleTypes.END_ROD, z.x + cx, z.y - 0.3 + h * 0.5 + rnd.nextDouble() * 0.3, z.z + cz, 1, 0.02, 0.0, 0.02, 0.0);
+            }
+        }
+        level.sendParticles(ParticleTypes.ASH, z.x, z.y + 0.5, z.z, 6, z.radius * 0.4, 0.8, z.radius * 0.4, 0.0);
     }
 
     /** A vibration that happens inside a zone is never sent. */
