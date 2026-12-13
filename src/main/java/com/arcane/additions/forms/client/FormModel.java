@@ -37,7 +37,8 @@ import java.util.UUID;
  *   swept across in front of the body; the other arm swings back.
  * - The whole model turns on its feet and leans forward into the punch (the renderer applies turn, lean and lunge to
  *   the model as a whole: the parts of this model are separate, so turning only the body would leave the head and
- *   arms behind). On the punch the shoulder of the punching arm comes forward; before it, it is drawn back. The head
+ *   arms behind). On the punch the shoulder of the punching arm comes forward; before it, it is drawn back, and the
+ *   whole model is drawn back a little with it so that no part moves forward before the strike. The head
  *   turns back so the eyes stay on the target. The opposite leg steps forward.
  * On top of that each form has idle, walking and casting motions of its own: the upper body bounces and shifts its
  * weight with every step, the head nods against the body, the Witch hovers a little and the tip of her hat sways.
@@ -263,10 +264,10 @@ public class FormModel extends HumanoidModel<Player> {
 
     /**
      * The attacks of the battle mode: three punches, right, left, right. The whole model turns on its feet: the
-     * shoulder of the punching arm is drawn back a little, then comes forward into the punch, and the model leans and
-     * steps forward as the fist lands; the legs turn with it. The punching arm is held level (shoulder height) and
-     * swings from the outside to the inside; the other arm swings back. The opposite leg steps forward. Everything
-     * eases back to the stance at the end.
+     * shoulder of the punching arm is drawn back a little (and the whole model with it, so that nothing moves forward
+     * before the strike), then comes forward into the punch, and the model leans and steps forward as the fist lands;
+     * the legs turn with it. The punching arm is held level (shoulder height) and swings from the outside to the
+     * inside; the other arm swings back. The opposite leg steps forward. Everything eases back to the stance at the end.
      */
     private void efSwing(int form) {
         float t = this.attackTime;
@@ -276,11 +277,12 @@ public class FormModel extends HumanoidModel<Player> {
 
         // the model as a whole (the renderer applies these around the feet). A positive turn is to the model's own
         // right (the right shoulder goes back), so the right punch is drawn back with a positive turn and then comes
-        // forward with a negative one; the front of the model is -z.
-        float th = -sg * k(t, -0.35F, 0.55F);
+        // forward with a negative one; the front of the model is -z. The wind-up turn is small and the model is
+        // drawn back (positive z) with it, so that the other shoulder does not come forward before the strike.
+        float th = -sg * k(t, -0.15F, 0.55F);
         this.turn = th;
         this.lean = k(t, -0.04F, 0.17F);
-        this.lunge = -k(t, -0.4F, 1.4F);
+        this.lunge = -k(t, -1.6F, 1.4F);
         head.yRot -= 0.7F * th; // the head turns back so the eyes stay on the target
         head.xRot += k(t, 0F, -0.1F);
 
