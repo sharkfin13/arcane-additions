@@ -266,8 +266,9 @@ public class FormModel extends HumanoidModel<Player> {
      * The attacks of the battle mode: three punches, right, left, right. The whole model turns on its feet: the
      * shoulder of the punching arm is drawn back a little (and the whole model with it, so that nothing moves forward
      * before the strike), then comes forward into the punch, and the model leans and steps forward as the fist lands;
-     * the legs turn with it. The punching arm is held level (shoulder height) and swings from the outside to the
-     * inside; the other arm swings back. The opposite leg steps forward. Everything eases back to the stance at the end.
+     * the legs turn with it. The punching arm is held level (shoulder height); before the strike the fist is drawn
+     * out to the side (not reaching forward), then it swings from the outside to the inside; the other arm swings
+     * back. The opposite leg steps forward. Everything eases back to the stance at the end.
      */
     private void efSwing(int form) {
         float t = this.attackTime;
@@ -286,10 +287,11 @@ public class FormModel extends HumanoidModel<Player> {
         head.yRot -= 0.7F * th; // the head turns back so the eyes stay on the target
         head.xRot += k(t, 0F, -0.1F);
 
-        // the hitting arm is held level: out to the side, then across in front of the body (relative to the turned
-        // body: its direction in the world goes from about 0.6 to the side to slightly across); the other arm swings back
+        // the hitting arm is held level: drawn out to the side for the wind-up, then across in front of the body
+        // (relative to the turned body: its direction in the world goes from about 1.0 to the side to slightly
+        // across); the other arm swings back
         float hx = -1.6F;
-        float hy = sg * k(t, 0.25F, 0.45F);
+        float hy = sg * k(t, 0.85F, 0.45F);
         float back = k(t, 0.1F, 0.45F);
         if (rightPunch) {
             rightArm.xRot = lerp(rightArm.xRot, hx, env);
