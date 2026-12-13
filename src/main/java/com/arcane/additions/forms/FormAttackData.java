@@ -20,6 +20,11 @@ import java.util.concurrent.ConcurrentHashMap;
  * mode, where each form has three attack motions of its own.
  */
 public final class FormAttackData {
+    /** The battle-mode motions are this many times longer than the length the model asks for. */
+    private static final float EF_SLOWER = 1.6F;
+    /** How long after the last attack the next one still counts as part of the combo. */
+    private static final long COMBO_WINDOW_MS = 2000L;
+
     private static final Map<UUID, Long> START = new ConcurrentHashMap<>();
     private static final Map<UUID, Integer> COMBO = new ConcurrentHashMap<>();
     private static final Map<UUID, Boolean> SWINGING = new ConcurrentHashMap<>();
@@ -40,7 +45,7 @@ public final class FormAttackData {
         Long old = START.get(id);
         if (old != null && now - old < 150) return; // the same attack seen twice
         int c = 0;
-        if (old != null && now - old < 1400) c = (COMBO.getOrDefault(id, -1) + 1) % 3;
+        if (old != null && now - old < COMBO_WINDOW_MS) c = (COMBO.getOrDefault(id, -1) + 1) % 3;
         COMBO.put(id, c);
         START.put(id, now);
     }
@@ -76,6 +81,7 @@ public final class FormAttackData {
         if (s == null) return 0F;
         double speed = p.getAttributeValue(Attributes.ATTACK_SPEED);
         float ratio = Mth.clamp((float) (4.0 / Math.max(0.5, speed)), 0.6F, 3.0F);
+        if (EF_MODE.getOrDefault(p.getUUID(), false)) ratio *= EF_SLOWER;
         double durationMs = baseTicks * ratio * 50.0;
         float t = (float) ((Util.getMillis() - s) / durationMs);
         return t >= 1F ? 0F : Math.max(0.001F, t);
