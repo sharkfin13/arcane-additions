@@ -12,6 +12,9 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 
 import java.lang.reflect.Method;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 
 /**
  * A humanoid model with a body of its own. The seven standard parts (head, hat, body, arms, legs) are posed here, by
@@ -20,12 +23,18 @@ import java.lang.reflect.Method;
  * own pose, which scrambled these models.
  * The attack is the plain punch of the player with the main arm. It does not depend on the vanilla swing, which mods
  * such as Epic Fight replace, and it gets slower when the attack speed is lowered (the Golem).
- * In Epic Fight's battle mode the attacks are three hooks in a row: right, left, right (a combo that counts up while
- * the attacks follow each other). The punching arm is raised above shoulder height as soon as the attack starts and
- * stays there: a quick wind-up out to the side, a snapping strike that sweeps from the outside to the inside, a short
- * hold, a slower return. The opposite leg steps forward and the other hand stays up as a guard. The torso does not
- * move: the parts of this model are separate (the arms do not turn with the body), so turning or leaning the body
- * alone looks broken.
+ *
+ * Epic Fight's battle mode has a fighting style of its own:
+ * - Standing in battle mode the form keeps a guard: both fists up in front, one foot forward, a light bounce.
+ * - The attacks are three hooks in a row: right, left, right (a combo that counts up while the attacks follow each
+ *   other). Each starts from the guard: the punching arm goes up above shoulder height, is drawn back out to the side
+ *   while the upper body coils the other way, then the body snaps through and the fist sweeps across the front. After
+ *   a short hold everything returns to the guard.
+ * - The upper body (head, body and both arms) turns as one piece on the hips. The parts of this model are separate,
+ *   so a turn has to move the shoulders along as well, exactly the way the vanilla punch does (the arm positions
+ *   follow the body angle); the head turns only a little so the eyes stay on the target.
+ * - The weight moves with the punch: the body dips while coiling and shifts to the side of the punching arm, then
+ *   shifts across; the opposite leg steps forward, the other pushes off.
  * On top of that each form has idle, walking and casting motions of its own: the upper body bounces and shifts its
  * weight with every step, the head nods against the body, the Witch hovers a little and the tip of her hat sways.
  */
@@ -34,6 +43,8 @@ public class FormModel extends HumanoidModel<Player> {
     private static final float ATTACK_TICKS = 9.0F;
     /** Length of the attack motions of the battle mode (only used when Epic Fight's own animation time cannot be read). */
     private static final float EF_ATTACK_TICKS = 13.0F;
+    /** How long it takes to go in and out of the guard stance, in seconds. */
+    private static final float GUARD_SECONDS = 0.2F;
 
     private final ModelPart[] parts;
     private final float[][] home;
@@ -43,8 +54,18 @@ public class FormModel extends HumanoidModel<Player> {
 
     // offsets (model pixels, y down) of the current pose: the upper body (head, body, arms) and everything
     private float upDx, upDy, allDy;
+    /** Turn of the upper body (radians, + = right shoulder forward); the shoulders are moved along with it. */
+    private float twist;
     private boolean ef;
     private int combo;
+
+    /** How far each player is into the guard stance (0..1) and when it was last updated. */
+    private static final class Guard {
+        float value;
+        long millis;
+    }
+
+    private static final Map<UUID, Guard> GUARDS = new HashMap<>();
 
     public FormModel(ModelPart root) {
         super(root, RenderType::entityCutoutNoCull);
@@ -80,14 +101,20 @@ public class FormModel extends HumanoidModel<Player> {
         this.combo = FormAttackData.combo(p);
         this.attackTime = FormAttackData.progress(p, ef ? EF_ATTACK_TICKS : ATTACK_TICKS);
         int form = FormClientData.get(p.getUUID());
+        boolean cast = form == FormState.WITCH && casting(p);
         basePose(p, limbSwing, limbAmount, age, netHeadYaw, headPitch);
         this.upDx = 0F;
         this.upDy = 0F;
         this.allDy = 0F;
+        this.twist = 0F;
         if (form == FormState.GOLEM) {
             golemMotion(limbSwing, limbAmount, age);
         } else if (form == FormState.WITCH) {
-            witchMotion(casting(p), p.getMainArm(), limbSwing, limbAmount, age);
+            witchMotion(cast, p.getMainArm(), limbSwing, limbAmount, age);
+        }
+        float guard = guard(p, ef);
+        if (guard > 0F) {
+            guardStance(form, cast, guard, limbAmount, age);
         }
         if (ef && attackTime > 0F) {
             efSwing(form);
@@ -99,6 +126,11 @@ public class FormModel extends HumanoidModel<Player> {
             if (i < 4) { // head, body and arms ride on the bounce and the weight shift; the legs stay on the ground
                 parts[i].x += upDx;
                 parts[i].y += upDy;
+            }
+            if (i == 2 || i == 3) { // the shoulders turn with the upper body (same as the vanilla punch does)
+                float dx = home[i][0] - home[1][0];
+                parts[i].x += dx * (Mth.cos(twist) - 1F);
+                parts[i].z -= dx * Mth.sin(twist);
             }
         }
         this.hat.copyFrom(this.head);
@@ -176,12 +208,58 @@ public class FormModel extends HumanoidModel<Player> {
         return lerp(v, 0F, c);
     }
 
+    /** How far the player is into the guard stance: moves towards the target within GUARD_SECONDS. */
+    private static float guard(Player p, boolean on) {
+        long now = System.currentTimeMillis();
+        if (GUARDS.size() > 64) GUARDS.clear();
+        Guard g = GUARDS.get(p.getUUID());
+        if (g == null) {
+            g = new Guard();
+            g.value = on ? 1F : 0F;
+            g.millis = now;
+            GUARDS.put(p.getUUID(), g);
+            return g.value;
+        }
+        float dt = Mth.clamp((now - g.millis) / 1000F, 0F, 0.5F);
+        g.millis = now;
+        float step = dt / GUARD_SECONDS;
+        float target = on ? 1F : 0F;
+        g.value += Mth.clamp(target - g.value, -step, step);
+        return g.value;
+    }
+
     /**
-     * The attacks of the battle mode: three hooks, right, left, right. Both arms move from their normal pose to the
-     * attack pose within the first moments (and back at the end), so nothing jumps. The punching arm is held above
-     * shoulder height the whole time and only swings sideways: drawn back out to the side, then swept inward; the
-     * other hand stays up as a guard. The opposite leg steps forward and the body dips a little. The torso does not
-     * move.
+     * The fighting stance of the battle mode when nothing is being hit: both fists up in front of the chest, the left
+     * foot a little forward, a light bounce on the spot. The blend is how far the stance is in (so it can ease in and
+     * out). A casting Witch keeps her casting arms.
+     */
+    private void guardStance(int form, boolean casting, float blend, float limbAmount, float age) {
+        float idle = 1F - Mth.clamp(limbAmount * 2F, 0F, 1F);
+        if (!casting) {
+            float rx, ry, lx, ly;
+            if (form == FormState.WITCH) {
+                rx = -1.0F; ry = -0.35F; lx = -1.1F; ly = 0.35F;
+            } else {
+                rx = -0.95F; ry = -0.2F; lx = -0.95F; ly = 0.2F;
+            }
+            float breath = Mth.sin(age * 0.07F);
+            rightArm.xRot = lerp(rightArm.xRot, rx + breath * 0.02F, blend);
+            leftArm.xRot = lerp(leftArm.xRot, lx - breath * 0.02F, blend);
+            rightArm.yRot = lerp(rightArm.yRot, ry, blend);
+            leftArm.yRot = lerp(leftArm.yRot, ly, blend);
+            rightArm.zRot = lerp(rightArm.zRot, 0F, blend);
+            leftArm.zRot = lerp(leftArm.zRot, 0F, blend);
+        }
+        leftLeg.xRot += -0.12F * idle * blend;
+        rightLeg.xRot += 0.12F * idle * blend;
+        upDy += Mth.sin(age * 0.3F) * 0.25F * idle * blend;
+    }
+
+    /**
+     * The attacks of the battle mode: three hooks, right, left, right. They start from the guard: the punching arm
+     * is raised above shoulder height at once (and stays there), the upper body coils away and snaps through while
+     * the arm sweeps from the outside to the inside, the other fist stays up and turns with the body. The opposite
+     * leg steps forward, the weight dips and shifts. Everything eases back to the guard at the end.
      */
     private void efSwing(int form) {
         float t = this.attackTime;
@@ -189,42 +267,36 @@ public class FormModel extends HumanoidModel<Player> {
         float sg = rightPunch ? 1F : -1F;
         float env = smooth(t / 0.12F) * (1F - smooth((t - 0.85F) / 0.15F));
 
-        // where the arms are without the attack
-        float bRx = rightArm.xRot, bRy = rightArm.yRot, bRz = rightArm.zRot;
-        float bLx = leftArm.xRot, bLy = leftArm.yRot, bLz = leftArm.zRot;
+        // the upper body: coils back, then snaps through (+ = right shoulder forward)
+        float th = sg * k(t, -0.5F, 0.6F);
+        this.twist = th;
+        body.yRot += th;
+        head.yRot += 0.15F * th; // the head turns only a little: the eyes stay on the target
 
-        // guard pose of the hand that does not hit
-        float tRx, tRy, tRz, tLx, tLy, tLz;
-        if (form == FormState.WITCH) {
-            tRx = -0.6F; tRy = -0.25F; tRz = 0F;
-            tLx = -0.7F; tLy = 0.25F; tLz = 0F;
-        } else {
-            tRx = -0.5F; tRy = 0F; tRz = 0F;
-            tLx = -0.5F; tLy = 0F; tLz = 0F;
-        }
-        // the hand that hits: a little above shoulder height, out to the side and then in towards the middle
-        float hx = -1.85F;
-        float hy = sg * k(t, 0.9F, -0.5F);
-        float hz = sg * k(t, 0.55F, 0.05F);
+        // the hitting arm: above the shoulder line, out to the side and then across the front
+        float hx = -1.75F;
+        float hy = sg * k(t, 1.1F, -0.5F);
         if (rightPunch) {
-            tRx = hx; tRy = hy; tRz = hz;
+            rightArm.xRot = lerp(rightArm.xRot, hx, env);
+            rightArm.yRot = lerp(rightArm.yRot, hy, env);
+            rightArm.zRot = lerp(rightArm.zRot, 0F, env);
+            leftArm.yRot += th; // the guard hand turns with the body
         } else {
-            tLx = hx; tLy = hy; tLz = hz;
+            leftArm.xRot = lerp(leftArm.xRot, hx, env);
+            leftArm.yRot = lerp(leftArm.yRot, hy, env);
+            leftArm.zRot = lerp(leftArm.zRot, 0F, env);
+            rightArm.yRot += th;
         }
-        rightArm.xRot = lerp(bRx, tRx, env);
-        rightArm.yRot = lerp(bRy, tRy, env);
-        rightArm.zRot = lerp(bRz, tRz, env);
-        leftArm.xRot = lerp(bLx, tLx, env);
-        leftArm.yRot = lerp(bLy, tLy, env);
-        leftArm.zRot = lerp(bLz, tLz, env);
 
-        head.yRot -= sg * k(t, -0.05F, 0.12F);
         // the opposite leg steps forward, the other one pushes off
         ModelPart front = rightPunch ? leftLeg : rightLeg;
         ModelPart back = rightPunch ? rightLeg : leftLeg;
-        front.xRot = -k(t, 0.1F, 0.5F);
-        back.xRot = k(t, 0.05F, 0.28F);
-        upDy += 0.5F * k(t, 0.2F, 1.4F);
+        front.xRot += -k(t, 0.12F, 0.38F);
+        back.xRot += k(t, 0.06F, 0.22F);
+
+        // the weight dips while coiling and moves from the side of the punching arm across
+        upDy += k(t, 1.0F, 0.3F);
+        upDx += -sg * k(t, 1.2F, -1.0F) * (form == FormState.GOLEM ? 1.3F : 1F);
     }
 
     private static Method castingMethod;
@@ -267,9 +339,9 @@ public class FormModel extends HumanoidModel<Player> {
         leftLeg.xRot -= shift * 0.05F * idleK;
 
         // stomping walk: the body sinks on every step, shifts its weight sideways, twists and rolls
-        float twist = Mth.cos(c) * 0.20F * w;
-        body.yRot += twist;
-        head.yRot -= twist * 0.6F;
+        float swivel = Mth.cos(c) * 0.20F * w;
+        body.yRot += swivel;
+        head.yRot -= swivel * 0.6F;
         body.zRot += Mth.sin(c) * 0.08F * w;
         head.zRot -= Mth.sin(c) * 0.05F * w;
         head.xRot += Mth.cos(2F * c) * 0.06F * w;           // the head nods with each step
