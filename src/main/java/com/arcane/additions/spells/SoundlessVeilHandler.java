@@ -1,9 +1,13 @@
 package com.arcane.additions.spells;
 
 import com.arcane.additions.ArcaneAdditions;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.VanillaGameEvent;
@@ -11,6 +15,7 @@ import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.server.ServerLifecycleHooks;
+import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -20,9 +25,13 @@ import java.util.List;
  * Server side of Soundless Veil. Keeps the zones, removes them when their time is up, tells every client where the
  * zones are (the clients silence the sounds) and cancels the game events (vibrations) that happen inside a zone, which
  * is what Wardens, sculk sensors and sculk shriekers listen to.
+ * So that it is easy to see whether a zone is there: its surface is drawn with violet dust and grey ash, everybody inside
+ * sees the seconds left above the hotbar, and when it ends there is a sound and a message.
  */
 @Mod.EventBusSubscriber(modid = ArcaneAdditions.MODID)
 public class SoundlessVeilHandler {
+    private static final DustParticleOptions DUST = new DustParticleOptions(new Vector3f(0.62F, 0.5F, 0.95F), 1.6F);
+
     public static class Zone {
         public final String dim;
         public final double x, y, z;
@@ -49,9 +58,15 @@ public class SoundlessVeilHandler {
     private static boolean hadZones;
 
     public static void add(ServerLevel level, double x, double y, double z, float radius, int ticks) {
+        // the cast sound is played before the zone exists, so that it can still be heard
+        level.playSound(null, x, y, z, SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.9F, 0.6F);
         ZONES.add(new Zone(level.dimension().location().toString(), x, y, z, radius, level.getGameTime() + ticks));
-        level.playSound(null, x, y, z, net.minecraft.sounds.SoundEvents.BEACON_DEACTIVATE, net.minecraft.sounds.SoundSource.PLAYERS, 0.6F, 0.6F);
         sendAll(level.getServer());
+        for (ServerPlayer p : level.players()) {
+            if (p.distanceToSqr(x, y, z) <= (double) radius * radius) {
+                p.displayClientMessage(Component.translatable("ui.arcane_additions.veil.started", Math.round(ticks / 20.0)), true);
+            }
+        }
     }
 
     private static void sendAll(net.minecraft.server.MinecraftServer server) {
@@ -83,26 +98,64 @@ public class SoundlessVeilHandler {
                     break;
                 }
             }
-            if (level == null || level.getGameTime() >= z.end) {
+            if (level == null) {
                 it.remove();
                 removed = true;
                 continue;
             }
-            // the edge of the zone shows as a slow ring of grey smoke at the height of the centre
+            if (level.getGameTime() >= z.end) {
+                it.remove();
+                removed = true;
+                ended.add(new Object[]{level, z});
+                continue;
+            }
+            if (tick % 5 == 0) drawSurface(level, z);
             if (tick % 10 == 0) {
-                double a = (tick % 80) / 80.0 * Math.PI * 2;
-                for (int k = 0; k < 3; k++) {
-                    double b = a + k * Math.PI * 2 / 3;
-                    level.sendParticles(ParticleTypes.ASH, z.x + Math.cos(b) * z.radius, z.y, z.z + Math.sin(b) * z.radius, 3, 0.2, 0.6, 0.2, 0.0);
+                long left = Math.max(0, z.end - level.getGameTime());
+                for (ServerPlayer p : level.players()) {
+                    if (p.distanceToSqr(z.x, z.y, z.z) <= (double) z.radius * z.radius) {
+                        p.displayClientMessage(Component.translatable("ui.arcane_additions.veil.inside", (left + 19) / 20), true);
+                    }
                 }
-                level.sendParticles(ParticleTypes.ASH, z.x, z.y + 0.5, z.z, 4, z.radius * 0.4, 0.8, z.radius * 0.4, 0.0);
             }
         }
+        // zones that just ran out: a sound and a message (the zone is already gone, so the sound can be heard)
+        for (Object[] o : ended) {
+            ServerLevel level = (ServerLevel) o[0];
+            Zone z = (Zone) o[1];
+            level.playSound(null, z.x, z.y, z.z, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.9F, 1.4F);
+            for (ServerPlayer p : level.players()) {
+                if (p.distanceToSqr(z.x, z.y, z.z) <= (double) z.radius * z.radius) {
+                    p.displayClientMessage(Component.translatable("ui.arcane_additions.veil.ended"), true);
+                }
+            }
+        }
+        ended.clear();
         // clients drop a zone by themselves a few seconds after the last message, so a message every second keeps it alive
         if (removed || tick % 20 == 0 || (hadZones && ZONES.isEmpty())) {
             sendAll(server);
         }
         hadZones = !ZONES.isEmpty();
+    }
+
+    private static final List<Object[]> ended = new ArrayList<>();
+
+    /** The surface of the sphere in violet dust, a ring of ash at the equator and a little ash inside. */
+    private static void drawSurface(ServerLevel level, Zone z) {
+        var rnd = level.getRandom();
+        int n = 14 + (int) (z.radius * 2);
+        for (int i = 0; i < n; i++) {
+            double u = rnd.nextDouble() * 2 - 1;
+            double a = rnd.nextDouble() * Math.PI * 2;
+            double s = Math.sqrt(1 - u * u);
+            level.sendParticles(DUST, z.x + s * Math.cos(a) * z.radius, z.y + u * z.radius, z.z + s * Math.sin(a) * z.radius, 1, 0, 0, 0, 0);
+        }
+        long t = level.getGameTime();
+        for (int k = 0; k < 6; k++) {
+            double b = (t % 80) / 80.0 * Math.PI * 2 + k * Math.PI / 3;
+            level.sendParticles(ParticleTypes.ASH, z.x + Math.cos(b) * z.radius, z.y, z.z + Math.sin(b) * z.radius, 3, 0.2, 0.5, 0.2, 0.0);
+        }
+        level.sendParticles(ParticleTypes.ASH, z.x, z.y + 0.5, z.z, 4, z.radius * 0.4, 0.8, z.radius * 0.4, 0.0);
     }
 
     /** A vibration that happens inside a zone is never sent. */
@@ -122,6 +175,7 @@ public class SoundlessVeilHandler {
     @SubscribeEvent
     public static void onStopped(ServerStoppedEvent e) {
         ZONES.clear();
+        ended.clear();
         hadZones = false;
     }
 }
