@@ -38,8 +38,8 @@ public class FormRenderer {
     private static final ResourceLocation WITCH_TEX = new ResourceLocation(ArcaneAdditions.MODID, "textures/entity/form_witch.png");
     private static final ResourceLocation WITCH_GLOW = new ResourceLocation(ArcaneAdditions.MODID, "textures/entity/form_witch_glow.png");
 
-    /** The Witch is drawn a little smaller than a player (the hitbox stays the same). */
-    private static final float WITCH_SCALE = 0.85F;
+    /** The Witch is drawn smaller than a player (the hitbox is 0.5 x 1.45 to match). */
+    private static final float WITCH_SCALE = 0.78F;
 
     private static FormModel golem;
     private static FormModel witch;
