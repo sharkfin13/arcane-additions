@@ -14,13 +14,15 @@ import java.util.concurrent.ConcurrentHashMap;
  * Client side: when each form player started their last attack motion. The motion follows the player's attack speed:
  * the slower the attack speed, the slower the motion.
  * Normally it starts when the player swings, or when the server says the form player hit something. In Epic Fight's
- * battle mode neither is reliable (the mod replaces the swing), so there the motion starts together with Epic Fight's
- * own action animation (and again whenever that animation changes, which is every hit of a combo).
+ * battle mode neither is reliable (the mod replaces the swing), so there the motion is tied to Epic Fight's own action
+ * animation: it starts with it, and it runs exactly as long as that animation does (so the motion and the real attack
+ * stay together at any attack speed). Every change of that animation, which is every hit of a combo, starts the next
+ * motion.
  * Attacks that follow each other quickly count up a combo (0, 1, 2, then 0 again); the model uses it in the battle
  * mode, where each form has three attack motions of its own.
  */
 public final class FormAttackData {
-    /** The battle-mode motions are this many times longer than the length the model asks for. */
+    /** If Epic Fight's animation time cannot be read, the battle-mode motions are this many times longer than normal. */
     private static final float EF_SLOWER = 1.6F;
     /** How long after the last attack the next one still counts as part of the combo. */
     private static final long COMBO_WINDOW_MS = 2000L;
@@ -31,6 +33,8 @@ public final class FormAttackData {
     private static final Map<UUID, Boolean> EF_MODE = new ConcurrentHashMap<>();
     private static final Map<UUID, Boolean> EF_ACTING = new ConcurrentHashMap<>();
     private static final Map<UUID, Integer> EF_ANIM = new ConcurrentHashMap<>();
+    /** How far Epic Fight's animation has come, per player, as seen in the last frame (absent when unknown). */
+    private static final Map<UUID, Float> EF_PROGRESS = new ConcurrentHashMap<>();
 
     private FormAttackData() {}
 
@@ -61,10 +65,13 @@ public final class FormAttackData {
             Boolean was = EF_ACTING.put(id, acting);
             Integer lastAnim = EF_ANIM.put(id, anim);
             if (acting && (was == null || !was || (lastAnim != null && lastAnim != anim && anim != 0))) begin(id);
+            float prog = acting ? FormEf.animationProgress(p) : -1F;
+            if (prog >= 0F) EF_PROGRESS.put(id, prog); else EF_PROGRESS.remove(id);
             SWINGING.put(id, p.swinging);
             return;
         }
         EF_ACTING.put(id, false);
+        EF_PROGRESS.remove(id);
         boolean swinging = p.swinging;
         Boolean before = SWINGING.put(id, swinging);
         if (swinging && (before == null || !before)) begin(id);
@@ -77,11 +84,17 @@ public final class FormAttackData {
 
     /** 0 when there is no attack motion, otherwise how far it has come (0..1). baseTicks is its length at 4.0 attack speed. */
     public static float progress(Player p, float baseTicks) {
-        Long s = START.get(p.getUUID());
+        UUID id = p.getUUID();
+        if (EF_MODE.getOrDefault(id, false)) {
+            Float prog = EF_PROGRESS.get(id);
+            if (prog != null) return prog >= 1F ? 0F : Math.max(0.001F, prog); // exactly as long as the Epic Fight animation
+            if (!EF_ACTING.getOrDefault(id, false)) return 0F;
+        }
+        Long s = START.get(id);
         if (s == null) return 0F;
         double speed = p.getAttributeValue(Attributes.ATTACK_SPEED);
         float ratio = Mth.clamp((float) (4.0 / Math.max(0.5, speed)), 0.6F, 3.0F);
-        if (EF_MODE.getOrDefault(p.getUUID(), false)) ratio *= EF_SLOWER;
+        if (EF_MODE.getOrDefault(id, false)) ratio *= EF_SLOWER;
         double durationMs = baseTicks * ratio * 50.0;
         float t = (float) ((Util.getMillis() - s) / durationMs);
         return t >= 1F ? 0F : Math.max(0.001F, t);
@@ -94,5 +107,6 @@ public final class FormAttackData {
         EF_MODE.clear();
         EF_ACTING.clear();
         EF_ANIM.clear();
+        EF_PROGRESS.clear();
     }
 }

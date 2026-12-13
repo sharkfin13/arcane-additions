@@ -17,7 +17,7 @@ public final class FormEf {
     private static boolean fieldsBroken;
 
     // attack state
-    private static Method getState, inaction, getAnimator, getPlayerFor, getAnimation, accessorGet;
+    private static Method getState, inaction, getAnimator, getPlayerFor, getAnimation, accessorGet, elapsed, totalTime;
     private static boolean stateLooked;
     private static boolean stateBroken;
 
@@ -50,23 +50,29 @@ public final class FormEf {
         return !broken && !stateBroken;
     }
 
+    private static void lookState() throws Exception {
+        if (stateLooked) return;
+        stateLooked = true;
+        Class<?> living = Class.forName("yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch");
+        getState = living.getMethod("getEntityState");
+        inaction = Class.forName("yesman.epicfight.api.animation.types.EntityState").getMethod("inaction");
+        getAnimator = living.getMethod("getAnimator");
+        Class<?> accessor = Class.forName("yesman.epicfight.api.asset.AssetAccessor");
+        getPlayerFor = Class.forName("yesman.epicfight.api.animation.Animator").getMethod("getPlayerFor", accessor);
+        Class<?> animPlayer = Class.forName("yesman.epicfight.api.animation.AnimationPlayer");
+        getAnimation = animPlayer.getMethod("getAnimation");
+        elapsed = animPlayer.getMethod("getElapsedTime");
+        accessorGet = accessor.getMethod("get");
+        totalTime = Class.forName("yesman.epicfight.api.animation.types.DynamicAnimation").getMethod("getTotalTime");
+    }
+
     /** Is the player playing an action of Epic Fight (an attack, a skill, a dodge)? It is true from the first frame of it. */
     public static boolean acting(Player p) {
         if (broken || stateBroken) return false;
         try {
             Object patch = patch(p);
             if (patch == null) return false;
-            if (!stateLooked) {
-                stateLooked = true;
-                Class<?> living = Class.forName("yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch");
-                getState = living.getMethod("getEntityState");
-                inaction = Class.forName("yesman.epicfight.api.animation.types.EntityState").getMethod("inaction");
-                getAnimator = living.getMethod("getAnimator");
-                Class<?> accessor = Class.forName("yesman.epicfight.api.asset.AssetAccessor");
-                getPlayerFor = Class.forName("yesman.epicfight.api.animation.Animator").getMethod("getPlayerFor", accessor);
-                getAnimation = Class.forName("yesman.epicfight.api.animation.AnimationPlayer").getMethod("getAnimation");
-                accessorGet = accessor.getMethod("get");
-            }
+            lookState();
             Object state = getState.invoke(patch);
             return state != null && (Boolean) inaction.invoke(state);
         } catch (Throwable t) {
@@ -75,15 +81,19 @@ public final class FormEf {
         }
     }
 
+    private static Object animationPlayer(Player p) throws Exception {
+        Object patch = patch(p);
+        if (patch == null) return null;
+        Object animator = getAnimator.invoke(patch);
+        if (animator == null) return null;
+        return getPlayerFor.invoke(animator, new Object[]{null});
+    }
+
     /** Identity of the animation Epic Fight is playing for the player (0 when unknown); it changes with every hit of a combo. */
     public static int animation(Player p) {
         if (broken || stateBroken || !stateLooked) return 0;
         try {
-            Object patch = patch(p);
-            if (patch == null) return 0;
-            Object animator = getAnimator.invoke(patch);
-            if (animator == null) return 0;
-            Object player = getPlayerFor.invoke(animator, new Object[]{null});
+            Object player = animationPlayer(p);
             if (player == null) return 0;
             Object acc = getAnimation.invoke(player);
             if (acc == null) return 0;
@@ -91,6 +101,25 @@ public final class FormEf {
             return anim == null ? 0 : System.identityHashCode(anim);
         } catch (Throwable t) {
             return 0;
+        }
+    }
+
+    /** How far Epic Fight's current animation has come (0..1), or -1 when that cannot be read. */
+    public static float animationProgress(Player p) {
+        if (broken || stateBroken || !stateLooked) return -1F;
+        try {
+            Object player = animationPlayer(p);
+            if (player == null) return -1F;
+            Object acc = getAnimation.invoke(player);
+            if (acc == null) return -1F;
+            Object anim = accessorGet.invoke(acc);
+            if (anim == null) return -1F;
+            float total = (Float) totalTime.invoke(anim);
+            if (total <= 0.01F) return -1F;
+            float t = (Float) elapsed.invoke(player);
+            return Mth.clamp(t / total, 0F, 1F);
+        } catch (Throwable t) {
+            return -1F;
         }
     }
 
