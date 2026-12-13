@@ -104,6 +104,15 @@ public class FormRenderer {
         ps.translate(0F, -1.501F, 0F);
 
         m.pose(p, limbSwing, limbAmount, age, netHeadYaw, pitch, pt);
+        // movement of the whole model around its feet (the punches of Epic Fight's battle mode): a step forward, then
+        // a turn and a lean. The model's origin is 1.5 blocks above the feet, so the pivot is 1.5 down from it.
+        if (m.turn != 0F || m.lean != 0F || m.lunge != 0F) {
+            ps.translate(0F, 0F, m.lunge / 16F);
+            ps.translate(0F, 1.5F, 0F);
+            ps.mulPose(Axis.YP.rotation(m.turn));
+            ps.mulPose(Axis.XP.rotation(m.lean));
+            ps.translate(0F, -1.5F, 0F);
+        }
         int light = e.getPackedLight();
         int overlay = LivingEntityRenderer.getOverlayCoords(p, 0F);
         VertexConsumer base = buffers.getBuffer(RenderType.entityCutoutNoCull(texture(form)));
