@@ -14,9 +14,9 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Hitbox and eye height of the forms, on both sides: the Golem is tall and a little wider than a player (the eyes high
- * up), the Witch is small (narrow, short, the eyes low). Only standing and sneaking change; every other pose keeps its
- * normal size. The Golem is only 0.7 wide: a wider box caught on walls and in narrow gaps.
+ * Hitbox and eye height of the forms, on both sides: the Golem is tall (the eyes high up), the Witch is small
+ * (narrow, short, the eyes low). Only standing and sneaking change; every other pose keeps its normal size. The Golem
+ * is exactly as wide as a player (0.6): every wider box caught on walls and in narrow gaps.
  */
 @Mod.EventBusSubscriber(modid = ArcaneAdditions.MODID)
 public class FormSizeHandler {
@@ -42,7 +42,7 @@ public class FormSizeHandler {
         boolean sneaking = pose == Pose.CROUCHING;
         if (!standing && !sneaking) return;
         if (form == FormState.GOLEM) {
-            e.setNewSize(EntityDimensions.scalable(0.7F, standing ? 2.5F : 2.1F));
+            e.setNewSize(EntityDimensions.scalable(0.6F, standing ? 2.5F : 2.1F));
             e.setNewEyeHeight(standing ? 2.1F : 1.75F);
         } else {
             e.setNewSize(EntityDimensions.scalable(0.5F, standing ? 1.45F : 1.2F));
