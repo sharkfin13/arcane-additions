@@ -43,7 +43,7 @@ public class FormHandRenderer {
         MultiBufferSource buffers = e.getMultiBufferSource();
         int light = e.getPackedLight();
         // the Golem's arm is huge: drawn smaller so that it does not fill the screen
-        float scale = form == FormState.GOLEM ? 0.55F : 0.9F;
+        float scale = form == FormState.GOLEM ? 0.55F : 0.8F;
         ps.pushPose();
         ps.translate(sx / 16F, 2F / 16F, 0F);
         ps.scale(scale, scale, scale);
