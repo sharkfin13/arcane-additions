@@ -21,7 +21,7 @@ import java.lang.reflect.Method;
  * The attack is the plain punch of the player with the main arm. It does not depend on the vanilla swing, which mods
  * such as Epic Fight replace, and it gets slower when the attack speed is lowered (the Golem).
  * In Epic Fight's battle mode each form has three attack motions of its own instead (a combo that counts up while the
- * attacks follow each other).
+ * attacks follow each other). The arms do the work there; the torso only moves a little.
  * On top of that each form has idle, walking and casting motions of its own: the upper body bounces and shifts its
  * weight with every step, the head nods against the body, the Witch hovers a little and the tip of her hat sways.
  */
@@ -30,6 +30,8 @@ public class FormModel extends HumanoidModel<Player> {
     private static final float ATTACK_TICKS = 9.0F;
     /** Length of the attack motions of the battle mode. */
     private static final float EF_ATTACK_TICKS = 13.0F;
+    /** How much of the torso, head and body-height motion of the battle-mode attacks is kept (1 = all of it). */
+    private static final float EF_TORSO = 0.4F;
 
     private final ModelPart[] parts;
     private final float[][] home;
@@ -86,7 +88,14 @@ public class FormModel extends HumanoidModel<Player> {
             witchMotion(casting(p), p.getMainArm(), limbSwing, limbAmount, age);
         }
         if (ef && attackTime > 0F) {
+            // the torso keeps only a part of what the attack adds to it
+            float bx = body.xRot, by = body.yRot, hx = head.xRot, ux = upDx, uy = upDy;
             efSwing(form, p.getMainArm());
+            body.xRot = bx + (body.xRot - bx) * EF_TORSO;
+            body.yRot = by + (body.yRot - by) * EF_TORSO;
+            head.xRot = hx + (head.xRot - hx) * EF_TORSO;
+            upDx = ux;
+            upDy = uy + (upDy - uy) * EF_TORSO;
         }
         for (int i = 0; i < parts.length; i++) {
             parts[i].x = home[i][0];
@@ -187,7 +196,6 @@ public class FormModel extends HumanoidModel<Player> {
                     off.yRot = s * k(t, 1.2F, -1.4F);
                     off.zRot = 0F;
                     body.yRot += s * k(t, 0.7F, -0.8F);
-                    upDx += s * k(t, 1.0F, -1.5F);
                 }
                 default -> { // two-handed slam
                     rightArm.xRot = k(t, -3.1F, -0.1F);
@@ -219,7 +227,6 @@ public class FormModel extends HumanoidModel<Player> {
                     rightArm.yRot = -0.1F;
                     leftArm.yRot = 0.1F;
                     body.xRot += k(t, -0.1F, 0.25F);
-                    upDy += k(t, 0.3F, -0.4F);
                 }
             }
         }
