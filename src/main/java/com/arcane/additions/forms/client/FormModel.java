@@ -21,10 +21,11 @@ import java.lang.reflect.Method;
  * The attack is the plain punch of the player with the main arm. It does not depend on the vanilla swing, which mods
  * such as Epic Fight replace, and it gets slower when the attack speed is lowered (the Golem).
  * In Epic Fight's battle mode the attacks are three hooks in a row: right, left, right (a combo that counts up while
- * the attacks follow each other). Each one has a quick wind-up out to the side, a snapping strike that sweeps from the
- * outside to the inside, a short hold and a slower return; the opposite leg steps forward and the other hand stays up
- * as a guard. The torso does not move: the parts of this model are separate (the arms do not turn with the body), so
- * turning or leaning the body alone looks broken.
+ * the attacks follow each other). The punching arm is raised to shoulder height as soon as the attack starts and stays
+ * there: a quick wind-up out to the side, a snapping strike that sweeps from the outside to the inside, a short hold,
+ * a slower return. The opposite leg steps forward and the other hand stays up as a guard. The torso does not move:
+ * the parts of this model are separate (the arms do not turn with the body), so turning or leaning the body alone
+ * looks broken.
  * On top of that each form has idle, walking and casting motions of its own: the upper body bounces and shifts its
  * weight with every step, the head nods against the body, the Witch hovers a little and the tip of her hat sways.
  */
@@ -176,34 +177,48 @@ public class FormModel extends HumanoidModel<Player> {
     }
 
     /**
-     * The attacks of the battle mode: three hooks, right, left, right. The arm is drawn back out to the side and then
-     * swept forward and inward; the opposite leg steps forward, the body dips a little, the other hand stays up as a
-     * guard. The torso itself does not move.
+     * The attacks of the battle mode: three hooks, right, left, right. Both arms move from their normal pose to the
+     * attack pose within the first moments (and back at the end), so nothing jumps. The punching arm is held at
+     * shoulder height the whole time and only swings sideways: drawn back out to the side, then swept inward; the
+     * other hand stays up as a guard. The opposite leg steps forward and the body dips a little. The torso does not
+     * move.
      */
     private void efSwing(int form) {
         float t = this.attackTime;
         boolean rightPunch = combo != 1; // 0: right, 1: left, 2: right
         float sg = rightPunch ? 1F : -1F;
+        float env = smooth(t / 0.12F) * (1F - smooth((t - 0.85F) / 0.15F));
+
+        // where the arms are without the attack
+        float bRx = rightArm.xRot, bRy = rightArm.yRot, bRz = rightArm.zRot;
+        float bLx = leftArm.xRot, bLy = leftArm.yRot, bLz = leftArm.zRot;
+
+        // guard pose of the hand that does not hit
+        float tRx, tRy, tRz, tLx, tLy, tLz;
         if (form == FormState.WITCH) {
-            // hands held in front of the chest
-            rightArm.xRot = -0.6F;
-            rightArm.yRot = -0.25F;
-            rightArm.zRot = 0F;
-            leftArm.xRot = -0.7F;
-            leftArm.yRot = 0.25F;
-            leftArm.zRot = 0F;
+            tRx = -0.6F; tRy = -0.25F; tRz = 0F;
+            tLx = -0.7F; tLy = 0.25F; tLz = 0F;
         } else {
-            // the Golem keeps both fists half raised
-            rightArm.xRot = -0.5F;
-            leftArm.xRot = -0.5F;
-            rightArm.zRot = 0F;
-            leftArm.zRot = 0F;
+            tRx = -0.5F; tRy = 0F; tRz = 0F;
+            tLx = -0.5F; tLy = 0F; tLz = 0F;
         }
+        // the hand that hits: shoulder height, out to the side and then in towards the middle
+        float hx = -1.5F;
+        float hy = sg * k(t, 0.9F, -0.5F);
+        float hz = sg * k(t, 0.55F, 0.05F);
+        if (rightPunch) {
+            tRx = hx; tRy = hy; tRz = hz;
+        } else {
+            tLx = hx; tLy = hy; tLz = hz;
+        }
+        rightArm.xRot = lerp(bRx, tRx, env);
+        rightArm.yRot = lerp(bRy, tRy, env);
+        rightArm.zRot = lerp(bRz, tRz, env);
+        leftArm.xRot = lerp(bLx, tLx, env);
+        leftArm.yRot = lerp(bLy, tLy, env);
+        leftArm.zRot = lerp(bLz, tLz, env);
+
         head.yRot -= sg * k(t, -0.05F, 0.12F);
-        ModelPart hit = rightPunch ? rightArm : leftArm;
-        hit.xRot = k(t, -0.8F, -1.5F);
-        hit.yRot = sg * k(t, 0.9F, -0.5F); // out to the side, then in towards the middle
-        hit.zRot = sg * k(t, 0.55F, 0.05F);
         // the opposite leg steps forward, the other one pushes off
         ModelPart front = rightPunch ? leftLeg : rightLeg;
         ModelPart back = rightPunch ? rightLeg : leftLeg;
