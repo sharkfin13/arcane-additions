@@ -20,12 +20,16 @@ import java.lang.reflect.Method;
  * own pose, which scrambled these models.
  * The attack is the plain punch of the player with the main arm. It does not depend on the vanilla swing, which mods
  * such as Epic Fight replace, and it gets slower when the attack speed is lowered (the Golem).
+ * In Epic Fight's battle mode each form has three attack motions of its own instead (a combo that counts up while the
+ * attacks follow each other).
  * On top of that each form has idle, walking and casting motions of its own: the upper body bounces and shifts its
  * weight with every step, the head nods against the body, the Witch hovers a little and the tip of her hat sways.
  */
 public class FormModel extends HumanoidModel<Player> {
     /** Length of an attack motion in ticks at the normal attack speed of 4.0. */
     private static final float ATTACK_TICKS = 9.0F;
+    /** Length of the attack motions of the battle mode. */
+    private static final float EF_ATTACK_TICKS = 13.0F;
 
     private final ModelPart[] parts;
     private final float[][] home;
@@ -35,6 +39,8 @@ public class FormModel extends HumanoidModel<Player> {
 
     // offsets (model pixels, y down) of the current pose: the upper body (head, body, arms) and everything
     private float upDx, upDy, allDy;
+    private boolean ef;
+    private int combo;
 
     public FormModel(ModelPart root) {
         super(root, RenderType::entityCutoutNoCull);
@@ -66,7 +72,9 @@ public class FormModel extends HumanoidModel<Player> {
         this.crouching = false;
         this.young = false;
         this.riding = false;
-        this.attackTime = FormAttackData.progress(p, ATTACK_TICKS);
+        this.ef = FormEf.battle(p);
+        this.combo = FormAttackData.combo(p);
+        this.attackTime = FormAttackData.progress(p, ef ? EF_ATTACK_TICKS : ATTACK_TICKS);
         int form = FormClientData.get(p.getUUID());
         basePose(p, limbSwing, limbAmount, age, netHeadYaw, headPitch);
         this.upDx = 0F;
@@ -76,6 +84,9 @@ public class FormModel extends HumanoidModel<Player> {
             golemMotion(limbSwing, limbAmount, age);
         } else if (form == FormState.WITCH) {
             witchMotion(casting(p), p.getMainArm(), limbSwing, limbAmount, age);
+        }
+        if (ef && attackTime > 0F) {
+            efSwing(form, p.getMainArm());
         }
         for (int i = 0; i < parts.length; i++) {
             parts[i].x = home[i][0];
@@ -113,6 +124,7 @@ public class FormModel extends HumanoidModel<Player> {
 
         float t = this.attackTime;
         if (t <= 0F) return;
+        if (ef) return; // the battle mode has its own attack motions (efSwing)
         // the vanilla punch swing with the main arm
         ModelPart swing = p.getMainArm() == HumanoidArm.RIGHT ? rightArm : leftArm;
         body.yRot = Mth.sin(Mth.sqrt(t) * Mth.TWO_PI) * 0.2F;
@@ -134,6 +146,83 @@ public class FormModel extends HumanoidModel<Player> {
     // ---- helpers ------------------------------------------------------------------------------------------------
     private static float lerp(float a, float b, float k) {
         return a + (b - a) * k;
+    }
+
+    private static float smooth(float x) {
+        x = Mth.clamp(x, 0F, 1F);
+        return x * x * (3F - 2F * x);
+    }
+
+    /** A swing over t (0..1): from rest to the wind-up value, then to the strike value, then back to rest. */
+    private static float k(float t, float wind, float strike) {
+        float a = smooth(t / 0.35F);
+        float b = smooth((t - 0.35F) / 0.25F);
+        float c = smooth((t - 0.6F) / 0.4F);
+        float v = lerp(lerp(0F, wind, a), strike, b);
+        return lerp(v, 0F, c);
+    }
+
+    /**
+     * The attack motions of the battle mode. Golem: an overhead slam, a sweeping backhand, a two-handed slam.
+     * Witch: a slash across, the slash back, a two-handed thrust.
+     */
+    private void efSwing(int form, HumanoidArm main) {
+        float t = this.attackTime;
+        boolean r = main == HumanoidArm.RIGHT;
+        ModelPart hit = r ? rightArm : leftArm;
+        ModelPart off = r ? leftArm : rightArm;
+        float s = r ? 1F : -1F;
+        if (form == FormState.GOLEM) {
+            switch (combo) {
+                case 0 -> { // overhead slam
+                    hit.xRot = k(t, -3.0F, -0.2F);
+                    hit.yRot = 0F;
+                    hit.zRot = 0F;
+                    body.xRot += k(t, -0.25F, 0.4F);
+                    head.xRot += k(t, -0.1F, 0.2F);
+                    upDy += k(t, -1.2F, 2.4F);
+                }
+                case 1 -> { // backhand sweep with the other arm
+                    off.xRot = -1.2F * smooth(t / 0.3F) * (1F - smooth((t - 0.6F) / 0.4F));
+                    off.yRot = s * k(t, 1.2F, -1.4F);
+                    off.zRot = 0F;
+                    body.yRot += s * k(t, 0.7F, -0.8F);
+                    upDx += s * k(t, 1.0F, -1.5F);
+                }
+                default -> { // two-handed slam
+                    rightArm.xRot = k(t, -3.1F, -0.1F);
+                    leftArm.xRot = k(t, -3.1F, -0.1F);
+                    rightArm.yRot = 0F;
+                    leftArm.yRot = 0F;
+                    body.xRot += k(t, -0.35F, 0.55F);
+                    head.xRot += k(t, -0.15F, 0.25F);
+                    upDy += k(t, -1.5F, 3F);
+                }
+            }
+        } else {
+            switch (combo) {
+                case 0 -> { // slash across
+                    hit.xRot = k(t, -1.9F, -1.3F);
+                    hit.yRot = s * k(t, -0.9F, 0.9F);
+                    hit.zRot = 0F;
+                    body.yRot += s * k(t, -0.3F, 0.35F);
+                }
+                case 1 -> { // slash back
+                    hit.xRot = k(t, -1.3F, -1.7F);
+                    hit.yRot = s * k(t, 0.9F, -0.9F);
+                    hit.zRot = 0F;
+                    body.yRot += s * k(t, 0.3F, -0.35F);
+                }
+                default -> { // two-handed thrust
+                    rightArm.xRot = k(t, -1.2F, -1.65F);
+                    leftArm.xRot = k(t, -1.2F, -1.65F);
+                    rightArm.yRot = -0.1F;
+                    leftArm.yRot = 0.1F;
+                    body.xRot += k(t, -0.1F, 0.25F);
+                    upDy += k(t, 0.3F, -0.4F);
+                }
+            }
+        }
     }
 
     private static Method castingMethod;
