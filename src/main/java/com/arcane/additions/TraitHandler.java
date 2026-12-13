@@ -34,8 +34,12 @@ import java.util.function.Supplier;
 /**
  * Traits: a player is born with no trait, one trait (50%), or two traits (another 50% after the first).
  * A trait raises one stat and, in exchange, lowers a different one by the same amount
- * (the debuff can come first in the text). The amount is 5% to 100% in steps of 5%;
- * when max health is the lowered stat it is at most 95%.
+ * (the debuff can come first in the text). The amount is 5% to 100% in steps of 5%, up to the limit of the stats
+ * involved (max health can be lowered by at most 95%, height by 50%, field of view and mining speed less than
+ * that too, see STATS).
+ * Stats: max health, attack, attack speed, movement speed, spell power, spell resist, max mana, mana regen,
+ * cooldown, cast time, luck, mining speed, height and field of view.
+ * Luck is added (100% = 3 points of luck), every other stat is multiplied.
  * Eating a golden carrot while Regeneration is active removes one random trait for good.
  * Stored on the player under Forge's "PlayerPersisted" tag, so it survives death.
  * Commands: /traits, /traits help, and (OP) /traits [targets], /traits reroll [0|1|2], /traits reroll targets 0|1|2.
@@ -44,8 +48,11 @@ import java.util.function.Supplier;
 @Mod.EventBusSubscriber(modid = ArcaneAdditions.MODID)
 public class TraitHandler {
 
-    /** A stat that traits can change. */
-    private record Stat(String id, String name, Supplier<Attribute> attribute) {
+    /**
+     * A stat that traits can change. An additive stat adds (percent / 100 * 3) instead of multiplying. buffMax and
+     * debuffMax are the largest amounts in percent when the stat is raised and when it is lowered.
+     */
+    private record Stat(String id, String name, Supplier<Attribute> attribute, boolean additive, int buffMax, int debuffMax) {
     }
 
     /** One trait: stat number raised, stat number lowered, the amount in percent, and which one is written first. */
@@ -54,17 +61,22 @@ public class TraitHandler {
 
     private static final int HEALTH = 0;
     private static final int MAX_TRAITS = 2;
+    // New stats are only ever added at the end: saved traits refer to the stats by their number.
     private static final Stat[] STATS = {
-            new Stat("health", "最大体力", () -> Attributes.MAX_HEALTH),
-            new Stat("attack", "攻撃力", () -> Attributes.ATTACK_DAMAGE),
-            new Stat("attack_speed", "攻撃速度", () -> Attributes.ATTACK_SPEED),
-            new Stat("speed", "移動速度", () -> Attributes.MOVEMENT_SPEED),
-            new Stat("spell_power", "呪文の威力", AttributeRegistry.SPELL_POWER::get),
-            new Stat("spell_resist", "魔法耐性", AttributeRegistry.SPELL_RESIST::get),
-            new Stat("max_mana", "最大マナ", AttributeRegistry.MAX_MANA::get),
-            new Stat("mana_regen", "マナ回復", AttributeRegistry.MANA_REGEN::get),
-            new Stat("cooldown", "クールダウン短縮", AttributeRegistry.COOLDOWN_REDUCTION::get),
-            new Stat("cast_time", "詠唱短縮", AttributeRegistry.CAST_TIME_REDUCTION::get),
+            new Stat("health", "最大体力", () -> Attributes.MAX_HEALTH, false, 100, 95),
+            new Stat("attack", "攻撃力", () -> Attributes.ATTACK_DAMAGE, false, 100, 100),
+            new Stat("attack_speed", "攻撃速度", () -> Attributes.ATTACK_SPEED, false, 100, 100),
+            new Stat("speed", "移動速度", () -> Attributes.MOVEMENT_SPEED, false, 100, 100),
+            new Stat("spell_power", "呪文の威力", AttributeRegistry.SPELL_POWER::get, false, 100, 100),
+            new Stat("spell_resist", "魔法耐性", AttributeRegistry.SPELL_RESIST::get, false, 100, 100),
+            new Stat("max_mana", "最大マナ", AttributeRegistry.MAX_MANA::get, false, 100, 100),
+            new Stat("mana_regen", "マナ回復", AttributeRegistry.MANA_REGEN::get, false, 100, 100),
+            new Stat("cooldown", "クールダウン短縮", AttributeRegistry.COOLDOWN_REDUCTION::get, false, 100, 100),
+            new Stat("cast_time", "詠唱短縮", AttributeRegistry.CAST_TIME_REDUCTION::get, false, 100, 100),
+            new Stat("luck", "幸運", () -> Attributes.LUCK, true, 100, 100),
+            new Stat("mining", "採掘速度", AddonAttributes.MINING::get, false, 100, 90),
+            new Stat("size", "身長", AddonAttributes.SIZE::get, false, 100, 50),
+            new Stat("vision", "視界", AddonAttributes.VISION::get, false, 50, 50),
     };
 
     private static final String PERSISTED = "PlayerPersisted";
@@ -118,8 +130,9 @@ public class TraitHandler {
         int buff = p.getRandom().nextInt(STATS.length);
         int debuff = p.getRandom().nextInt(STATS.length - 1);
         if (debuff >= buff) debuff++;
-        // 20 steps of 5% (5..100); when max health is lowered only 19 steps (5..95).
-        int steps = debuff == HEALTH ? 19 : 20;
+        // steps of 5% up to the limit of the stat that is raised and of the one that is lowered
+        int max = Math.min(STATS[buff].buffMax(), STATS[debuff].debuffMax());
+        int steps = Math.max(1, max / 5);
         return new Trait(buff, debuff, (p.getRandom().nextInt(steps) + 1) * 5, p.getRandom().nextBoolean());
     }
 
@@ -180,11 +193,13 @@ public class TraitHandler {
             Trait t = slot < traits.size() ? traits.get(slot) : null;
             for (int i = 0; i < STATS.length; i++) {
                 double value = 0;
-                if (t != null) {
-                    double amount = t.percent() / 100.0;
-                    value = i == t.buff() ? amount : (i == t.debuff() ? -amount : 0);
-                    // Max health must never reach zero, whatever the stored value says.
-                    if (i == HEALTH && value < -0.95) value = -0.95;
+                if (t != null && (i == t.buff() || i == t.debuff())) {
+                    boolean up = i == t.buff();
+                    Stat s = STATS[i];
+                    // never past the limit of the stat (max health must never reach zero, whatever is stored)
+                    int percent = Math.min(t.percent(), up ? s.buffMax() : s.debuffMax());
+                    double amount = percent / 100.0 * (s.additive() ? 3.0 : 1.0);
+                    value = up ? amount : -amount;
                 }
                 setModifier(p, slot, STATS[i], value);
             }
@@ -205,7 +220,7 @@ public class TraitHandler {
             inst.removeModifier(id);
         }
         inst.addTransientModifier(new AttributeModifier(id, "aa_trait_" + slot + "_" + stat.id(), amount,
-                AttributeModifier.Operation.MULTIPLY_BASE));
+                stat.additive() ? AttributeModifier.Operation.ADDITION : AttributeModifier.Operation.MULTIPLY_BASE));
         if (p.getHealth() > p.getMaxHealth()) {
             p.setHealth(p.getMaxHealth());
         }
@@ -241,6 +256,15 @@ public class TraitHandler {
     public static void onPlayerTick(TickEvent.PlayerTickEvent e) {
         if (e.phase != TickEvent.Phase.END || !(e.player instanceof ServerPlayer sp)) return;
         if (sp.level().getGameTime() % 20 == 0) apply(sp);
+    }
+
+    /** The mining speed trait: the speed of breaking blocks is multiplied (this event runs on both sides). */
+    @SubscribeEvent
+    public static void onBreakSpeed(PlayerEvent.BreakSpeed e) {
+        double m = AddonAttributes.value(e.getEntity(), AddonAttributes.MINING);
+        if (m != 1.0D) {
+            e.setNewSpeed((float) (e.getNewSpeed() * m));
+        }
     }
 
     /** Eating a golden carrot while Regeneration is active makes you lose one trait (picked at random). */

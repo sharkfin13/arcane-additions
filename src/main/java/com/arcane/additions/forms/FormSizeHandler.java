@@ -1,5 +1,6 @@
 package com.arcane.additions.forms;
 
+import com.arcane.additions.AddonAttributes;
 import com.arcane.additions.ArcaneAdditions;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.Pose;
@@ -17,6 +18,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * Hitbox and eye height of the forms, on both sides: the Golem is tall (the eyes high up), the Witch is small
  * (narrow, short, the eyes low). Only standing and sneaking change; every other pose keeps its normal size. The Golem
  * is exactly as wide as a player (0.6): every wider box caught on walls and in narrow gaps.
+ * The height trait (the size attribute) scales the box and the eye height of the player, in a form or not.
  */
 @Mod.EventBusSubscriber(modid = ArcaneAdditions.MODID)
 public class FormSizeHandler {
@@ -36,7 +38,8 @@ public class FormSizeHandler {
     public static void onSize(EntityEvent.Size e) {
         if (!(e.getEntity() instanceof Player p)) return;
         int form = formOf(p);
-        if (form == FormState.NONE) return;
+        float scale = AddonAttributes.size(p);
+        if (form == FormState.NONE && Math.abs(scale - 1F) < 0.001F) return;
         Pose pose = e.getPose();
         boolean standing = pose == Pose.STANDING;
         boolean sneaking = pose == Pose.CROUCHING;
@@ -44,20 +47,24 @@ public class FormSizeHandler {
         if (form == FormState.GOLEM) {
             e.setNewSize(EntityDimensions.scalable(0.6F, standing ? 2.5F : 2.1F));
             e.setNewEyeHeight(standing ? 2.1F : 1.75F);
-        } else {
+        } else if (form == FormState.WITCH) {
             e.setNewSize(EntityDimensions.scalable(0.5F, standing ? 1.45F : 1.2F));
             e.setNewEyeHeight(standing ? 1.25F : 1.0F);
         }
+        if (Math.abs(scale - 1F) >= 0.001F) {
+            e.setNewSize(e.getNewSize().scale(scale));
+            e.setNewEyeHeight(e.getNewEyeHeight() * scale);
+        }
     }
 
-    /** When the form changes, the size is worked out again. */
+    /** When the form or the height changes, the size is worked out again. */
     @SubscribeEvent
     public static void onTick(TickEvent.PlayerTickEvent e) {
         if (e.phase != TickEvent.Phase.END) return;
         Player p = e.player;
-        int form = formOf(p);
-        Integer last = LAST.put(p.getUUID(), form);
+        int key = formOf(p) + 10 * Math.round(AddonAttributes.size(p) * 100F);
+        Integer last = LAST.put(p.getUUID(), key);
         int before = last == null ? FormState.NONE : last;
-        if (before != form) p.refreshDimensions();
+        if (before != key) p.refreshDimensions();
     }
 }

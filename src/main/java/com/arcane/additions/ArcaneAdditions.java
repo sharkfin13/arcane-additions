@@ -13,6 +13,7 @@ public class ArcaneAdditions {
 
     public ArcaneAdditions() {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
+        AddonAttributes.register(bus);
         AddonBlocks.register(bus);
         AddonItems.register(bus);
         AddonSpells.register(bus);
