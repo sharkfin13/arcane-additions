@@ -24,6 +24,10 @@ import java.util.UUID;
  * The attack is the plain punch of the player with the main arm. It does not depend on the vanilla swing, which mods
  * such as Epic Fight replace, and it gets slower when the attack speed is lowered (the Golem).
  *
+ * Directions in this model's space (they are easy to get backwards): the FRONT of the model is -z, so a positive z
+ * is backwards; a positive yRot of the body turns it to its own right (the right shoulder goes BACK); a negative xRot
+ * raises an arm or a leg forward and a positive xRot of the body leans it forward.
+ *
  * Epic Fight's battle mode has a fighting style of its own, shaped after Epic Fight's own fist combo (its timing and
  * the way it holds the punching arm level):
  * - Standing in battle mode the form keeps its hands in front, one foot a little forward, with a light bounce.
@@ -33,7 +37,8 @@ import java.util.UUID;
  *   swept across in front of the body; the other arm swings back.
  * - The whole model turns on its feet and leans forward into the punch (the renderer applies turn, lean and lunge to
  *   the model as a whole: the parts of this model are separate, so turning only the body would leave the head and
- *   arms behind). The head turns back so the eyes stay on the target. The opposite leg steps forward.
+ *   arms behind). On the punch the shoulder of the punching arm comes forward; before it, it is drawn back. The head
+ *   turns back so the eyes stay on the target. The opposite leg steps forward.
  * On top of that each form has idle, walking and casting motions of its own: the upper body bounces and shifts its
  * weight with every step, the head nods against the body, the Witch hovers a little and the tip of her hat sways.
  */
@@ -54,9 +59,10 @@ public class FormModel extends HumanoidModel<Player> {
     // offsets (model pixels, y down) of the current pose: the upper body (head, body, arms) and everything
     private float upDx, upDy, allDy;
     /**
-     * Movement of the model as a whole, applied by the renderer around the feet: turn (radians, + = right shoulder
-     * forward), lean forward (radians) and a step forward (model pixels). Doing it on the whole model keeps the legs,
-     * body, head and arms together, which separate parts moved one by one cannot do.
+     * Movement of the model as a whole, applied by the renderer around the feet, in the model's own directions:
+     * turn (radians, + = to its own right, so the right shoulder goes back), lean forward (radians) and a shift along
+     * the model's z axis in pixels (negative = forward, the front of the model is -z). Doing it on the whole model
+     * keeps the legs, body, head and arms together, which separate parts moved one by one cannot do.
      */
     public float turn, lean, lunge;
     private boolean ef;
@@ -256,10 +262,11 @@ public class FormModel extends HumanoidModel<Player> {
     }
 
     /**
-     * The attacks of the battle mode: three punches, right, left, right. The whole model turns on its feet (coils back
-     * a little, then turns into the punch) and leans forward as the fist lands; the legs turn with it. The punching
-     * arm is held level (shoulder height) and swings from the outside to the inside, relative to the body; the other
-     * arm swings back. The opposite leg steps forward. Everything eases back to the stance at the end.
+     * The attacks of the battle mode: three punches, right, left, right. The whole model turns on its feet: the
+     * shoulder of the punching arm is drawn back a little, then comes forward into the punch, and the model leans and
+     * steps forward as the fist lands; the legs turn with it. The punching arm is held level (shoulder height) and
+     * swings from the outside to the inside; the other arm swings back. The opposite leg steps forward. Everything
+     * eases back to the stance at the end.
      */
     private void efSwing(int form) {
         float t = this.attackTime;
@@ -267,17 +274,20 @@ public class FormModel extends HumanoidModel<Player> {
         float sg = rightPunch ? 1F : -1F;
         float env = smooth(t / 0.10F) * (1F - smooth((t - 0.8F) / 0.2F));
 
-        // the model as a whole (the renderer applies these around the feet)
-        float th = sg * k(t, -0.35F, 0.55F);
+        // the model as a whole (the renderer applies these around the feet). A positive turn is to the model's own
+        // right (the right shoulder goes back), so the right punch is drawn back with a positive turn and then comes
+        // forward with a negative one; the front of the model is -z.
+        float th = -sg * k(t, -0.35F, 0.55F);
         this.turn = th;
         this.lean = k(t, -0.04F, 0.17F);
-        this.lunge = k(t, -0.4F, 1.4F);
+        this.lunge = -k(t, -0.4F, 1.4F);
         head.yRot -= 0.7F * th; // the head turns back so the eyes stay on the target
         head.xRot += k(t, 0F, -0.1F);
 
-        // the hitting arm is held level: out to the side, then across in front of the body; the other arm swings back
+        // the hitting arm is held level: out to the side, then across in front of the body (relative to the turned
+        // body: its direction in the world goes from about 0.6 to the side to slightly across); the other arm swings back
         float hx = -1.6F;
-        float hy = sg * k(t, 0.85F, -0.5F);
+        float hy = sg * k(t, 0.25F, 0.45F);
         float back = k(t, 0.1F, 0.45F);
         if (rightPunch) {
             rightArm.xRot = lerp(rightArm.xRot, hx, env);
