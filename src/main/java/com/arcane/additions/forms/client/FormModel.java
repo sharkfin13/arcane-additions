@@ -30,7 +30,8 @@ import java.util.UUID;
  *
  * Epic Fight's battle mode has a fighting style of its own, shaped after Epic Fight's own fist combo (its timing and
  * the way it holds the punching arm level):
- * - Standing in battle mode the form keeps its hands in front, one foot a little forward, with a light bounce.
+ * - Standing in battle mode the form keeps its hands in front (the Golem keeps its arms down close to its sides),
+ *   one foot a little forward, with a light bounce.
  * - The attacks are three punches in a row: right, left, right (a combo that counts up while the attacks follow each
  *   other). The strike comes very early in the motion (a quick snap), the fist stays out on impact, and then
  *   everything goes back slowly. The punching arm is held level (shoulder height), drawn out to the side and then
@@ -236,9 +237,10 @@ public class FormModel extends HumanoidModel<Player> {
     }
 
     /**
-     * The stance of the battle mode when nothing is being hit: both hands in front, the left foot a little forward,
-     * a light bounce on the spot. The blend is how far the stance is in (so it can ease in and out). A casting Witch
-     * keeps her casting arms.
+     * The stance of the battle mode when nothing is being hit: both hands in front (the Golem keeps its arms down
+     * close to its sides, as the heavy arms stuck out in front looked like a step forward), the left foot a little
+     * forward, a light bounce on the spot. The blend is how far the stance is in (so it can ease in and out). A
+     * casting Witch keeps her casting arms.
      */
     private void guardStance(int form, boolean casting, float blend, float limbAmount, float age) {
         float idle = 1F - Mth.clamp(limbAmount * 2F, 0F, 1F);
@@ -247,7 +249,7 @@ public class FormModel extends HumanoidModel<Player> {
             if (form == FormState.WITCH) {
                 rx = -0.65F; ry = -0.25F; lx = -0.75F; ly = 0.25F;
             } else {
-                rx = -0.55F; ry = -0.1F; lx = -0.55F; ly = 0.1F;
+                rx = -0.12F; ry = -0.1F; lx = -0.12F; ly = 0.1F;
             }
             float breath = Mth.sin(age * 0.07F);
             rightArm.xRot = lerp(rightArm.xRot, rx + breath * 0.02F, blend);
