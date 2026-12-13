@@ -1,5 +1,6 @@
 package com.arcane.additions.forms;
 
+import com.arcane.additions.forms.client.FormEf;
 import net.minecraft.Util;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -10,34 +11,58 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Client side: when each form player started their last attack motion. The motion does not depend on the vanilla swing
- * (mods such as Epic Fight replace it) and it follows the player's attack speed: the slower the attack speed, the slower
- * the motion. It starts when the player swings, or when the server says the form player hit something.
- * Attacks that follow each other quickly count up a combo (0, 1, 2, then 0 again); the model uses it in Epic Fight's
- * battle mode, where each form has three attack motions of its own.
+ * Client side: when each form player started their last attack motion. The motion follows the player's attack speed:
+ * the slower the attack speed, the slower the motion.
+ * Normally it starts when the player swings, or when the server says the form player hit something. In Epic Fight's
+ * battle mode neither is reliable (the mod replaces the swing), so there the motion starts together with Epic Fight's
+ * own action animation (and again whenever that animation changes, which is every hit of a combo).
+ * Attacks that follow each other quickly count up a combo (0, 1, 2, then 0 again); the model uses it in the battle
+ * mode, where each form has three attack motions of its own.
  */
 public final class FormAttackData {
     private static final Map<UUID, Long> START = new ConcurrentHashMap<>();
     private static final Map<UUID, Integer> COMBO = new ConcurrentHashMap<>();
     private static final Map<UUID, Boolean> SWINGING = new ConcurrentHashMap<>();
+    private static final Map<UUID, Boolean> EF_MODE = new ConcurrentHashMap<>();
+    private static final Map<UUID, Boolean> EF_ACTING = new ConcurrentHashMap<>();
+    private static final Map<UUID, Integer> EF_ANIM = new ConcurrentHashMap<>();
 
     private FormAttackData() {}
 
+    /** Called when the server says the form player hit something. Ignored in the battle mode (Epic Fight starts it there). */
     public static void start(UUID id) {
+        if (EF_MODE.getOrDefault(id, false)) return;
+        begin(id);
+    }
+
+    private static void begin(UUID id) {
         long now = Util.getMillis();
         Long old = START.get(id);
-        if (old != null && now - old < 250) return; // the same swing seen twice (swing and hit)
+        if (old != null && now - old < 150) return; // the same attack seen twice
         int c = 0;
         if (old != null && now - old < 1400) c = (COMBO.getOrDefault(id, -1) + 1) % 3;
         COMBO.put(id, c);
         START.put(id, now);
     }
 
-    /** Called every frame for a form player: starts the motion when a new swing begins. */
+    /** Called every frame for a form player: starts the motion when a new attack begins. */
     public static void observe(Player p) {
+        UUID id = p.getUUID();
+        boolean ef = FormEf.battle(p) && FormEf.attackReadable();
+        EF_MODE.put(id, ef);
+        if (ef) {
+            boolean acting = FormEf.acting(p);
+            int anim = acting ? FormEf.animation(p) : 0;
+            Boolean was = EF_ACTING.put(id, acting);
+            Integer lastAnim = EF_ANIM.put(id, anim);
+            if (acting && (was == null || !was || (lastAnim != null && lastAnim != anim && anim != 0))) begin(id);
+            SWINGING.put(id, p.swinging);
+            return;
+        }
+        EF_ACTING.put(id, false);
         boolean swinging = p.swinging;
-        Boolean before = SWINGING.put(p.getUUID(), swinging);
-        if (swinging && (before == null || !before)) start(p.getUUID());
+        Boolean before = SWINGING.put(id, swinging);
+        if (swinging && (before == null || !before)) begin(id);
     }
 
     /** Which hit of the combo the current motion is (0, 1 or 2). */
@@ -60,5 +85,8 @@ public final class FormAttackData {
         START.clear();
         COMBO.clear();
         SWINGING.clear();
+        EF_MODE.clear();
+        EF_ACTING.clear();
+        EF_ANIM.clear();
     }
 }

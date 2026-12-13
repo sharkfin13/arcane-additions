@@ -6,7 +6,7 @@ import net.minecraft.world.entity.player.Player;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
-/** Asks Epic Fight (by name, so the build does not depend on it) about a player: battle mode and facing. */
+/** Asks Epic Fight (by name, so the build does not depend on it) about a player: battle mode, facing and attacks. */
 public final class FormEf {
     private static Method getPatch;
     private static Method isBattle;
@@ -15,6 +15,11 @@ public final class FormEf {
     private static boolean looked;
     private static boolean broken;
     private static boolean fieldsBroken;
+
+    // attack state
+    private static Method getState, inaction, getAnimator, getPlayerFor, getAnimation, accessorGet;
+    private static boolean stateLooked;
+    private static boolean stateBroken;
 
     private FormEf() {}
 
@@ -37,6 +42,55 @@ public final class FormEf {
         } catch (Throwable t) {
             broken = true;
             return false;
+        }
+    }
+
+    /** True while Epic Fight's attack detection can be used; when false the normal swing detection stays in charge. */
+    public static boolean attackReadable() {
+        return !broken && !stateBroken;
+    }
+
+    /** Is the player playing an action of Epic Fight (an attack, a skill, a dodge)? It is true from the first frame of it. */
+    public static boolean acting(Player p) {
+        if (broken || stateBroken) return false;
+        try {
+            Object patch = patch(p);
+            if (patch == null) return false;
+            if (!stateLooked) {
+                stateLooked = true;
+                Class<?> living = Class.forName("yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch");
+                getState = living.getMethod("getEntityState");
+                inaction = Class.forName("yesman.epicfight.api.animation.types.EntityState").getMethod("inaction");
+                getAnimator = living.getMethod("getAnimator");
+                Class<?> accessor = Class.forName("yesman.epicfight.api.asset.AssetAccessor");
+                getPlayerFor = Class.forName("yesman.epicfight.api.animation.Animator").getMethod("getPlayerFor", accessor);
+                getAnimation = Class.forName("yesman.epicfight.api.animation.AnimationPlayer").getMethod("getAnimation");
+                accessorGet = accessor.getMethod("get");
+            }
+            Object state = getState.invoke(patch);
+            return state != null && (Boolean) inaction.invoke(state);
+        } catch (Throwable t) {
+            stateBroken = true;
+            return false;
+        }
+    }
+
+    /** Identity of the animation Epic Fight is playing for the player (0 when unknown); it changes with every hit of a combo. */
+    public static int animation(Player p) {
+        if (broken || stateBroken || !stateLooked) return 0;
+        try {
+            Object patch = patch(p);
+            if (patch == null) return 0;
+            Object animator = getAnimator.invoke(patch);
+            if (animator == null) return 0;
+            Object player = getPlayerFor.invoke(animator, new Object[]{null});
+            if (player == null) return 0;
+            Object acc = getAnimation.invoke(player);
+            if (acc == null) return 0;
+            Object anim = accessorGet.invoke(acc);
+            return anim == null ? 0 : System.identityHashCode(anim);
+        } catch (Throwable t) {
+            return 0;
         }
     }
 
