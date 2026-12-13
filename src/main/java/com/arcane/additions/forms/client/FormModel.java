@@ -21,9 +21,10 @@ import java.lang.reflect.Method;
  * The attack is the plain punch of the player with the main arm. It does not depend on the vanilla swing, which mods
  * such as Epic Fight replace, and it gets slower when the attack speed is lowered (the Golem).
  * In Epic Fight's battle mode the attacks are three punches in a row: right, left, right (a combo that counts up while
- * the attacks follow each other). Each punch twists the body, steps with the opposite leg and keeps the other hand up
- * as a guard. As in the vanilla punch the twist is added to both arms, because the parts of this model are separate
- * and the arms would otherwise be left behind by the body.
+ * the attacks follow each other). Each punch has a quick wind-up, a snapping strike, a short hold and a slower return;
+ * it twists the body, leans into the hit, steps with the opposite leg and keeps the other hand up as a guard. As in
+ * the vanilla punch the twist is added to both arms, because the parts of this model are separate and the arms would
+ * otherwise be left behind by the body.
  * On top of that each form has idle, walking and casting motions of its own: the upper body bounces and shifts its
  * weight with every step, the head nods against the body, the Witch hovers a little and the tip of her hat sways.
  */
@@ -155,25 +156,35 @@ public class FormModel extends HumanoidModel<Player> {
         return x * x * (3F - 2F * x);
     }
 
-    /** A swing over t (0..1): from rest to the wind-up value, then to the strike value, then back to rest. */
+    /** Fast at the start, slowing down at the end (0..1). */
+    private static float easeOut(float x) {
+        x = Mth.clamp(x, 0F, 1F);
+        float i = 1F - x;
+        return 1F - i * i * i;
+    }
+
+    /**
+     * A punch over t (0..1): a quick wind-up to the wind value, a snapping strike to the strike value, a short hold,
+     * then a slower return to rest.
+     */
     private static float k(float t, float wind, float strike) {
-        float a = smooth(t / 0.35F);
-        float b = smooth((t - 0.35F) / 0.25F);
-        float c = smooth((t - 0.6F) / 0.4F);
+        float a = smooth(t / 0.28F);
+        float b = easeOut((t - 0.28F) / 0.14F);
+        float c = smooth((t - 0.58F) / 0.42F);
         float v = lerp(lerp(0F, wind, a), strike, b);
         return lerp(v, 0F, c);
     }
 
     /**
-     * The attacks of the battle mode: three punches, right, left, right. The punch pulls the arm back a little and
-     * throws it forward while the body turns into it (the twist goes to both arms and counter-turns the head), the
+     * The attacks of the battle mode: three punches, right, left, right. The punch pulls the arm back and throws it
+     * forward while the body turns and leans into it (the twist goes to both arms and counter-turns the head), the
      * opposite leg steps forward, the body dips a little, and the other hand stays up as a guard.
      */
     private void efSwing(int form) {
         float t = this.attackTime;
         boolean rightPunch = combo != 1; // 0: right, 1: left, 2: right
         float sg = rightPunch ? 1F : -1F;
-        float tw = sg * k(t, -0.15F, 0.3F);
+        float tw = sg * k(t, -0.2F, 0.38F);
         if (form == FormState.WITCH) {
             // hands held in front of the chest
             rightArm.xRot = -0.6F;
@@ -193,16 +204,19 @@ public class FormModel extends HumanoidModel<Player> {
         rightArm.yRot += tw;
         leftArm.yRot += tw;
         head.yRot -= tw * 0.7F;
+        float lean = k(t, -0.04F, 0.2F);
+        body.xRot += lean;
+        head.xRot -= lean * 0.6F;
         ModelPart hit = rightPunch ? rightArm : leftArm;
-        hit.xRot = k(t, 0.4F, -1.5F);
+        hit.xRot = k(t, 0.55F, -1.58F);
         hit.yRot = tw * 3F;
         hit.zRot = 0F;
         // the opposite leg steps forward, the other one pushes off
         ModelPart front = rightPunch ? leftLeg : rightLeg;
         ModelPart back = rightPunch ? rightLeg : leftLeg;
-        front.xRot = -k(t, 0.1F, 0.45F);
-        back.xRot = k(t, 0.05F, 0.25F);
-        upDy += 0.5F * k(t, 0.2F, 1.2F);
+        front.xRot = -k(t, 0.1F, 0.5F);
+        back.xRot = k(t, 0.05F, 0.28F);
+        upDy += 0.5F * k(t, 0.2F, 1.4F);
     }
 
     private static Method castingMethod;
