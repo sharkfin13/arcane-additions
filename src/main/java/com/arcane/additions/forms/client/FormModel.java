@@ -21,11 +21,11 @@ import java.lang.reflect.Method;
  * The attack is the plain punch of the player with the main arm. It does not depend on the vanilla swing, which mods
  * such as Epic Fight replace, and it gets slower when the attack speed is lowered (the Golem).
  * In Epic Fight's battle mode the attacks are three hooks in a row: right, left, right (a combo that counts up while
- * the attacks follow each other). The punching arm is raised to shoulder height as soon as the attack starts and stays
- * there: a quick wind-up out to the side, a snapping strike that sweeps from the outside to the inside, a short hold,
- * a slower return. The opposite leg steps forward and the other hand stays up as a guard. The torso does not move:
- * the parts of this model are separate (the arms do not turn with the body), so turning or leaning the body alone
- * looks broken.
+ * the attacks follow each other). The punching arm is raised above shoulder height as soon as the attack starts and
+ * stays there: a quick wind-up out to the side, a snapping strike that sweeps from the outside to the inside, a short
+ * hold, a slower return. The opposite leg steps forward and the other hand stays up as a guard. The torso does not
+ * move: the parts of this model are separate (the arms do not turn with the body), so turning or leaning the body
+ * alone looks broken.
  * On top of that each form has idle, walking and casting motions of its own: the upper body bounces and shifts its
  * weight with every step, the head nods against the body, the Witch hovers a little and the tip of her hat sways.
  */
@@ -178,7 +178,7 @@ public class FormModel extends HumanoidModel<Player> {
 
     /**
      * The attacks of the battle mode: three hooks, right, left, right. Both arms move from their normal pose to the
-     * attack pose within the first moments (and back at the end), so nothing jumps. The punching arm is held at
+     * attack pose within the first moments (and back at the end), so nothing jumps. The punching arm is held above
      * shoulder height the whole time and only swings sideways: drawn back out to the side, then swept inward; the
      * other hand stays up as a guard. The opposite leg steps forward and the body dips a little. The torso does not
      * move.
@@ -202,8 +202,8 @@ public class FormModel extends HumanoidModel<Player> {
             tRx = -0.5F; tRy = 0F; tRz = 0F;
             tLx = -0.5F; tLy = 0F; tLz = 0F;
         }
-        // the hand that hits: shoulder height, out to the side and then in towards the middle
-        float hx = -1.5F;
+        // the hand that hits: a little above shoulder height, out to the side and then in towards the middle
+        float hx = -1.85F;
         float hy = sg * k(t, 0.9F, -0.5F);
         float hz = sg * k(t, 0.55F, 0.05F);
         if (rightPunch) {
