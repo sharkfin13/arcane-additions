@@ -78,8 +78,10 @@ public class FormRenderer {
         FormModel m = modelFor(form);
 
         float bodyYaw = Mth.rotLerp(pt, p.yBodyRotO, p.yBodyRot);
+        // Epic Fight's battle mode turns the model on its own (towards the target while attacking): follow it
+        bodyYaw = FormEf.bodyYaw(p, pt, bodyYaw);
         float headYaw = Mth.rotLerp(pt, p.yHeadRotO, p.yHeadRot);
-        float netHeadYaw = Mth.wrapDegrees(headYaw - bodyYaw);
+        float netHeadYaw = Mth.clamp(Mth.wrapDegrees(headYaw - bodyYaw), -75F, 75F);
         float pitch = Mth.lerp(pt, p.xRotO, p.getXRot());
         float age = p.tickCount + pt;
 
