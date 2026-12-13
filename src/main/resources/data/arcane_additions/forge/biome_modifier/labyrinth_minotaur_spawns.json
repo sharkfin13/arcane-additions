@@ -1,0 +1,20 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": [
+    "minecraft:badlands",
+    "minecraft:eroded_badlands",
+    "minecraft:wooded_badlands",
+    "minecraft:desert",
+    "minecraft:savanna",
+    "minecraft:savanna_plateau",
+    "minecraft:windswept_savanna",
+    "minecraft:dripstone_caves",
+    "minecraft:lush_caves"
+  ],
+  "spawners": {
+    "type": "arcane_additions:labyrinth_minotaur",
+    "weight": 1,
+    "minCount": 1,
+    "maxCount": 1
+  }
+}

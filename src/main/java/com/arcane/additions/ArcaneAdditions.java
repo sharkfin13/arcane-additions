@@ -1,9 +1,15 @@
 package com.arcane.additions;
 
+import com.arcane.additions.compat.EpicFightHooks;
+import com.arcane.additions.compat.epicfight.EfClient;
+import com.arcane.additions.compat.epicfight.EfCommon;
 import com.arcane.additions.forms.FormNet;
+import com.arcane.additions.mobs.AddonEntities;
 import com.arcane.additions.spells.AddonSpells;
 import com.arcane.additions.spells.SoundlessVeilNet;
+import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.loading.FMLEnvironment;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 
@@ -17,8 +23,13 @@ public class ArcaneAdditions {
         AddonBlocks.register(bus);
         AddonItems.register(bus);
         AddonSpells.register(bus);
+        AddonEntities.register(bus);
         AddonTabs.register(bus);
         FormNet.init();
         SoundlessVeilNet.init();
+        if (EpicFightHooks.loaded()) { // finer skeleton and keyframe animations for the Minotaur
+            EfCommon.init(bus);
+            if (FMLEnvironment.dist == Dist.CLIENT) EfClient.init(bus);
+        }
     }
 }

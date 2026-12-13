@@ -1,5 +1,6 @@
 package com.arcane.additions;
 
+import com.arcane.additions.mobs.AddonEntities;
 import com.arcane.additions.spells.AddonSpells;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.api.spells.ISpellContainer;
@@ -31,7 +32,12 @@ public class AddonTabs {
     }
 
     private static void fill(BuildCreativeModeTabContentsEvent event) {
+        // The spawn eggs are added to the vanilla Spawn Eggs tab by Forge itself; adding them again there
+        // makes the creative inventory throw "same item stack twice" and refuse to open.
         if (event.getTab() != SCROLLS.get()) return;
+        event.accept(AddonEntities.MINOTAUR_EGG.get());
+        event.accept(AddonItems.MINOTAUR_MEAT.get());
+        event.accept(AddonItems.COOKED_MINOTAUR_MEAT.get());
         event.accept(AddonItems.RANDOM_SCROLL.get());
         for (RegistryObject<Item> lvScroll : AddonItems.LEVEL_SCROLLS) {
             event.accept(lvScroll.get());
