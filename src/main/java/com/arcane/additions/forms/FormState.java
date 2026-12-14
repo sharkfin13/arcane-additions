@@ -30,12 +30,13 @@ public final class FormState {
     private static final List<Mod> GOLEM_MODS = List.of(
             new Mod(() -> Attributes.MOVEMENT_SPEED, UUID.fromString("5c1d0a4e-3b2f-4e11-9a10-0a1b2c3d4e01"), "aa_golem_speed", -0.12, Operation.MULTIPLY_TOTAL),
             new Mod(() -> Attributes.ATTACK_DAMAGE, UUID.fromString("5c1d0a4e-3b2f-4e11-9a10-0a1b2c3d4e02"), "aa_golem_damage", 0.45, Operation.MULTIPLY_TOTAL),
-            new Mod(() -> Attributes.ATTACK_SPEED, UUID.fromString("5c1d0a4e-3b2f-4e11-9a10-0a1b2c3d4e03"), "aa_golem_attack_speed", -0.25, Operation.MULTIPLY_TOTAL));
+            new Mod(() -> Attributes.ATTACK_SPEED, UUID.fromString("5c1d0a4e-3b2f-4e11-9a10-0a1b2c3d4e03"), "aa_golem_attack_speed", -0.45, Operation.MULTIPLY_TOTAL));
 
     private static final List<Mod> WITCH_MODS = List.of(
             new Mod(() -> Attributes.MOVEMENT_SPEED, UUID.fromString("5c1d0a4e-3b2f-4e11-9a10-0a1b2c3d4e11"), "aa_witch_speed", -0.08, Operation.MULTIPLY_TOTAL),
             new Mod(() -> Attributes.ATTACK_DAMAGE, UUID.fromString("5c1d0a4e-3b2f-4e11-9a10-0a1b2c3d4e12"), "aa_witch_damage", -0.35, Operation.MULTIPLY_TOTAL),
-            new Mod(AttributeRegistry.SPELL_POWER::get, UUID.fromString("5c1d0a4e-3b2f-4e11-9a10-0a1b2c3d4e13"), "aa_witch_spell_power", 0.40, Operation.MULTIPLY_BASE));
+            new Mod(AttributeRegistry.SPELL_POWER::get, UUID.fromString("5c1d0a4e-3b2f-4e11-9a10-0a1b2c3d4e13"), "aa_witch_spell_power", 0.40, Operation.MULTIPLY_BASE),
+            new Mod(() -> Attributes.ATTACK_SPEED, UUID.fromString("5c1d0a4e-3b2f-4e11-9a10-0a1b2c3d4e14"), "aa_witch_attack_speed", 0.60, Operation.MULTIPLY_TOTAL));
 
     private FormState() {}
 
