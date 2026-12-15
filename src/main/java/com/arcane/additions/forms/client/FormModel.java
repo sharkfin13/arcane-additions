@@ -127,7 +127,7 @@ public class FormModel extends HumanoidModel<Player> {
         }
         float guard = guard(p, ef);
         if (guard > 0F) {
-            guardStance(form, cast, guard, limbAmount, age);
+            guardStance(form, cast, guard, limbSwing, limbAmount, age);
         }
         if (ef && attackTime > 0F) {
             efSwing(form);
@@ -242,7 +242,7 @@ public class FormModel extends HumanoidModel<Player> {
      * forward, a light bounce on the spot. The blend is how far the stance is in (so it can ease in and out). A
      * casting Witch keeps her casting arms.
      */
-    private void guardStance(int form, boolean casting, float blend, float limbAmount, float age) {
+    private void guardStance(int form, boolean casting, float blend, float limbSwing, float limbAmount, float age) {
         float idle = 1F - Mth.clamp(limbAmount * 2F, 0F, 1F);
         if (!casting) {
             float rx, ry, lx, ly;
@@ -252,8 +252,11 @@ public class FormModel extends HumanoidModel<Player> {
                 rx = -0.12F; ry = -0.1F; lx = -0.12F; ly = 0.1F;
             }
             float breath = Mth.sin(age * 0.07F);
-            rightArm.xRot = lerp(rightArm.xRot, rx + breath * 0.02F, blend);
-            leftArm.xRot = lerp(leftArm.xRot, lx - breath * 0.02F, blend);
+            // the arms keep swinging with the steps while walking (the stance alone would hold them still)
+            float walk = Mth.clamp(limbAmount, 0F, 1F) * blend * 0.9F;
+            float c = limbSwing * 0.6662F;
+            rightArm.xRot = lerp(rightArm.xRot, rx + breath * 0.02F, blend) + Mth.cos(c + Mth.PI) * walk;
+            leftArm.xRot = lerp(leftArm.xRot, lx - breath * 0.02F, blend) + Mth.cos(c) * walk;
             rightArm.yRot = lerp(rightArm.yRot, ry, blend);
             leftArm.yRot = lerp(leftArm.yRot, ly, blend);
             rightArm.zRot = lerp(rightArm.zRot, 0F, blend);
