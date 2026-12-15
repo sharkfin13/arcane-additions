@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "LFL",
+    "PPP"
+  ],
+  "key": {
+    "L": { "item": "minecraft:leather" },
+    "F": { "item": "minecraft:pufferfish" },
+    "P": { "item": "minecraft:paper" }
+  },
+  "result": {
+    "item": "arcane_additions:trait_book"
+  }
+}

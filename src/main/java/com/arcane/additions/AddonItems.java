@@ -26,6 +26,9 @@ public class AddonItems {
     public static final RegistryObject<Item> COOKED_MINOTAUR_MEAT = ITEMS.register("cooked_minotaur_meat", () -> new Item(
             new Item.Properties().food(new FoodProperties.Builder().nutrition(10).saturationMod(0.9F).meat().build())));
 
+    /** Shows how to change the traits (the combinations). */
+    public static final RegistryObject<Item> TRAIT_BOOK = ITEMS.register("trait_book", TraitBookItem::new);
+
     static {
         for (int lv = 1; lv <= 5; lv++) {
             final int level = lv;
