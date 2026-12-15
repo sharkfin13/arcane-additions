@@ -24,10 +24,12 @@ public class AddonSpells {
     public static final RegistryObject<AbstractSpell> PLAY_DEAD = SPELLS.register("play_dead", PlayDeadSpell::new);
     public static final RegistryObject<AbstractSpell> SOUNDLESS_VEIL = SPELLS.register("soundless_veil", SoundlessVeilSpell::new);
 
+    public static final RegistryObject<AbstractSpell> VENOM_CHALICE = SPELLS.register("venom_chalice", VenomChaliceSpell::new);
+
     /** Every spell of this addon, in display order (used for the creative tab). */
     public static List<RegistryObject<AbstractSpell>> all() {
         return List.of(BORROWED_TIME, OVERCHARGE, RESONANCE_STAKE, LIFE_SWAP,
-                PRICE_OF_SILENCE, MIMIC, SHAPESHIFT, CHRONO_ANCHOR, PLAY_DEAD, SOUNDLESS_VEIL);
+                PRICE_OF_SILENCE, MIMIC, SHAPESHIFT, CHRONO_ANCHOR, PLAY_DEAD, SOUNDLESS_VEIL, VENOM_CHALICE);
     }
 
     public static void register(IEventBus bus) {

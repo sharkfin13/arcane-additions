@@ -36,9 +36,9 @@ import java.util.function.Supplier;
 /**
  * Traits: a player is born with no trait, one trait (50%), or two traits (another 50% after the first).
  * A trait raises one stat and, in exchange, lowers a different one (the debuff can come first in the text).
- * The amount is 25% to 200% in steps of 5%, up to the limit of the stat that is raised. The lowered stat gets the
- * same amount but stops at its own limit (it cannot go below zero: max health at most -95%, height -50%, mining
- * speed -90%, field of view -50%, every other stat -100%).
+ * The two amounts are rolled separately: the raised stat 25% to 200% (up to its own limit), the lowered one 50% to 100%
+ * (and never past its own limit: max health at most -95%, height -50%, mining speed -90%, field of view -50%).
+ * Both go in steps of 5%.
  * Stats: max health, attack, attack speed, movement speed, spell resist, max mana, mana regen, cooldown, cast time,
  * luck, mining speed, height, field of view, and the spell power and magic resist of each of the nine schools.
  * Luck is added (100% = 3 points of luck), every other stat is multiplied.
@@ -57,16 +57,19 @@ public class TraitHandler {
     private record Stat(String id, String name, Supplier<Attribute> attribute, boolean additive, int buffMax, int debuffMax) {
     }
 
-    /** One trait: stat number raised, stat number lowered, the amount in percent, and which one is written first. */
-    private record Trait(int buff, int debuff, int percent, boolean debuffFirst) {
+    /** One trait: stat number raised, stat number lowered, the two amounts in percent, and which one is written first. */
+    private record Trait(int buff, int debuff, int percent, int debuffPercent, boolean debuffFirst) {
     }
 
     private static final int HEALTH = 0;
     private static final int MAX_TRAITS = 2;
-    /** The smallest amount a newly rolled trait can have, in percent. */
+    /** The smallest amount of the raised stat of a newly rolled trait, in percent. */
     private static final int MIN_PERCENT = 25;
-    /** The largest amount of a trait, in percent. The lowered stat is limited by its own debuffMax (it cannot go below zero). */
+    /** The largest amount of the raised stat, in percent. */
     private static final int MAX_PERCENT = 200;
+    /** The lowered stat gets its own amount: DEBUFF_MIN to DEBUFF_MAX percent (and never past the limit of that stat). */
+    private static final int DEBUFF_MIN = 50;
+    private static final int DEBUFF_MAX = 100;
     // New stats are only ever added at the end: saved traits refer to the stats by their number.
     private static final Stat[] STATS = {
             new Stat("health", "最大体力", () -> Attributes.MAX_HEALTH, false, 200, 95),
@@ -133,7 +136,8 @@ public class TraitHandler {
             int percent = Math.max(5, Math.min(MAX_PERCENT, c.getInt("percent")));
             if (buff < 0 || buff >= ALL.length || debuff < 0 || debuff >= ALL.length || buff == debuff
                     || buff == REMOVED_SPELL_POWER || debuff == REMOVED_SPELL_POWER) continue;
-            out.add(new Trait(buff, debuff, percent, c.getBoolean("debuff_first")));
+            int debuffPercent = c.contains("debuff_percent") ? Math.max(5, Math.min(100, c.getInt("debuff_percent"))) : percent;
+            out.add(new Trait(buff, debuff, percent, debuffPercent, c.getBoolean("debuff_first")));
         }
         return out;
     }
@@ -145,6 +149,7 @@ public class TraitHandler {
             c.putInt("buff", t.buff());
             c.putInt("debuff", t.debuff());
             c.putInt("percent", t.percent());
+            c.putInt("debuff_percent", t.debuffPercent());
             c.putBoolean("debuff_first", t.debuffFirst());
             list.add(c);
         }
@@ -165,10 +170,13 @@ public class TraitHandler {
         do {
             debuff = p.getRandom().nextInt(ALL.length);
         } while (debuff == buff || debuff == REMOVED_SPELL_POWER);
-        // steps of 5% from MIN_PERCENT up to the limit of the stat that is raised (the lowered one stops at its own limit)
+        // the raised stat: 25% to its limit (at most 200%); the lowered stat: 50% to 100% (or its own lower limit), in steps of 5%
         int max = Math.max(MIN_PERCENT, Math.min(MAX_PERCENT, ALL[buff].buffMax()));
-        int steps = (max - MIN_PERCENT) / 5 + 1;
-        return new Trait(buff, debuff, MIN_PERCENT + p.getRandom().nextInt(steps) * 5, p.getRandom().nextBoolean());
+        int up = MIN_PERCENT + p.getRandom().nextInt((max - MIN_PERCENT) / 5 + 1) * 5;
+        int dMax = Math.min(DEBUFF_MAX, ALL[debuff].debuffMax());
+        int dMin = Math.min(DEBUFF_MIN, dMax);
+        int down = dMin + p.getRandom().nextInt((dMax - dMin) / 5 + 1) * 5;
+        return new Trait(buff, debuff, up, down, p.getRandom().nextBoolean());
     }
 
     /** 50% to get a trait; if you got one, another 50% to get a second one. */
@@ -202,7 +210,7 @@ public class TraitHandler {
     /** "A が 20% 上がる代わりに、B が 20% 下がる" (or the debuff first). */
     private static String describe(Trait t) {
         String up = ALL[t.buff()].name() + "が" + Math.min(t.percent(), ALL[t.buff()].buffMax()) + "%上がる";
-        String down = ALL[t.debuff()].name() + "が" + Math.min(t.percent(), ALL[t.debuff()].debuffMax()) + "%下がる";
+        String down = ALL[t.debuff()].name() + "が" + Math.min(t.debuffPercent(), ALL[t.debuff()].debuffMax()) + "%下がる";
         return t.debuffFirst() ? down + "代わりに、" + up : up + "代わりに、" + down;
     }
 
@@ -232,7 +240,7 @@ public class TraitHandler {
                     boolean up = i == t.buff();
                     Stat s = ALL[i];
                     // never past the limit of the stat (max health must never reach zero, whatever is stored)
-                    int percent = Math.min(t.percent(), up ? s.buffMax() : s.debuffMax());
+                    int percent = up ? Math.min(t.percent(), s.buffMax()) : Math.min(t.debuffPercent(), s.debuffMax());
                     double amount = percent / 100.0 * (s.additive() ? 3.0 : 1.0);
                     value = up ? amount : -amount;
                 }
