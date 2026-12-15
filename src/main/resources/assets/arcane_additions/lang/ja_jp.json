@@ -84,12 +84,12 @@
   "ui.arcane_additions.veil.started": "無音の帳: %s秒間、音が消える",
   "ui.arcane_additions.veil.inside": "無音の帳の中(残り%s秒)",
   "ui.arcane_additions.veil.ended": "無音の帳が解けた",
-  "spell.arcane_additions.venom_chalice": "毒盃",
+  "spell.arcane_additions.venom_chalice": "ドクハイ",
   "spell.arcane_additions.venom_chalice.desc": "装備していると、毒を受けなくなる。毒を飲むと、しばらくの間、攻撃力・攻撃速度・移動速度・呪文威力が上がる。呪文のレベル(レア度)が高いほど、毒が強いほど、上がり方が大きい。",
   "spell.arcane_additions.venom_chalice.guide": "この呪文を装備している(スペルブック、指輪、手に持った物、防具のどれでも可)と、毒の効果が体に入らなくなり、毒ダメージを受けません。さらに、毒のポーション、クモの目、フグなど毒がつく物を飲食すると、毒の代わりに力になります。強化されるのは攻撃力、攻撃速度、移動速度(半分の上がり方)、呪文威力です。上がり方は呪文のレベルで決まり(Lv1の10%からLv5の40%まで)、毒が強いほど増えます(毒IIで1.5倍、毒IIIで2倍)。続く時間は毒の長さと同じで、最低15秒です。唱えると、いまの強化の大きさと残り時間が表示されます。",
   "ui.arcane_additions.venom.immune": "装備中は毒を受けない(毒ダメージ無効)",
   "ui.arcane_additions.venom.bonus": "毒を飲むと能力アップ: 基本%s%%(攻撃・攻撃速度・呪文威力、移動速度は半分)",
   "ui.arcane_additions.venom.strength": "毒が強いほど増える(毒II=1.5倍、毒III=2倍)",
-  "ui.arcane_additions.venom.none": "毒盃: 強化はかかっていない",
-  "ui.arcane_additions.venom.active": "毒盃: 能力+%s%%(残り%s秒)"
+  "ui.arcane_additions.venom.none": "ドクハイ: 強化はかかっていない",
+  "ui.arcane_additions.venom.active": "ドクハイ: 能力+%s%%(残り%s秒)"
 }
