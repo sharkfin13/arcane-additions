@@ -35,10 +35,10 @@ import java.util.function.Supplier;
 
 /**
  * Traits: a player is born with no trait, one trait (50%), or two traits (another 50% after the first).
- * A trait raises one stat and, in exchange, lowers a different one by the same amount
- * (the debuff can come first in the text). The amount is 5% to 100% in steps of 5%, up to the limit of the stats
- * involved (max health can be lowered by at most 95%, height by 50%, field of view and mining speed less than
- * that too, see STATS).
+ * A trait raises one stat and, in exchange, lowers a different one (the debuff can come first in the text).
+ * The amount is 25% to 200% in steps of 5%, up to the limit of the stat that is raised. The lowered stat gets the
+ * same amount but stops at its own limit (it cannot go below zero: max health at most -95%, height -50%, mining
+ * speed -90%, field of view -50%, every other stat -100%).
  * Stats: max health, attack, attack speed, movement speed, spell resist, max mana, mana regen, cooldown, cast time,
  * luck, mining speed, height, field of view, and the spell power and magic resist of each of the nine schools.
  * Luck is added (100% = 3 points of luck), every other stat is multiplied.
@@ -63,21 +63,25 @@ public class TraitHandler {
 
     private static final int HEALTH = 0;
     private static final int MAX_TRAITS = 2;
+    /** The smallest amount a newly rolled trait can have, in percent. */
+    private static final int MIN_PERCENT = 25;
+    /** The largest amount of a trait, in percent. The lowered stat is limited by its own debuffMax (it cannot go below zero). */
+    private static final int MAX_PERCENT = 200;
     // New stats are only ever added at the end: saved traits refer to the stats by their number.
     private static final Stat[] STATS = {
-            new Stat("health", "最大体力", () -> Attributes.MAX_HEALTH, false, 100, 95),
-            new Stat("attack", "攻撃力", () -> Attributes.ATTACK_DAMAGE, false, 100, 100),
-            new Stat("attack_speed", "攻撃速度", () -> Attributes.ATTACK_SPEED, false, 100, 100),
-            new Stat("speed", "移動速度", () -> Attributes.MOVEMENT_SPEED, false, 100, 100),
-            new Stat("spell_power", "呪文の威力", AttributeRegistry.SPELL_POWER::get, false, 100, 100),
-            new Stat("spell_resist", "魔法耐性", AttributeRegistry.SPELL_RESIST::get, false, 100, 100),
-            new Stat("max_mana", "最大マナ", AttributeRegistry.MAX_MANA::get, false, 100, 100),
-            new Stat("mana_regen", "マナ回復", AttributeRegistry.MANA_REGEN::get, false, 100, 100),
-            new Stat("cooldown", "クールダウン短縮", AttributeRegistry.COOLDOWN_REDUCTION::get, false, 100, 100),
-            new Stat("cast_time", "詠唱短縮", AttributeRegistry.CAST_TIME_REDUCTION::get, false, 100, 100),
-            new Stat("luck", "幸運", () -> Attributes.LUCK, true, 100, 100),
-            new Stat("mining", "採掘速度", AddonAttributes.MINING::get, false, 100, 90),
-            new Stat("size", "身長", AddonAttributes.SIZE::get, false, 100, 50),
+            new Stat("health", "最大体力", () -> Attributes.MAX_HEALTH, false, 200, 95),
+            new Stat("attack", "攻撃力", () -> Attributes.ATTACK_DAMAGE, false, 200, 100),
+            new Stat("attack_speed", "攻撃速度", () -> Attributes.ATTACK_SPEED, false, 200, 100),
+            new Stat("speed", "移動速度", () -> Attributes.MOVEMENT_SPEED, false, 200, 100),
+            new Stat("spell_power", "呪文の威力", AttributeRegistry.SPELL_POWER::get, false, 200, 100),
+            new Stat("spell_resist", "魔法耐性", AttributeRegistry.SPELL_RESIST::get, false, 200, 100),
+            new Stat("max_mana", "最大マナ", AttributeRegistry.MAX_MANA::get, false, 200, 100),
+            new Stat("mana_regen", "マナ回復", AttributeRegistry.MANA_REGEN::get, false, 200, 100),
+            new Stat("cooldown", "クールダウン短縮", AttributeRegistry.COOLDOWN_REDUCTION::get, false, 200, 100),
+            new Stat("cast_time", "詠唱短縮", AttributeRegistry.CAST_TIME_REDUCTION::get, false, 200, 100),
+            new Stat("luck", "幸運", () -> Attributes.LUCK, true, 200, 100),
+            new Stat("mining", "採掘速度", AddonAttributes.MINING::get, false, 200, 90),
+            new Stat("size", "身長", AddonAttributes.SIZE::get, false, 200, 50),
             new Stat("vision", "視界", AddonAttributes.VISION::get, false, 50, 50),
     };
     // Per-school spell power and magic resist (Iron's Spells attributes looked up by name, so a missing one is just skipped).
@@ -97,10 +101,10 @@ public class TraitHandler {
     private static Stat[] buildAll() {
         List<Stat> l = new ArrayList<>(List.of(STATS));
         for (String[] sc : SCHOOLS) {
-            l.add(new Stat(sc[0] + "_power", sc[1] + "魔法の威力", irons(sc[0] + "_spell_power"), false, 100, 100));
+            l.add(new Stat(sc[0] + "_power", sc[1] + "魔法の威力", irons(sc[0] + "_spell_power"), false, 200, 100));
         }
         for (String[] sc : SCHOOLS) {
-            l.add(new Stat(sc[0] + "_resist", sc[1] + "魔法の耐性", irons(sc[0] + "_magic_resist"), false, 100, 100));
+            l.add(new Stat(sc[0] + "_resist", sc[1] + "魔法の耐性", irons(sc[0] + "_magic_resist"), false, 200, 100));
         }
         return l.toArray(new Stat[0]);
     }
@@ -126,7 +130,7 @@ public class TraitHandler {
             CompoundTag c = list.getCompound(i);
             int buff = c.getInt("buff");
             int debuff = c.getInt("debuff");
-            int percent = Math.max(5, Math.min(100, c.getInt("percent")));
+            int percent = Math.max(5, Math.min(MAX_PERCENT, c.getInt("percent")));
             if (buff < 0 || buff >= ALL.length || debuff < 0 || debuff >= ALL.length || buff == debuff
                     || buff == REMOVED_SPELL_POWER || debuff == REMOVED_SPELL_POWER) continue;
             out.add(new Trait(buff, debuff, percent, c.getBoolean("debuff_first")));
@@ -161,10 +165,10 @@ public class TraitHandler {
         do {
             debuff = p.getRandom().nextInt(ALL.length);
         } while (debuff == buff || debuff == REMOVED_SPELL_POWER);
-        // steps of 5% up to the limit of the stat that is raised and of the one that is lowered
-        int max = Math.min(ALL[buff].buffMax(), ALL[debuff].debuffMax());
-        int steps = Math.max(1, max / 5);
-        return new Trait(buff, debuff, (p.getRandom().nextInt(steps) + 1) * 5, p.getRandom().nextBoolean());
+        // steps of 5% from MIN_PERCENT up to the limit of the stat that is raised (the lowered one stops at its own limit)
+        int max = Math.max(MIN_PERCENT, Math.min(MAX_PERCENT, ALL[buff].buffMax()));
+        int steps = (max - MIN_PERCENT) / 5 + 1;
+        return new Trait(buff, debuff, MIN_PERCENT + p.getRandom().nextInt(steps) * 5, p.getRandom().nextBoolean());
     }
 
     /** 50% to get a trait; if you got one, another 50% to get a second one. */
@@ -197,8 +201,8 @@ public class TraitHandler {
 
     /** "A が 20% 上がる代わりに、B が 20% 下がる" (or the debuff first). */
     private static String describe(Trait t) {
-        String up = ALL[t.buff()].name() + "が" + t.percent() + "%上がる";
-        String down = ALL[t.debuff()].name() + "が" + t.percent() + "%下がる";
+        String up = ALL[t.buff()].name() + "が" + Math.min(t.percent(), ALL[t.buff()].buffMax()) + "%上がる";
+        String down = ALL[t.debuff()].name() + "が" + Math.min(t.percent(), ALL[t.debuff()].debuffMax()) + "%下がる";
         return t.debuffFirst() ? down + "代わりに、" + up : up + "代わりに、" + down;
     }
 
