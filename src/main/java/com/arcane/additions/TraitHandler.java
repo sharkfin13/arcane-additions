@@ -39,6 +39,7 @@ import java.util.function.Supplier;
  * The two amounts are rolled separately: the raised stat 25% to 200% (up to its own limit), the lowered one 50% to 100%
  * (and never past its own limit: max health at most -95%, height -50%, mining speed -90%, field of view -50%).
  * Both go in steps of 5%.
+ * One trait in five trades the lowered stat for an allergy instead (iron, meat, fish or vegetables, see AllergyHandler).
  * Stats: max health, attack, attack speed, movement speed, spell resist, max mana, mana regen, cooldown, cast time,
  * luck, mining speed, height, field of view, and the spell power and magic resist of each of the nine schools.
  * Luck is added (100% = 3 points of luck), every other stat is multiplied.
@@ -57,9 +58,17 @@ public class TraitHandler {
     private record Stat(String id, String name, Supplier<Attribute> attribute, boolean additive, int buffMax, int debuffMax) {
     }
 
-    /** One trait: stat number raised, stat number lowered, the two amounts in percent, and which one is written first. */
-    private record Trait(int buff, int debuff, int percent, int debuffPercent, boolean debuffFirst) {
+    /** One trait: stat number raised, stat number lowered (-1 with an allergy), the two amounts in percent, the allergy, and which one is written first. */
+    private record Trait(int buff, int debuff, int percent, int debuffPercent, int allergy, boolean debuffFirst) {
     }
+
+    /** Allergies (instead of a lowered stat): 0 none, 1 iron, 2 meat, 3 fish, 4 vegetables. */
+    public static final int ALLERGY_IRON = 1, ALLERGY_MEAT = 2, ALLERGY_FISH = 3, ALLERGY_VEGETABLE = 4;
+    private static final String[] ALLERGY_TEXT = {"", "鉄アレルギー(鉄を使った物を持てない)",
+            "肉アレルギー(食べると毒と空腹)", "魚アレルギー(食べると毒と空腹)",
+            "野菜アレルギー(食べると毒と空腹)"};
+    /** Chance that a newly rolled trait trades its lowered stat for an allergy. */
+    private static final float ALLERGY_CHANCE = 0.2F;
 
     private static final int HEALTH = 0;
     private static final int MAX_TRAITS = 2;
@@ -134,10 +143,17 @@ public class TraitHandler {
             int buff = c.getInt("buff");
             int debuff = c.getInt("debuff");
             int percent = Math.max(5, Math.min(MAX_PERCENT, c.getInt("percent")));
+            int allergy = c.getInt("allergy");
+            if (allergy < 0 || allergy >= ALLERGY_TEXT.length) continue;
+            if (allergy > 0) {
+                if (buff < 0 || buff >= ALL.length || buff == REMOVED_SPELL_POWER) continue;
+                out.add(new Trait(buff, -1, percent, 0, allergy, c.getBoolean("debuff_first")));
+                continue;
+            }
             if (buff < 0 || buff >= ALL.length || debuff < 0 || debuff >= ALL.length || buff == debuff
                     || buff == REMOVED_SPELL_POWER || debuff == REMOVED_SPELL_POWER) continue;
             int debuffPercent = c.contains("debuff_percent") ? Math.max(5, Math.min(100, c.getInt("debuff_percent"))) : percent;
-            out.add(new Trait(buff, debuff, percent, debuffPercent, c.getBoolean("debuff_first")));
+            out.add(new Trait(buff, debuff, percent, debuffPercent, 0, c.getBoolean("debuff_first")));
         }
         return out;
     }
@@ -150,6 +166,7 @@ public class TraitHandler {
             c.putInt("debuff", t.debuff());
             c.putInt("percent", t.percent());
             c.putInt("debuff_percent", t.debuffPercent());
+            c.putInt("allergy", t.allergy());
             c.putBoolean("debuff_first", t.debuffFirst());
             list.add(c);
         }
@@ -167,6 +184,12 @@ public class TraitHandler {
         do {
             buff = p.getRandom().nextInt(ALL.length);
         } while (buff == REMOVED_SPELL_POWER);
+        if (p.getRandom().nextFloat() < ALLERGY_CHANCE) {
+            // an allergy instead of a lowered stat
+            int maxUp = Math.max(MIN_PERCENT, Math.min(MAX_PERCENT, ALL[buff].buffMax()));
+            int upA = MIN_PERCENT + p.getRandom().nextInt((maxUp - MIN_PERCENT) / 5 + 1) * 5;
+            return new Trait(buff, -1, upA, 0, 1 + p.getRandom().nextInt(ALLERGY_TEXT.length - 1), p.getRandom().nextBoolean());
+        }
         do {
             debuff = p.getRandom().nextInt(ALL.length);
         } while (debuff == buff || debuff == REMOVED_SPELL_POWER);
@@ -176,7 +199,7 @@ public class TraitHandler {
         int dMax = Math.min(DEBUFF_MAX, ALL[debuff].debuffMax());
         int dMin = Math.min(DEBUFF_MIN, dMax);
         int down = dMin + p.getRandom().nextInt((dMax - dMin) / 5 + 1) * 5;
-        return new Trait(buff, debuff, up, down, p.getRandom().nextBoolean());
+        return new Trait(buff, debuff, up, down, 0, p.getRandom().nextBoolean());
     }
 
     /** 50% to get a trait; if you got one, another 50% to get a second one. */
@@ -207,9 +230,20 @@ public class TraitHandler {
         }
     }
 
-    /** "A が 20% 上がる代わりに、B が 20% 下がる" (or the debuff first). */
+    /** Does this player have the given allergy (ALLERGY_IRON and so on)? */
+    public static boolean hasAllergy(Player p, int kind) {
+        for (Trait t : get(p)) {
+            if (t.allergy() == kind) return true;
+        }
+        return false;
+    }
+
+    /** "A が 20% 上がる代わりに、B が 20% 下がる" (or the debuff first), or an allergy instead of the second part. */
     private static String describe(Trait t) {
         String up = ALL[t.buff()].name() + "が" + Math.min(t.percent(), ALL[t.buff()].buffMax()) + "%上がる";
+        if (t.allergy() > 0) {
+            return up + "代わりに、" + ALLERGY_TEXT[t.allergy()];
+        }
         String down = ALL[t.debuff()].name() + "が" + Math.min(t.debuffPercent(), ALL[t.debuff()].debuffMax()) + "%下がる";
         return t.debuffFirst() ? down + "代わりに、" + up : up + "代わりに、" + down;
     }
