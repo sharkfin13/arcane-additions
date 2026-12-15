@@ -7,6 +7,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderHandEvent;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -19,6 +20,9 @@ import java.lang.reflect.Field;
  * is transformed this class switches that option (Epic Fight's "animated first person model") off for the length of
  * the hand rendering, so that the normal hand rendering runs and FormHandRenderer can draw the arm of the form. The
  * option is put back afterwards, so the player's own setting is not changed.
+ * Epic Fight's own hand handler runs at the highest priority too, and may run before the switch in RenderHandEvent. So
+ * the switch is made for the whole frame (render tick start to end) while the player is transformed and looking
+ * through their own eyes.
  */
 @Mod.EventBusSubscriber(modid = ArcaneAdditions.MODID, value = Dist.CLIENT)
 public class FormEfFirstPerson {
@@ -26,6 +30,8 @@ public class FormEfFirstPerson {
     private static boolean looked;
     private static boolean changed;
     private static boolean saved;
+    private static boolean frameChanged;
+    private static boolean frameSaved;
 
     private static Field option() {
         if (!looked) {
@@ -37,6 +43,36 @@ public class FormEfFirstPerson {
             }
         }
         return option;
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void frame(TickEvent.RenderTickEvent e) {
+        Field f = option();
+        if (f == null) return;
+        if (e.phase == TickEvent.Phase.START) {
+            frameChanged = false;
+            Minecraft mc = Minecraft.getInstance();
+            LocalPlayer p = mc.player;
+            if (p == null || !mc.options.getCameraType().isFirstPerson()) return;
+            int form = FormClientData.get(p.getUUID());
+            if (form != FormState.GOLEM && form != FormState.WITCH) return;
+            try {
+                frameSaved = f.getBoolean(null);
+                if (frameSaved) {
+                    f.setBoolean(null, false);
+                    frameChanged = true;
+                }
+            } catch (Throwable t) {
+                frameChanged = false;
+            }
+        } else if (frameChanged) {
+            frameChanged = false;
+            try {
+                f.setBoolean(null, frameSaved);
+            } catch (Throwable t) {
+                // nothing to do
+            }
+        }
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
