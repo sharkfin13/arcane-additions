@@ -9,6 +9,7 @@ import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -23,6 +24,7 @@ import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.registries.ForgeRegistries;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -37,8 +39,8 @@ import java.util.function.Supplier;
  * (the debuff can come first in the text). The amount is 5% to 100% in steps of 5%, up to the limit of the stats
  * involved (max health can be lowered by at most 95%, height by 50%, field of view and mining speed less than
  * that too, see STATS).
- * Stats: max health, attack, attack speed, movement speed, spell power, spell resist, max mana, mana regen,
- * cooldown, cast time, luck, mining speed, height and field of view.
+ * Stats: max health, attack, attack speed, movement speed, spell resist, max mana, mana regen, cooldown, cast time,
+ * luck, mining speed, height, field of view, and the spell power and magic resist of each of the nine schools.
  * Luck is added (100% = 3 points of luck), every other stat is multiplied.
  * Eating a golden carrot while Regeneration is active removes one random trait for good.
  * Stored on the player under Forge's "PlayerPersisted" tag, so it survives death.
@@ -78,6 +80,30 @@ public class TraitHandler {
             new Stat("size", "身長", AddonAttributes.SIZE::get, false, 100, 50),
             new Stat("vision", "視界", AddonAttributes.VISION::get, false, 50, 50),
     };
+    // Per-school spell power and magic resist (Iron's Spells attributes looked up by name, so a missing one is just skipped).
+    private static final String[][] SCHOOLS = {
+            {"fire", "炎"}, {"ice", "氷"}, {"lightning", "雷"}, {"holy", "神聖"}, {"ender", "エンダー"},
+            {"blood", "血"}, {"evocation", "召喚"}, {"nature", "自然"}, {"eldritch", "異界"},
+    };
+    private static final Stat[] ALL = buildAll();
+
+    /** The generic spell power (number 4) is gone: it was replaced by the per-school ones. Old traits that used it are dropped. */
+    private static final int REMOVED_SPELL_POWER = 4;
+
+    private static Supplier<Attribute> irons(String name) {
+        return () -> ForgeRegistries.ATTRIBUTES.getValue(new ResourceLocation("irons_spellbooks", name));
+    }
+
+    private static Stat[] buildAll() {
+        List<Stat> l = new ArrayList<>(List.of(STATS));
+        for (String[] sc : SCHOOLS) {
+            l.add(new Stat(sc[0] + "_power", sc[1] + "魔法の威力", irons(sc[0] + "_spell_power"), false, 100, 100));
+        }
+        for (String[] sc : SCHOOLS) {
+            l.add(new Stat(sc[0] + "_resist", sc[1] + "魔法の耐性", irons(sc[0] + "_magic_resist"), false, 100, 100));
+        }
+        return l.toArray(new Stat[0]);
+    }
 
     private static final String PERSISTED = "PlayerPersisted";
     private static final String KEY_LIST = "aa_traits_v2";
@@ -101,7 +127,8 @@ public class TraitHandler {
             int buff = c.getInt("buff");
             int debuff = c.getInt("debuff");
             int percent = Math.max(5, Math.min(100, c.getInt("percent")));
-            if (buff < 0 || buff >= STATS.length || debuff < 0 || debuff >= STATS.length || buff == debuff) continue;
+            if (buff < 0 || buff >= ALL.length || debuff < 0 || debuff >= ALL.length || buff == debuff
+                    || buff == REMOVED_SPELL_POWER || debuff == REMOVED_SPELL_POWER) continue;
             out.add(new Trait(buff, debuff, percent, c.getBoolean("debuff_first")));
         }
         return out;
@@ -127,11 +154,15 @@ public class TraitHandler {
     // ---- rolling ----
 
     private static Trait randomTrait(ServerPlayer p) {
-        int buff = p.getRandom().nextInt(STATS.length);
-        int debuff = p.getRandom().nextInt(STATS.length - 1);
-        if (debuff >= buff) debuff++;
+        int buff, debuff;
+        do {
+            buff = p.getRandom().nextInt(ALL.length);
+        } while (buff == REMOVED_SPELL_POWER);
+        do {
+            debuff = p.getRandom().nextInt(ALL.length);
+        } while (debuff == buff || debuff == REMOVED_SPELL_POWER);
         // steps of 5% up to the limit of the stat that is raised and of the one that is lowered
-        int max = Math.min(STATS[buff].buffMax(), STATS[debuff].debuffMax());
+        int max = Math.min(ALL[buff].buffMax(), ALL[debuff].debuffMax());
         int steps = Math.max(1, max / 5);
         return new Trait(buff, debuff, (p.getRandom().nextInt(steps) + 1) * 5, p.getRandom().nextBoolean());
     }
@@ -166,8 +197,8 @@ public class TraitHandler {
 
     /** "A が 20% 上がる代わりに、B が 20% 下がる" (or the debuff first). */
     private static String describe(Trait t) {
-        String up = STATS[t.buff()].name() + "が" + t.percent() + "%上がる";
-        String down = STATS[t.debuff()].name() + "が" + t.percent() + "%下がる";
+        String up = ALL[t.buff()].name() + "が" + t.percent() + "%上がる";
+        String down = ALL[t.debuff()].name() + "が" + t.percent() + "%下がる";
         return t.debuffFirst() ? down + "代わりに、" + up : up + "代わりに、" + down;
     }
 
@@ -191,23 +222,25 @@ public class TraitHandler {
         List<Trait> traits = get(p);
         for (int slot = 0; slot < MAX_TRAITS; slot++) {
             Trait t = slot < traits.size() ? traits.get(slot) : null;
-            for (int i = 0; i < STATS.length; i++) {
+            for (int i = 0; i < ALL.length; i++) {
                 double value = 0;
                 if (t != null && (i == t.buff() || i == t.debuff())) {
                     boolean up = i == t.buff();
-                    Stat s = STATS[i];
+                    Stat s = ALL[i];
                     // never past the limit of the stat (max health must never reach zero, whatever is stored)
                     int percent = Math.min(t.percent(), up ? s.buffMax() : s.debuffMax());
                     double amount = percent / 100.0 * (s.additive() ? 3.0 : 1.0);
                     value = up ? amount : -amount;
                 }
-                setModifier(p, slot, STATS[i], value);
+                setModifier(p, slot, ALL[i], value);
             }
         }
     }
 
     private static void setModifier(ServerPlayer p, int slot, Stat stat, double amount) {
-        AttributeInstance inst = p.getAttribute(stat.attribute().get());
+        Attribute attr = stat.attribute().get();
+        if (attr == null) return;
+        AttributeInstance inst = p.getAttribute(attr);
         if (inst == null) return;
         UUID id = modifierId(slot, stat);
         AttributeModifier existing = inst.getModifier(id);
