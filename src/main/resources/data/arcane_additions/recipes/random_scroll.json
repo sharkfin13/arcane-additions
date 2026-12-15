@@ -1,13 +1,14 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "DGD",
-    "GPG",
-    "DGD"
+    "EDE",
+    "APA",
+    "EDE"
   ],
   "key": {
-    "D": { "item": "minecraft:diamond_block" },
-    "G": { "item": "minecraft:gold_block" },
+    "E": { "item": "irons_spellbooks:arcane_essence" },
+    "D": { "item": "minecraft:diamond" },
+    "A": { "item": "minecraft:amethyst_shard" },
     "P": { "item": "minecraft:paper" }
   },
   "result": {

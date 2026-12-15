@@ -8,7 +8,7 @@
   "item.arcane_additions.random_scroll_lv5": "Random Scroll (Lv.5)",
   "item.arcane_additions.random_scroll.desc": "Right click to turn it into a scroll of a random spell at a random level (spells from other mods can appear too)",
   "item.arcane_additions.random_scroll_lv.desc": "Right click to turn it into a scroll of a random level %s spell (spells from other mods can appear too)",
-  "item.arcane_additions.random_scroll.guide": "Crafted from 4 Diamond Blocks, 4 Gold Blocks and 1 Paper (diamond blocks in the corners, gold blocks on the edges, paper in the middle). Right click it to turn it into a scroll of a random spell at a random level. In the Iron's Spells Arcane Anvil, combine it with an ink to fix its level: Common Ink for Lv.1, Uncommon for Lv.2, Rare for Lv.3, Epic for Lv.4, Legendary for Lv.5.",
+  "item.arcane_additions.random_scroll.guide": "Crafted from 4 Arcane Essence, 2 Diamonds, 2 Amethyst Shards and 1 Paper (essence in the corners, diamonds top and bottom, amethyst shards left and right, paper in the middle). Right click it to turn it into a scroll of a random spell at a random level. In the Iron's Spells Arcane Anvil, combine it with an ink to fix its level: Common Ink for Lv.1, Uncommon for Lv.2, Rare for Lv.3, Epic for Lv.4, Legendary for Lv.5.",
   "item.arcane_additions.random_scroll_lv.guide": "Right click to turn it into a scroll of a random level %s spell (spells from other mods can appear too). In the Arcane Anvil, combine it with the ink of the next rarity to raise it one level.",
   "item.arcane_additions.random_scroll.upgrade.1": "Arcane Anvil: combine with a Common Ink to make Lv.1",
   "item.arcane_additions.random_scroll.upgrade.2": "Arcane Anvil: combine with an Uncommon Ink to make Lv.2",
@@ -83,5 +83,13 @@
   "ui.arcane_additions.veil.effect": "No sound is heard, no vibration is felt (Warden, sculk)",
   "ui.arcane_additions.veil.started": "Soundless Veil: silent for %s seconds",
   "ui.arcane_additions.veil.inside": "Inside the Soundless Veil (%s s left)",
-  "ui.arcane_additions.veil.ended": "The Soundless Veil has lifted"
+  "ui.arcane_additions.veil.ended": "The Soundless Veil has lifted",
+  "spell.arcane_additions.venom_chalice": "Venom Chalice",
+  "spell.arcane_additions.venom_chalice.desc": "While equipped, poison cannot hurt you. Drinking poison makes you stronger for a while: attack, attack speed, movement speed and spell power go up. The higher the spell's level (rarity) and the stronger the poison, the bigger the bonus.",
+  "spell.arcane_additions.venom_chalice.guide": "With this spell equipped (spellbook, ring, held item or armor), poison never lands on you and its damage is gone. Drinking or eating anything that carries poison (a poison potion, a spider eye, a pufferfish) turns it into strength instead: attack, attack speed, movement speed (half as much) and spell power. The size of the bonus is set by the spell's level (10% at level 1 up to 40% at level 5) and grows with the poison's strength (x1.5 for Poison II, x2 for Poison III). It lasts as long as the poison would have, at least 15 seconds. Casting it shows the current bonus and the time left.",
+  "ui.arcane_additions.venom.immune": "While equipped: immune to poison",
+  "ui.arcane_additions.venom.bonus": "Drinking poison boosts you: base %s%% (attack, attack speed, spell power; movement speed at half)",
+  "ui.arcane_additions.venom.strength": "Stronger poison, bigger bonus (Poison II x1.5, Poison III x2)",
+  "ui.arcane_additions.venom.none": "Venom Chalice: no bonus active",
+  "ui.arcane_additions.venom.active": "Venom Chalice: +%s%% (%s s left)"
 }
