@@ -39,6 +39,14 @@ public class FormRenderer {
     private static final ResourceLocation WITCH_TEX = new ResourceLocation(ArcaneAdditions.MODID, "textures/entity/form_witch.png");
     private static final ResourceLocation WITCH_GLOW = new ResourceLocation(ArcaneAdditions.MODID, "textures/entity/form_witch_glow.png");
 
+    /** How much the pose stack is scaled in the vertical direction at the moment (1 when nothing has scaled it). */
+    private static float poseScale(PoseStack ps) {
+        org.joml.Vector3f v = new org.joml.Vector3f(0F, 1F, 0F);
+        ps.last().pose().transformDirection(v);
+        float len = v.length();
+        return Float.isNaN(len) || len < 0.05F ? 1F : len;
+    }
+
     /** The Witch is drawn smaller than a player (the hitbox is 0.5 x 1.45 to match). */
     private static final float WITCH_SCALE = 0.78F;
 
@@ -93,7 +101,9 @@ public class FormRenderer {
 
         ps.pushPose();
         // the height trait (1 = normal), scaled around the feet
-        float traitScale = TraitClient.sizeOf(p);
+        // Pehkui may already have scaled the pose stack of this player (depending on where it does it); only the
+        // missing part is applied here, so the model is not scaled twice
+        float traitScale = TraitClient.sizeOf(p, pt) / Math.max(0.05F, poseScale(ps));
         if (Math.abs(traitScale - 1F) >= 0.001F) {
             ps.scale(traitScale, traitScale, traitScale);
         }
