@@ -17,6 +17,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
@@ -46,8 +47,9 @@ import java.util.function.Supplier;
  * luck, mining speed, height, field of view, and the spell power and magic resist of each of the nine schools.
  * Luck is added (100% = 3 points of luck), every other stat is multiplied.
  * Changing traits (see the Book of Traits): with Regeneration or Weakness already active when you start to eat,
- * pufferfish, golden apples and the enchanted golden apple move the amounts or remove a lowered side; a golden carrot
- * with Regeneration removes a whole trait.
+ * pufferfish, golden apples and the enchanted golden apple move the amounts or remove one side (pufferfish with
+ * Weakness removes the raised side); a golden carrot with Regeneration removes a whole trait. Rotten flesh, pufferfish
+ * and a golden apple, eaten with both Regeneration and Weakness, give one new trait (without a limit on the number).
  * Stored on the player under Forge's "PlayerPersisted" tag, so it survives death.
  * Commands: /traits, /traits help, and (OP) /traits [targets], /traits reroll [0|1|2], /traits reroll targets 0|1|2.
  * Targets are ordinary selectors (@p, @a, @s, @r, a player name).
@@ -127,6 +129,7 @@ public class TraitHandler {
 
     private static final String PERSISTED = "PlayerPersisted";
     private static final String KEY_LIST = "aa_traits_v2";
+    private static final String KEY_SLOTS = "aa_traits_v2_slots";
     private static final String KEY_ROLLED = "aa_traits_v2_rolled";
 
     private static CompoundTag persisted(Player p) {
@@ -142,28 +145,37 @@ public class TraitHandler {
     private static List<Trait> get(Player p) {
         List<Trait> out = new ArrayList<>();
         ListTag list = persisted(p).getList(KEY_LIST, 10);
-        for (int i = 0; i < list.size() && out.size() < MAX_TRAITS; i++) {
+        for (int i = 0; i < list.size(); i++) {
             CompoundTag c = list.getCompound(i);
             int buff = c.getInt("buff");
             int debuff = c.getInt("debuff");
             int percent = Math.max(5, Math.min(MAX_PERCENT, c.getInt("percent")));
             int allergy = c.getInt("allergy");
             if (allergy < 0 || allergy >= ALLERGY_TEXT.length) continue;
+            boolean buffOk = buff >= 0 && buff < ALL.length && buff != REMOVED_SPELL_POWER;
+            boolean debuffOk = debuff >= 0 && debuff < ALL.length && debuff != REMOVED_SPELL_POWER;
+            boolean first = c.getBoolean("debuff_first");
             if (allergy > 0) {
-                if (buff < 0 || buff >= ALL.length || buff == REMOVED_SPELL_POWER) continue;
-                out.add(new Trait(buff, -1, percent, 0, allergy, c.getBoolean("debuff_first")));
+                // an allergy instead of a lowered stat (the raised side may have been removed)
+                if (!buffOk && buff != -1) continue;
+                out.add(new Trait(buffOk ? buff : -1, -1, percent, 0, allergy, first));
                 continue;
             }
             if (debuff == -1) {
                 // a trait whose lowered side was removed
-                if (buff < 0 || buff >= ALL.length || buff == REMOVED_SPELL_POWER) continue;
-                out.add(new Trait(buff, -1, percent, 0, 0, c.getBoolean("debuff_first")));
+                if (!buffOk) continue;
+                out.add(new Trait(buff, -1, percent, 0, 0, first));
                 continue;
             }
-            if (buff < 0 || buff >= ALL.length || debuff < 0 || debuff >= ALL.length || buff == debuff
-                    || buff == REMOVED_SPELL_POWER || debuff == REMOVED_SPELL_POWER) continue;
-            int debuffPercent = c.contains("debuff_percent") ? Math.max(5, Math.min(100, c.getInt("debuff_percent"))) : percent;
-            out.add(new Trait(buff, debuff, percent, debuffPercent, 0, c.getBoolean("debuff_first")));
+            if (!debuffOk) continue;
+            int debuffPercent0 = c.contains("debuff_percent") ? Math.max(5, Math.min(100, c.getInt("debuff_percent"))) : percent;
+            if (buff == -1) {
+                // a trait whose raised side was removed
+                out.add(new Trait(-1, debuff, percent, debuffPercent0, 0, first));
+                continue;
+            }
+            if (!buffOk || buff == debuff) continue;
+            out.add(new Trait(buff, debuff, percent, debuffPercent0, 0, first));
         }
         return out;
     }
@@ -250,6 +262,10 @@ public class TraitHandler {
 
     /** "A が 20% 上がる代わりに、B が 20% 下がる" (or the debuff first), or an allergy instead of the second part. */
     private static String describe(Trait t) {
+        if (t.buff() < 0) {
+            if (t.allergy() > 0) return ALLERGY_TEXT[t.allergy()] + "(上がる面はなし)";
+            return ALL[t.debuff()].name() + "が" + Math.min(t.debuffPercent(), ALL[t.debuff()].debuffMax()) + "%下がる(上がる面はなし)";
+        }
         String up = ALL[t.buff()].name() + "が" + Math.min(t.percent(), ALL[t.buff()].buffMax()) + "%上がる";
         if (t.allergy() > 0) {
             return up + "代わりに、" + ALLERGY_TEXT[t.allergy()];
@@ -279,7 +295,11 @@ public class TraitHandler {
     /** Puts the traits' modifiers on the player (transient, so this is repeated on login and every second). */
     private static void apply(ServerPlayer p) {
         List<Trait> traits = get(p);
-        for (int slot = 0; slot < MAX_TRAITS; slot++) {
+        // the traits of the changing combos have no limit: go over every slot that was ever used (so that the modifiers of
+        // a slot that is empty now are taken off)
+        int slots = Math.max(traits.size(), persisted(p).getInt(KEY_SLOTS));
+        if (traits.size() > persisted(p).getInt(KEY_SLOTS)) persisted(p).putInt(KEY_SLOTS, traits.size());
+        for (int slot = 0; slot < slots; slot++) {
             Trait t = slot < traits.size() ? traits.get(slot) : null;
             for (int i = 0; i < ALL.length; i++) {
                 double value = 0;
@@ -361,27 +381,40 @@ public class TraitHandler {
 
     // ---- the combinations: an effect that was already active when you started eating + a food ----
 
-    /** Which of Regeneration (1) and Weakness (2) a player had when they started to eat. */
-    private static final Map<UUID, Integer> EFFECTS_AT_START = new ConcurrentHashMap<>();
+    /** What a player had when they started to eat: which of Regeneration (1) and Weakness (2) were active, and the item. */
+    private record Start(int mask, Item item) {
+    }
+
+    private static final Map<UUID, Start> EFFECTS_AT_START = new ConcurrentHashMap<>();
+
+    /** The ritual of the new trait: rotten flesh (1), pufferfish (2) and a golden apple (4), eaten with Regeneration and Weakness. */
+    private static final Map<UUID, long[]> RITUAL = new ConcurrentHashMap<>();
+    /** The three foods must all be eaten within this many ticks of the first one. */
+    private static final long RITUAL_TICKS = 6000L;
 
     @SubscribeEvent
     public static void onUseStart(LivingEntityUseItemEvent.Start e) {
         if (!(e.getEntity() instanceof ServerPlayer p)) return;
         int mask = (p.hasEffect(MobEffects.REGENERATION) ? 1 : 0) | (p.hasEffect(MobEffects.WEAKNESS) ? 2 : 0);
-        EFFECTS_AT_START.put(p.getUUID(), mask);
+        EFFECTS_AT_START.put(p.getUUID(), new Start(mask, e.getItem().getItem()));
     }
 
     @SubscribeEvent
     public static void onCombo(LivingEntityUseItemEvent.Finish e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || p.level().isClientSide) return;
-        Integer m = EFFECTS_AT_START.remove(p.getUUID());
-        int mask = m == null ? 0 : m;
-        boolean regen = (mask & 1) != 0, weak = (mask & 2) != 0;
+        Start st = EFFECTS_AT_START.remove(p.getUUID());
         var item = e.getItem().getItem();
+        // only what was started and finished is a combination (an unrelated start never counts for another item)
+        if (st == null || st.item() != item) return;
+        boolean regen = (st.mask() & 1) != 0, weak = (st.mask() & 2) != 0;
+        if (regen && weak && ritualBit(item) != 0) {
+            ritual(p, ritualBit(item));
+            return;
+        }
         if (regen && item == Items.PUFFERFISH) {
             shiftAmounts(p, 5);
         } else if (weak && item == Items.PUFFERFISH) {
-            removeDebuff(p);
+            removeBuff(p);
         } else if (weak && item == Items.GOLDEN_APPLE) {
             shiftAmounts(p, -5);
         } else if (regen && item == Items.ENCHANTED_GOLDEN_APPLE) {
@@ -389,10 +422,43 @@ public class TraitHandler {
         }
     }
 
+    private static int ritualBit(Item item) {
+        if (item == Items.ROTTEN_FLESH) return 1;
+        if (item == Items.PUFFERFISH) return 2;
+        if (item == Items.GOLDEN_APPLE) return 4;
+        return 0;
+    }
+
+    /** Eating rotten flesh, pufferfish and a golden apple with Regeneration and Weakness gives a new trait (no limit on how many). */
+    private static void ritual(ServerPlayer p, int bit) {
+        long now = p.level().getGameTime();
+        long[] r = RITUAL.get(p.getUUID());
+        if (r == null || now - r[1] > RITUAL_TICKS) {
+            r = new long[]{0L, now};
+            RITUAL.put(p.getUUID(), r);
+        }
+        r[0] |= bit;
+        if (r[0] != 7L) {
+            p.sendSystemMessage(Component.literal("何かが体の中で動き出した…(" + Long.bitCount(r[0]) + "/3)").withStyle(ChatFormatting.DARK_PURPLE));
+            return;
+        }
+        RITUAL.remove(p.getUUID());
+        List<Trait> traits = get(p);
+        Trait n = randomTrait(p);
+        traits.add(n);
+        set(p, traits);
+        apply(p);
+        p.sendSystemMessage(Component.literal("新しい体質を授かった: ").withStyle(ChatFormatting.GOLD)
+                .append(Component.literal(describe(n)).withStyle(ChatFormatting.YELLOW)));
+    }
+
     /** The amounts of a trait moved by delta percent (the raised and the lowered one), or null when nothing changes. */
     private static Trait shifted(Trait t, int delta) {
-        int cap = Math.min(MAX_PERCENT, ALL[t.buff()].buffMax());
-        int up = moved(t.percent(), delta, MIN_PERCENT, cap);
+        int up = t.percent();
+        if (t.buff() >= 0) {
+            int cap = Math.min(MAX_PERCENT, ALL[t.buff()].buffMax());
+            up = moved(t.percent(), delta, MIN_PERCENT, cap);
+        }
         int down = t.debuffPercent();
         if (t.debuff() >= 0) {
             int dCap = Math.min(DEBUFF_MAX, ALL[t.debuff()].debuffMax());
@@ -444,10 +510,48 @@ public class TraitHandler {
         int idx = ok.get(p.getRandom().nextInt(ok.size()));
         Trait t = traits.get(idx);
         Trait n = new Trait(t.buff(), -1, t.percent(), 0, 0, t.debuffFirst());
+        if (n.buff() < 0) {
+            // nothing is left of it
+            traits.remove(idx);
+            set(p, traits);
+            apply(p);
+            p.sendSystemMessage(Component.literal("体質が一つ消えました: ").withStyle(ChatFormatting.GOLD)
+                    .append(Component.literal(describe(t)).withStyle(ChatFormatting.YELLOW)));
+            return;
+        }
         traits.set(idx, n);
         set(p, traits);
         apply(p);
         p.sendSystemMessage(Component.literal("体質のデメリットが消えました: ").withStyle(ChatFormatting.GOLD)
+                .append(Component.literal(describe(n)).withStyle(ChatFormatting.YELLOW)));
+    }
+
+    /** One random trait that has a raised side loses it (what is left is only the lowered side or the allergy). */
+    private static void removeBuff(ServerPlayer p) {
+        List<Trait> traits = get(p);
+        List<Integer> ok = new ArrayList<>();
+        for (int i = 0; i < traits.size(); i++) {
+            if (traits.get(i).buff() >= 0) ok.add(i);
+        }
+        if (ok.isEmpty()) {
+            p.sendSystemMessage(Component.literal("消せるバフがありません。").withStyle(ChatFormatting.GRAY));
+            return;
+        }
+        int idx = ok.get(p.getRandom().nextInt(ok.size()));
+        Trait t = traits.get(idx);
+        Trait n = new Trait(-1, t.debuff(), t.percent(), t.debuffPercent(), t.allergy(), t.debuffFirst());
+        if (n.debuff() < 0 && n.allergy() == 0) {
+            traits.remove(idx);
+            set(p, traits);
+            apply(p);
+            p.sendSystemMessage(Component.literal("体質が一つ消えました: ").withStyle(ChatFormatting.GOLD)
+                    .append(Component.literal(describe(t)).withStyle(ChatFormatting.YELLOW)));
+            return;
+        }
+        traits.set(idx, n);
+        set(p, traits);
+        apply(p);
+        p.sendSystemMessage(Component.literal("体質のバフが消えました: ").withStyle(ChatFormatting.GOLD)
                 .append(Component.literal(describe(n)).withStyle(ChatFormatting.YELLOW)));
     }
 
