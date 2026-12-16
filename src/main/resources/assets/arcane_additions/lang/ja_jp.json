@@ -77,7 +77,7 @@
   "item.arcane_additions.minotaur_meat": "ミノタウロスの肉",
   "item.arcane_additions.cooked_minotaur_meat": "焼いたミノタウロスの肉",
   "spell.arcane_additions.soundless_veil": "無音の帳",
-  "spell.arcane_additions.soundless_veil.desc": "唱めた場所を、しばらくの間、無音の球で包む。中ではだれにも音が聞こえず、ウォーデンやスカルクセンサーなども振動を感じ取れない。",
+  "spell.arcane_additions.soundless_veil.desc": "唱えた場所を、しばらくの間、無音の球で包む。中ではだれにも音が聞こえず、ウォーデンやスカルクセンサーなども振動を感じ取れない。",
   "spell.arcane_additions.soundless_veil.guide": "唱えた場所に無音の球を作ります。球の中で鳴った音と、球の中に立っている間に聞こえるすべての音が、全員から消えます。球の中で起きた振動(足音、ブロックの設置や破壊、攻撃、ドアなど)は発信されないので、ウォーデン、スカルクセンサー、スカルクシュリーカーは気づきません。範囲と時間はレベルが上がるほど大きくなります。球は唱えた場所に残ります。球の表面は紫の粒と漂う灰で見え、中にいる人にはホットバーの上に残り秒数が出て、終わると鐘の音が鳴ります。音楽とメニューの音は消えません。",
   "ui.arcane_additions.veil.radius": "範囲: 半径%sブロック",
   "ui.arcane_additions.veil.effect": "音が聞こえず、振動も伝わらない(ウォーデン・スカルク対策)",
@@ -91,5 +91,12 @@
   "ui.arcane_additions.venom.bonus": "毒を飲むと能力アップ: 基本%s%%(攻撃・攻撃速度・呪文威力、移動速度は半分)",
   "ui.arcane_additions.venom.strength": "毒が強いほど増える(毒II=1.5倍、毒III=2倍)",
   "ui.arcane_additions.venom.none": "ドクハイ: 強化はかかっていない",
-  "ui.arcane_additions.venom.active": "ドクハイ: 能力+%s%%(残り%s秒)"
+  "ui.arcane_additions.venom.active": "ドクハイ: 能力+%s%%(残り%s秒)",
+  "spell.arcane_additions.rewrite": "リライト",
+  "spell.arcane_additions.rewrite.desc": "持っているエンチャント本の中身を、完全にランダムな1〜5個のエンチャントに書き換える。エンチャント本は、利き手と逆の手(なければ主な手)に持つ。",
+  "spell.arcane_additions.rewrite.guide": "エンチャント本を持って唱えると、本に入っていたエンチャントがすべて消え、新しいエンチャントが1〜5個ランダムに入ります。他のMODのものも、呪いも、宝物専用のものも出ます。それぞれのレベルは1から、そのエンチャントの最大レベルまでのランダムです。同時につけられない組み合わせでも入ります。持つ場所は、左手(オフハンド)を先に調べ、なければ右手(メインハンド)です。エンチャント本を持っていないと唱えられず、マナも使いません。",
+  "ui.arcane_additions.rewrite.info": "持っているエンチャント本の中身を書き換える",
+  "ui.arcane_additions.rewrite.random": "完全ランダムなエンチャントが1〜%s個つく(呪いも出る)",
+  "ui.arcane_additions.rewrite.need": "エンチャント本を手に持ってください",
+  "ui.arcane_additions.rewrite.done": "エンチャント本を書き換えた(%s個):"
 }

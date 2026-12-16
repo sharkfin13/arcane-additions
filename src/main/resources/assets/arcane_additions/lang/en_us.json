@@ -91,5 +91,12 @@
   "ui.arcane_additions.venom.bonus": "Drinking poison boosts you: base %s%% (attack, attack speed, spell power; movement speed at half)",
   "ui.arcane_additions.venom.strength": "Stronger poison, bigger bonus (Poison II x1.5, Poison III x2)",
   "ui.arcane_additions.venom.none": "Venom Chalice: no bonus active",
-  "ui.arcane_additions.venom.active": "Venom Chalice: +%s%% (%s s left)"
+  "ui.arcane_additions.venom.active": "Venom Chalice: +%s%% (%s s left)",
+  "spell.arcane_additions.rewrite": "Rewrite",
+  "spell.arcane_additions.rewrite.desc": "Rewrites the enchanted book you hold into 1 to 5 completely random enchantments. Hold the book in your off hand (or main hand).",
+  "spell.arcane_additions.rewrite.guide": "Cast it while holding an enchanted book: everything stored in the book is wiped and 1 to 5 new enchantments are put in at random. Enchantments of other mods, curses and treasure-only ones can all come up. Each level is random from 1 up to that enchantment's own maximum, and enchantments that normally exclude each other can end up together. The off hand is checked first, then the main hand. Without an enchanted book the spell cannot be cast and costs no mana.",
+  "ui.arcane_additions.rewrite.info": "Rewrites the enchanted book you hold",
+  "ui.arcane_additions.rewrite.random": "1 to %s completely random enchantments (curses too)",
+  "ui.arcane_additions.rewrite.need": "Hold an enchanted book",
+  "ui.arcane_additions.rewrite.done": "Rewrote the enchanted book (%s enchantments):"
 }
