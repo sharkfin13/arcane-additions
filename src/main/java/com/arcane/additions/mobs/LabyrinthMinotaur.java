@@ -51,7 +51,7 @@ import java.util.UUID;
  * The Labyrinth Minotaur: a boss. All of its movement (walking, breathing, the overhead axe slam, the sweep, the
  * charge, the roar and the stagger after hitting a wall) is computed in code from the state that this class keeps
  * and syncs. With Epic Fight installed, keyframe animations are played instead (see compat.epicfight).
- * Attacks: Axe Slam (close range, shockwave), Sweep (a wide horizontal axe sweep; enraged it swings back again),
+ * Attacks: Axe Slam (close range, shockwave), Sweep (a wide horizontal axe sweep; enraged the swing carries it round in a full spin),
  * Charge (long range, stuns itself when it hits a wall) and, below half health, a Roar that enrages it (faster and
  * harder, shorter cooldowns).
  */
@@ -219,10 +219,11 @@ public class LabyrinthMinotaur extends Monster implements GeoEntity {
                 this.getNavigation().stop();
                 if (target != null && t < 14) turnToward(target.position(), 30.0F);
                 if (t == 1) this.playSound(SoundEvents.RAVAGER_ROAR, 1.5F, 1.3F);
-                if (t >= 17 && t <= 24) sweepHit(t, 17, 24, 1);
+                if (t >= 17 && t <= 24) sweepHit(t, 17, 24, 85.0F, -85.0F, false);
                 if (enraged) {
-                    if (t == 33) this.sweepHits.clear();
-                    if (t >= 33 && t <= 40) sweepHit(t, 33, 40, -1);
+                    // the swing does not stop: it carries the boss round in a full spin
+                    if (t == 26) this.sweepHits.clear();
+                    if (t >= 26 && t <= 38) sweepHit(t, 26, 38, -85.0F, -445.0F, true);
                 }
                 if (t >= SWEEP_LENGTH) {
                     this.sweepCooldown = enraged ? 35 : 60;
@@ -299,43 +300,43 @@ public class LabyrinthMinotaur extends Monster implements GeoEntity {
     }
 
     /**
-     * One tick of a sweep: the axe is at bearing phi (degrees, positive to the boss's right) and everything near
-     * that bearing is hit once. dir = 1 sweeps from the right to the left, -1 back again.
+     * One tick of a sweep: the axe is at bearing phi (degrees, positive to the boss's right; it goes from phiFrom to
+     * phiTo over start..end) and everything near that bearing is hit once. The first sweep goes from the right to
+     * the left and throws to the left; the enraged spin goes on round a full turn and throws everything outwards.
      */
-    private void sweepHit(int t, int start, int end, int dir) {
+    private void sweepHit(int t, int start, int end, float phiFrom, float phiTo, boolean spin) {
         boolean enraged = isEnraged();
         float q = (float) (t - start) / (float) (end - start);
         float e = q * q * (3.0F - 2.0F * q);
-        float phi = dir > 0 ? Mth.lerp(e, 85.0F, -85.0F) : Mth.lerp(e, -85.0F, 85.0F);
+        float phi = Mth.lerp(e, phiFrom, phiTo);
         float yaw = this.getYRot();
         double radius = enraged ? 6.4 : 5.6;
         float damage = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE) * 1.1F;
         Vec3 fwd = Vec3.directionFromRotation(0, yaw);
         Vec3 left = new Vec3(Mth.cos(yaw * Mth.DEG_TO_RAD), 0, Mth.sin(yaw * Mth.DEG_TO_RAD));
-        Vec3 sweepDir = dir > 0 ? left : left.scale(-1.0);
+        // the axe moves faster in the spin, so each tick covers a wider slice
+        float width = spin ? 38.0F : 28.0F;
         AABB box = this.getBoundingBox().inflate(radius, 1.5, radius);
         for (LivingEntity v : this.level().getEntitiesOfClass(LivingEntity.class, box,
                 x -> x != this && x.isAlive() && !(x instanceof LabyrinthMinotaur))) {
             double dx = v.getX() - this.getX();
             double dz = v.getZ() - this.getZ();
-            if (Math.sqrt(dx * dx + dz * dz) > radius + v.getBbWidth() * 0.5) continue;
+            double dist = Math.sqrt(dx * dx + dz * dz);
+            if (dist > radius + v.getBbWidth() * 0.5) continue;
             float bearing = Mth.wrapDegrees((float) (Mth.atan2(-dx, dz) * (180.0 / Math.PI)) - yaw);
-            if (Math.abs(Mth.wrapDegrees(bearing - phi)) > 28.0F) continue;
+            if (Math.abs(Mth.wrapDegrees(bearing - phi)) > width) continue;
             if (!this.sweepHits.add(v.getId())) continue;
             v.hurt(this.damageSources().mobAttack(this), damage);
-            v.push(sweepDir.x * 1.2 + fwd.x * 0.45, 0.4, sweepDir.z * 1.2 + fwd.z * 0.45);
+            if (spin && dist > 1.0E-3) {
+                v.push(dx / dist * 1.3, 0.45, dz / dist * 1.3);
+            } else {
+                v.push(left.x * 1.2 + fwd.x * 0.45, 0.4, left.z * 1.2 + fwd.z * 0.45);
+            }
             v.hurtMarked = true;
             this.level().playSound(null, v.getX(), v.getY(), v.getZ(), SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.HOSTILE, 1.2F, 0.7F);
         }
-        if (this.level() instanceof ServerLevel sl) {
-            float rad = (yaw + phi) * Mth.DEG_TO_RAD;
-            double px = this.getX() - Mth.sin(rad) * (radius * 0.7);
-            double pz = this.getZ() + Mth.cos(rad) * (radius * 0.7);
-            sl.sendParticles(ParticleTypes.SWEEP_ATTACK, px, this.getY() + 1.4, pz, 1, 0, 0, 0, 0);
-            sl.sendParticles(ParticleTypes.CRIT, px, this.getY() + 1.4, pz, 3, 0.3, 0.3, 0.3, 0.1);
-            if (t == start) {
-                this.level().playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 2.0F, 0.6F);
-            }
+        if (t == start) {
+            this.level().playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 2.0F, spin ? 0.5F : 0.6F);
         }
     }
 
