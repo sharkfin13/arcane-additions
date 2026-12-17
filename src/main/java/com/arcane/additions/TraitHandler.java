@@ -480,7 +480,11 @@ public class TraitHandler {
         List<Trait> traits = get(p);
         List<Integer> ok = new ArrayList<>();
         for (int i = 0; i < traits.size(); i++) {
-            if (shifted(traits.get(i), delta) != null) ok.add(i);
+            Trait c = shifted(traits.get(i), delta);
+            if (c == null) continue;
+            // raising: only a trait whose raised side can really go up (never one where only the lowered side would get worse)
+            if (delta > 0 && c.percent() == traits.get(i).percent()) continue;
+            ok.add(i);
         }
         if (ok.isEmpty()) {
             p.sendSystemMessage(Component.literal("変えられる体質がありません(これ以上変えられないか、体質がない)。").withStyle(ChatFormatting.GRAY));
@@ -491,7 +495,7 @@ public class TraitHandler {
         traits.set(idx, n);
         set(p, traits);
         apply(p);
-        p.sendSystemMessage(Component.literal("体質の数字が" + (delta > 0 ? "上がり" : "下がり") + "ました: ").withStyle(ChatFormatting.GOLD)
+        p.sendSystemMessage(Component.literal("体質の数字が" + (delta > 0 ? "上がり" : "下がり") + "ました(" + (idx + 1) + "番目の体質): ").withStyle(ChatFormatting.GOLD)
                 .append(Component.literal(describe(n)).withStyle(ChatFormatting.YELLOW)));
     }
 
