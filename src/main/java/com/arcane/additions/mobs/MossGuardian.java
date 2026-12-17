@@ -27,19 +27,23 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The Golem (class MossGuardian; the Golem of the old Shapeshift spell, as an enemy): slow, a heavy two-fisted slam,
- * takes less physical damage and cannot be hurt by magic at all.
+ * The Golem (class MossGuardian; the Golem of the old Shapeshift spell, as an enemy): slow, heavy blows, takes less
+ * physical damage and cannot be hurt by magic at all. It has four attacks (see MobAction for their timing): a
+ * two-fisted overhead slam, a right and a left hook (often one right after the other) and an uppercut. The damage
+ * lands on the HIT tick of the motion, so stepping away during the wind-up dodges it.
  */
 public class MossGuardian extends Monster {
-    /** The ticks of rest after a slam before the next one can start (the slam itself takes SLAM_END ticks). */
-    private static final int PUNCH_INTERVAL = 10;
-    /** The slam: both fists are raised for SLAM_HIT ticks, the hit lands then, and the arms come back until SLAM_END. */
-    public static final int SLAM_HIT = 14;
-    public static final int SLAM_END = 28;
-    private static final EntityDataAccessor<Integer> SLAM =
+    /** The ticks of rest after an attack before the next one (a hook is followed by the next blow sooner). */
+    private static final int REST = 12;
+    private static final int COMBO_REST = 2;
+    private static final EntityDataAccessor<Integer> ACT =
+            SynchedEntityData.defineId(MossGuardian.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> ACT_TICK =
             SynchedEntityData.defineId(MossGuardian.class, EntityDataSerializers.INT);
     /** Physical damage taken (the old Golem form took 72%). */
     private static final float PHYSICAL_TAKEN = 0.72F;
+
+    private int lastAct;
 
     public MossGuardian(EntityType<? extends MossGuardian> type, Level level) {
         super(type, level);
@@ -60,52 +64,115 @@ public class MossGuardian extends Monster {
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
-        this.entityData.define(SLAM, 0);
+        this.entityData.define(ACT, 0);
+        this.entityData.define(ACT_TICK, 0);
     }
 
-    /** 0 when not slamming, else the ticks since the slam began (the model animates by it). */
-    public int slamTick() {
-        return this.entityData.get(SLAM);
+    /** The attack being made (MobAction.G_*), 0 for none. */
+    public int actType() {
+        return this.entityData.get(ACT);
     }
 
-    void startSlam() {
-        if (!this.level().isClientSide && slamTick() == 0) {
-            this.entityData.set(SLAM, 1);
-            this.playSound(SoundEvents.IRON_GOLEM_ATTACK, 0.8F, 0.6F);
+    /** The ticks since the attack began (0 = no attack). */
+    public int actTick() {
+        return this.entityData.get(ACT_TICK);
+    }
+
+    boolean busy() {
+        return actTick() > 0;
+    }
+
+    /** Picks the next attack: a hook is often answered by the other hook. */
+    int startAttack() {
+        int type;
+        float r = this.getRandom().nextFloat();
+        if (lastAct == MobAction.G_HOOK_R && r < 0.6F) {
+            type = MobAction.G_HOOK_L;
+        } else if (lastAct == MobAction.G_HOOK_L && r < 0.35F) {
+            type = MobAction.G_UPPER;
+        } else {
+            r = this.getRandom().nextFloat();
+            type = r < 0.35F ? MobAction.G_SLAM : r < 0.65F ? MobAction.G_HOOK_R : r < 0.82F ? MobAction.G_HOOK_L : MobAction.G_UPPER;
         }
+        lastAct = type;
+        this.entityData.set(ACT, type);
+        this.entityData.set(ACT_TICK, 1);
+        this.playSound(SoundEvents.IRON_GOLEM_ATTACK, 0.6F, type == MobAction.G_SLAM ? 0.55F : 0.8F);
+        return (type == MobAction.G_HOOK_R || type == MobAction.G_HOOK_L) ? COMBO_REST : REST;
     }
 
     @Override
     public void aiStep() {
         super.aiStep();
         if (this.level().isClientSide) return;
-        int s = slamTick();
+        int s = actTick();
         if (s <= 0) return;
+        int type = actType();
         s++;
-        if (s == SLAM_HIT) landSlam();
-        if (s > SLAM_END) s = 0;
-        this.entityData.set(SLAM, s);
+        if (s == MobAction.hit(true, type) - MobAction.SNAP) {
+            // the swing itself: a whoosh as the fist starts to move
+            this.playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 0.7F, 0.5F);
+        }
+        if (s == MobAction.hit(true, type)) landBlow(type);
+        if (s > MobAction.end(true, type)) {
+            s = 0;
+            this.entityData.set(ACT, 0);
+        }
+        this.entityData.set(ACT_TICK, s);
     }
 
-    /** The moment of the hit: damage to the target if it is still in reach, dust at the fists. */
-    private void landSlam() {
+    /** The moment of the hit: the target takes the blow if it is still in reach and in front. */
+    private void landBlow(int type) {
+        if (!(this.level() instanceof ServerLevel sl)) return;
+        Vec3 look = Vec3.directionFromRotation(0.0F, this.getYRot());
+        double reach = type == MobAction.G_SLAM ? 3.8 : 3.3;
+        Vec3 fist = this.position().add(look.scale(1.6));
         LivingEntity t = this.getTarget();
-        if (t != null && t.isAlive() && this.distanceToSqr(t) <= 3.8 * 3.8) {
-            this.doHurtTarget(t);
+        boolean hit = false;
+        if (t != null && t.isAlive() && this.distanceToSqr(t) <= reach * reach) {
+            Vec3 to = t.position().subtract(this.position()).multiply(1, 0, 1).normalize();
+            if (to.dot(look) > 0.2) {
+                float base = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE);
+                float mult = switch (type) {
+                    case MobAction.G_SLAM -> 1.3F;
+                    case MobAction.G_UPPER -> 1.0F;
+                    default -> 0.8F;
+                };
+                hit = t.hurt(this.damageSources().mobAttack(this), base * mult);
+                if (hit) {
+                    Vec3 side = new Vec3(-look.z, 0, look.x); // to the golem's right
+                    switch (type) {
+                        case MobAction.G_SLAM -> t.setDeltaMovement(t.getDeltaMovement().add(0, 0.45, 0));
+                        case MobAction.G_UPPER -> {
+                            t.knockback(0.5, -look.x, -look.z);
+                            t.setDeltaMovement(t.getDeltaMovement().add(0, 0.6, 0));
+                        }
+                        // a right hook sends the target to the golem's left, a left hook to its right
+                        // (knockback pushes AWAY from the given direction)
+                        case MobAction.G_HOOK_R -> t.knockback(0.9, side.x, side.z);
+                        default -> t.knockback(0.9, -side.x, -side.z);
+                    }
+                    t.hurtMarked = true;
+                    sl.sendParticles(ParticleTypes.CRIT, t.getX(), t.getY() + t.getBbHeight() * 0.6, t.getZ(),
+                            12, 0.3, 0.3, 0.3, 0.4);
+                    sl.playSound(null, t.getX(), t.getY(), t.getZ(), SoundEvents.PLAYER_ATTACK_STRONG,
+                            this.getSoundSource(), 1.0F, 0.6F);
+                }
+            }
         }
-        if (this.level() instanceof ServerLevel sl) {
-            Vec3 v = this.getViewVector(1.0F);
-            sl.sendParticles(ParticleTypes.POOF, this.getX() + v.x * 1.8, this.getY() + 0.1, this.getZ() + v.z * 1.8,
-                    14, 0.5, 0.1, 0.5, 0.05);
-            sl.playSound(null, this.getX() + v.x * 1.8, this.getY(), this.getZ() + v.z * 1.8,
-                    SoundEvents.GENERIC_EXPLODE, this.getSoundSource(), 0.5F, 1.5F);
+        if (type == MobAction.G_SLAM) {
+            sl.sendParticles(ParticleTypes.POOF, fist.x, this.getY() + 0.1, fist.z, 16, 0.6, 0.1, 0.6, 0.06);
+            sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, fist.x, this.getY() + 0.1, fist.z, 4, 0.4, 0.05, 0.4, 0.01);
+            sl.playSound(null, fist.x, this.getY(), fist.z, SoundEvents.GENERIC_EXPLODE, this.getSoundSource(), 0.5F, 1.4F);
+        } else if (!hit) {
+            sl.sendParticles(ParticleTypes.SWEEP_ATTACK, fist.x, this.getY() + 1.6, fist.z, 1, 0, 0, 0, 0);
         }
     }
 
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
-        this.goalSelector.addGoal(2, new SlamGoal(this));
+        this.goalSelector.addGoal(2, new BlowGoal(this));
         this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.8));
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 10.0F));
         this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
@@ -141,32 +208,31 @@ public class MossGuardian extends Monster {
         this.playSound(SoundEvents.IRON_GOLEM_STEP, 1.0F, 0.9F);
     }
 
-    /** Walks up to the target, then starts the slam (the damage is dealt by the entity when the fists land). */
-    private static class SlamGoal extends MeleeAttackGoal {
+    /** Walks up to the target, then starts an attack (the damage is dealt by the entity when the blow lands). */
+    private static class BlowGoal extends MeleeAttackGoal {
         private final MossGuardian golem;
+        private int rest;
 
-        SlamGoal(MossGuardian golem) {
+        BlowGoal(MossGuardian golem) {
             super(golem, 1.0, false);
             this.golem = golem;
         }
 
         @Override
-        protected int getAttackInterval() {
-            return this.adjustedTickDelay(PUNCH_INTERVAL);
-        }
-
-        @Override
         protected void checkAndPerformAttack(LivingEntity target, double distSqr) {
-            if (golem.slamTick() > 0) return;
-            if (distSqr <= this.getAttackReachSqr(target) && this.isTimeToAttack()) {
-                this.resetAttackCooldown();
-                golem.startSlam();
+            if (golem.busy()) return;
+            if (rest > 0) {
+                rest--;
+                return;
+            }
+            if (distSqr <= this.getAttackReachSqr(target)) {
+                rest = golem.startAttack();
             }
         }
 
         @Override
         public void tick() {
-            if (golem.slamTick() > 0) {
+            if (golem.busy()) {
                 LivingEntity t = golem.getTarget();
                 if (t != null) golem.getLookControl().setLookAt(t, 30.0F, 30.0F);
                 golem.getNavigation().stop();

@@ -29,16 +29,16 @@ import net.minecraft.world.phys.Vec3;
 import java.util.EnumSet;
 
 /**
- * The Sorceress (class AmethystWitch; the Witch of the old Shapeshift spell, as an enemy): small, a weak punch, takes
- * more physical damage, and fights with magic bolts from a distance that hurt more than a normal mob's ranged attack.
- * A bolt takes a moment to gather (CAST_FIRE ticks, with sparks at her hands) before it leaves.
+ * The Sorceress (class AmethystWitch; the Witch of the old Shapeshift spell, as an enemy): small, takes more physical
+ * damage, and fights with magic bolts from a distance. A bolt is either gathered with both hands (slower) or flung
+ * from the right hand raised out to the side (quicker). Up close she pushes the target away with a burst from her palm. See MobAction for the
+ * timing; the bolt leaves (and the palm lands) on the HIT tick.
  */
 public class AmethystWitch extends Monster {
-    /** 0 when not casting, else the ticks since the cast began: the bolt leaves at CAST_FIRE, the arms are down at CAST_END. */
-    private static final EntityDataAccessor<Integer> CAST =
+    private static final EntityDataAccessor<Integer> ACT =
             SynchedEntityData.defineId(AmethystWitch.class, EntityDataSerializers.INT);
-    public static final int CAST_FIRE = 12;
-    public static final int CAST_END = 26;
+    private static final EntityDataAccessor<Integer> ACT_TICK =
+            SynchedEntityData.defineId(AmethystWitch.class, EntityDataSerializers.INT);
     /** Physical damage taken (the old Witch form took 130%). */
     private static final float PHYSICAL_TAKEN = 1.30F;
     /** The damage of one magic bolt. */
@@ -60,27 +60,35 @@ public class AmethystWitch extends Monster {
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
-        this.entityData.define(CAST, 0);
+        this.entityData.define(ACT, 0);
+        this.entityData.define(ACT_TICK, 0);
     }
 
-    /** The ticks since the cast began (0 = not casting); the model animates by it. */
-    public int castTick() {
-        return this.entityData.get(CAST);
+    /** The motion being made (MobAction.W_*), 0 for none. */
+    public int actType() {
+        return this.entityData.get(ACT);
+    }
+
+    /** The ticks since the motion began (0 = none). */
+    public int actTick() {
+        return this.entityData.get(ACT_TICK);
     }
 
     public boolean isCasting() {
-        return castTick() > 0;
+        return actTick() > 0;
     }
 
-    void startCast() {
-        if (!this.level().isClientSide && castTick() == 0) this.entityData.set(CAST, 1);
+    void start(int type) {
+        if (this.level().isClientSide || actTick() > 0) return;
+        this.entityData.set(ACT, type);
+        this.entityData.set(ACT_TICK, 1);
     }
 
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(1, new BoltGoal(this));
-        this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.0, false));
+        this.goalSelector.addGoal(2, new PalmGoal(this));
         this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.8));
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 12.0F));
         this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
@@ -92,23 +100,51 @@ public class AmethystWitch extends Monster {
     public void aiStep() {
         super.aiStep();
         if (this.level().isClientSide) return;
-        int s = castTick();
+        int s = actTick();
         if (s <= 0) return;
+        int type = actType();
+        int hit = MobAction.hit(false, type);
         s++;
-        if (s < CAST_FIRE && s % 2 == 0 && this.level() instanceof ServerLevel sl) {
-            // the spell gathers in front of her hands
-            Vec3 v = this.getViewVector(1.0F);
-            sl.sendParticles(ParticleTypes.ENCHANT, this.getX() + v.x * 0.7, this.getY() + 1.0, this.getZ() + v.z * 0.7,
-                    3, 0.2, 0.2, 0.2, 0.3);
-            sl.sendParticles(ParticleTypes.WITCH, this.getX() + v.x * 0.7, this.getY() + 1.0, this.getZ() + v.z * 0.7,
-                    1, 0.1, 0.1, 0.1, 0.0);
+        if (type != MobAction.W_PALM && s < hit && s % 2 == 0 && this.level() instanceof ServerLevel sl) {
+            // the spell gathers at her hands (at the raised right hand for the one-handed cast)
+            Vec3 v = Vec3.directionFromRotation(0.0F, this.getYRot());
+            Vec3 right = new Vec3(-v.z, 0, v.x);
+            boolean one = type == MobAction.W_CAST_ONE;
+            double up = one ? 1.25 : 1.0;
+            double fwd = one ? 0.3 : 0.7;
+            double side = one ? 0.6 : 0.0;
+            double px = this.getX() + v.x * fwd + right.x * side, pz = this.getZ() + v.z * fwd + right.z * side;
+            sl.sendParticles(ParticleTypes.ENCHANT, px, this.getY() + up, pz, 3, 0.2, 0.2, 0.2, 0.3);
+            sl.sendParticles(ParticleTypes.WITCH, px, this.getY() + up, pz, 1, 0.1, 0.1, 0.1, 0.0);
         }
-        if (s == CAST_FIRE) {
+        if (s == hit) {
             LivingEntity t = this.getTarget();
-            if (t != null && t.isAlive() && this.getSensing().hasLineOfSight(t)) castBolt(t);
+            if (type == MobAction.W_PALM) {
+                palm(t);
+            } else if (t != null && t.isAlive() && this.getSensing().hasLineOfSight(t)) {
+                castBolt(t);
+            }
         }
-        if (s > CAST_END) s = 0;
-        this.entityData.set(CAST, s);
+        if (s > MobAction.end(false, type)) {
+            s = 0;
+            this.entityData.set(ACT, 0);
+        }
+        this.entityData.set(ACT_TICK, s);
+    }
+
+    /** The palm burst: a small hit that throws the target back, so she can get her distance again. */
+    private void palm(LivingEntity t) {
+        if (!(this.level() instanceof ServerLevel sl)) return;
+        Vec3 v = Vec3.directionFromRotation(0.0F, this.getYRot());
+        sl.sendParticles(ParticleTypes.WITCH, this.getX() + v.x * 0.9, this.getY() + 1.0, this.getZ() + v.z * 0.9,
+                12, 0.25, 0.25, 0.25, 0.1);
+        sl.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.EVOKER_CAST_SPELL, SoundSource.HOSTILE, 0.8F, 1.8F);
+        if (t == null || !t.isAlive() || this.distanceToSqr(t) > 3.2 * 3.2) return;
+        if (t.hurt(this.damageSources().mobAttack(this), (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE))) {
+            t.knockback(1.2, -v.x, -v.z);
+            t.setDeltaMovement(t.getDeltaMovement().add(0, 0.25, 0));
+            t.hurtMarked = true;
+        }
     }
 
     @Override
@@ -177,7 +213,7 @@ public class AmethystWitch extends Monster {
             LivingEntity t = witch.getTarget();
             if (t == null) return;
             witch.getLookControl().setLookAt(t, 30.0F, 30.0F);
-            if (witch.castTick() > 0) {
+            if (witch.actTick() > 0) {
                 witch.getNavigation().stop();
                 return;
             }
@@ -188,9 +224,44 @@ public class AmethystWitch extends Monster {
                 witch.getNavigation().stop();
             }
             if (--cooldown <= 0) {
-                witch.startCast();
+                witch.start(witch.getRandom().nextBoolean() ? MobAction.W_CAST_TWO : MobAction.W_CAST_ONE);
                 cooldown = 7 + witch.getRandom().nextInt(25);
             }
+        }
+    }
+
+    /** Close by: walks in and pushes the target away with the palm burst. */
+    private static class PalmGoal extends MeleeAttackGoal {
+        private final AmethystWitch witch;
+        private int rest;
+
+        PalmGoal(AmethystWitch witch) {
+            super(witch, 1.0, false);
+            this.witch = witch;
+        }
+
+        @Override
+        protected void checkAndPerformAttack(LivingEntity target, double distSqr) {
+            if (witch.actTick() > 0) return;
+            if (rest > 0) {
+                rest--;
+                return;
+            }
+            if (distSqr <= this.getAttackReachSqr(target)) {
+                witch.start(MobAction.W_PALM);
+                rest = 14;
+            }
+        }
+
+        @Override
+        public void tick() {
+            if (witch.actTick() > 0) {
+                LivingEntity t = witch.getTarget();
+                if (t != null) witch.getLookControl().setLookAt(t, 30.0F, 30.0F);
+                witch.getNavigation().stop();
+                return;
+            }
+            super.tick();
         }
     }
 }
