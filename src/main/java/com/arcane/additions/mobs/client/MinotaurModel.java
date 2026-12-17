@@ -60,6 +60,7 @@ public class MinotaurModel extends GeoModel<LabyrinthMinotaur> {
     public void setCustomAnimations(LabyrinthMinotaur e, long instanceId, AnimationState<LabyrinthMinotaur> animationState) {
         super.setCustomAnimations(e, instanceId, animationState);
 
+        CoreGeoBone root = this.getAnimationProcessor().getBone("root");
         CoreGeoBone legL = this.getAnimationProcessor().getBone("leg_l");
         CoreGeoBone legR = this.getAnimationProcessor().getBone("leg_r");
         CoreGeoBone body = this.getAnimationProcessor().getBone("body");
@@ -204,45 +205,51 @@ public class MinotaurModel extends GeoModel<LabyrinthMinotaur> {
             axeSpin = -0.7F * w;
         }
 
-        // ---- the sweep: coil to the right, whip the axe flat across the front, (enraged: and back again) ----
+        // ---- the sweep (same timing as the Epic Fight one). Coil: sink deep with the weight back, the upper body wound
+        // far to the right, the axe raised behind, the left hand pointing at the target (trembling with the strain).
+        // Release (hits at ticks 17-24): body first, the arm trails and then catches up (a whip), a lunge forward.
+        // Follow-through past the left. Enraged: the swing carries on into a full spin (hits at ticks 26-38). ----
+        float spin = 0.0F;
+        float bodyZ = 0.0F;
         if (state == LabyrinthMinotaur.SWEEP) {
             float st = inState;
-            float coil = smooth(seg(st, 0.0F, 14.0F));
-            float sw1 = ease(seg(st, 17.0F, 24.0F));
-            float yawS = lerp(0.0F, -1.15F, coil);
-            yawS = lerp(yawS, 1.4F, sw1);
-            float lag; // the arm trails behind the turning body, then catches up and overshoots a little
-            float lag1 = (1.0F - smooth(seg(st, 17.0F, 25.0F) * 1.4F)) * -0.75F;
+            float coil = smooth(seg(st, 2.0F, 12.5F));
+            float whip = ease(seg(st, 17.0F, 24.0F));
+            float follow = smooth(seg(st, 24.0F, 26.5F));
+            float tremble = (st > 10.0F && st < 17.0F) ? Mth.sin(t * 3.7F) * 0.03F : 0.0F;
+            float yawS = lerp(0.0F, -1.25F, coil);
+            yawS = lerp(yawS, 1.45F, whip) + 0.3F * follow;
+            float back; // 1 = back to the standing pose
             if (!enraged) {
-                yawS = lerp(yawS, 0.0F, smooth(seg(st, 26.0F, 48.0F)));
-                lag = lag1 + Mth.sin(seg(st, 24.0F, 34.0F) * Mth.PI) * 0.22F;
+                back = smooth(seg(st, 32.0F, 48.0F));
             } else {
-                yawS = lerp(yawS, 1.15F, smooth(seg(st, 24.0F, 33.0F)));
-                float sw2 = ease(seg(st, 33.0F, 40.0F));
-                yawS = lerp(yawS, -1.3F, sw2);
-                yawS = lerp(yawS, 0.0F, smooth(seg(st, 41.0F, 48.0F)));
-                float lag2 = (1.0F - smooth(seg(st, 33.0F, 41.0F) * 1.4F)) * 0.75F;
-                lag = st < 30.0F ? lag1 + Mth.sin(seg(st, 24.0F, 30.0F) * Mth.PI) * 0.2F : lag2;
+                spin = (float) (Math.PI * 2.0) * smooth(seg(st, 26.0F, 38.0F));
+                back = smooth(seg(st, 40.0F, 48.0F));
             }
-            float act = smooth(seg(st, 0.0F, 12.0F)) * (1.0F - smooth(seg(st, enraged ? 40.0F : 34.0F, 48.0F)));
-            float arc = Mth.sin(Mth.clamp((st - 17.0F) / 7.0F, 0.0F, 1.0F) * Mth.PI);
+            yawS = lerp(yawS, 0.0F, back);
+            float act = smooth(seg(st, 0.0F, 8.0F)) * (1.0F - back);
+            // the arm trails behind the turning body in the release, then catches up and overshoots a little
+            float lag = lerp(-0.55F, 0.0F, smooth(seg(st, 17.0F, 23.0F))) * coil
+                    + Mth.sin(seg(st, 22.0F, 30.0F) * Mth.PI) * 0.25F;
+            float spinOut = enraged ? Mth.sin(seg(st, 26.0F, 38.0F) * Mth.PI) : 0.0F; // arms flung out in the spin
 
-            bodyYaw = yawS * 0.4F * act;
-            torsoY += yawS * 0.6F * act;
-            torsoX += (0.12F - 0.1F * arc) * act;
-            bodyY -= (1.3F - 0.6F * arc) * act;
-            armRx = lerp(armRx, 1.4F + 0.1F * arc, act);
-            armRy = lag * act;
-            armRz = lerp(armRz, -0.1F, act);
-            foreRx = lerp(foreRx, 0.08F, act);
-            armLx = lerp(armLx, 0.6F, act);
-            armLz = lerp(armLz, -0.55F - 0.2F * arc, act);
+            bodyYaw = yawS * 0.45F * act;
+            torsoY += yawS * 0.55F * act;
+            torsoX += (0.08F * coil - 0.28F * whip) * act;
+            bodyY -= (2.4F * coil + 0.4F * whip + 0.6F * spinOut) * act;
+            bodyZ = (1.0F * coil - 2.8F * whip + 1.2F * spinOut) * act;
+            armRx = lerp(armRx, lerp(1.9F, 1.45F, whip), act);
+            armRy = (lag + tremble) * act;
+            armRz = lerp(armRz, -0.1F - 0.2F * spinOut, act);
+            foreRx = lerp(foreRx, lerp(0.6F, 0.04F, ease(seg(st, 17.0F, 21.0F))), act);
+            armLx = lerp(armLx, lerp(1.35F, 0.35F, whip), act);
+            armLz = lerp(armLz, lerp(-0.1F, -1.0F, whip) - 0.2F * spinOut, act);
             axeTotal = lerp(axeTotal, -1.5F, act);
             axeZ = lerp(axeZ, 0.0F, act);
             axeSpin = lerp(axeSpin, 1.5708F, act); // blades flat, edge leading
-            legRx = lerp(legRx, 0.35F, act);
-            legLx = lerp(legLx, -0.35F, act);
-            headX += 0.1F * act;
+            legRx = lerp(legRx, lerp(-0.5F, -0.7F, whip), act);
+            legLx = lerp(legLx, lerp(0.45F, 0.8F, whip), act);
+            headX += (0.15F * coil - 0.05F * whip) * act;
         }
 
         // ---- head: look where the boss looks ----
@@ -286,7 +293,8 @@ public class MinotaurModel extends GeoModel<LabyrinthMinotaur> {
 
         rot(legR, legRx, 0.0F, 0.0F);
         rot(legL, legLx, 0.0F, 0.0F);
-        pos(body, Mth.sin(t * 3.0F) * 0.5F * roar, bodyY, 0.0F);
+        rot(root, 0.0F, spin, 0.0F);
+        pos(body, Mth.sin(t * 3.0F) * 0.5F * roar, bodyY, bodyZ);
         rot(body, 0.0F, bodyYaw, 0.0F);
         rot(torso, torsoX, torsoY, torsoZ);
         rot(head, headX, headY, 0.0F);
