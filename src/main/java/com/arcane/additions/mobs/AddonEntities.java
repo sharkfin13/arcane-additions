@@ -101,24 +101,31 @@ public class AddonEntities {
     }
 
     /**
-     * Very rarely (one natural spawn in ten) a Moss Guardian or an Amethyst Witch comes with two more of its kind,
-     * three together. Called from finalizeSpawn of those mobs; the extra ones are spawned with another spawn type, so
-     * they never start another pack.
+     * Very rarely (one natural Moss Guardian or Amethyst Witch spawn in twenty) the three come together: the Golem, the
+     * Sorceress and the Labyrinth Minotaur, one of each. Called from finalizeSpawn of the Golem and the Sorceress; the
+     * other two are spawned with another spawn type, so they never start another pack. No pack when a Minotaur is
+     * already within 96 blocks (there is only ever one around).
      */
     public static void maybePack(Mob first, net.minecraft.world.level.ServerLevelAccessor level, MobSpawnType reason) {
-        if (reason != MobSpawnType.NATURAL || first.getRandom().nextInt(10) != 0) return;
-        for (int i = 0; i < 2; i++) {
-            double x = first.getX() + (first.getRandom().nextDouble() - 0.5) * 8.0;
-            double z = first.getZ() + (first.getRandom().nextDouble() - 0.5) * 8.0;
-            net.minecraft.core.BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                    net.minecraft.core.BlockPos.containing(x, first.getY(), z));
-            if (Math.abs(top.getY() - first.getY()) > 4 || !level.canSeeSky(top)) continue;
-            Mob extra = (Mob) first.getType().create(level.getLevel());
-            if (extra == null) continue;
-            extra.moveTo(top.getX() + 0.5, top.getY(), top.getZ() + 0.5, first.getRandom().nextFloat() * 360F, 0F);
-            if (!level.noCollision(extra)) continue;
-            extra.finalizeSpawn(level, level.getCurrentDifficultyAt(top), MobSpawnType.EVENT, null, null);
-            level.addFreshEntityWithPassengers(extra);
+        if (reason != MobSpawnType.NATURAL || first.getRandom().nextInt(20) != 0) return;
+        if (!level.getEntitiesOfClass(LabyrinthMinotaur.class, new AABB(first.blockPosition()).inflate(96)).isEmpty()) return;
+        java.util.List<EntityType<? extends Mob>> kinds = java.util.List.of(MINOTAUR.get(), MOSS_GUARDIAN.get(), AMETHYST_WITCH.get());
+        for (EntityType<? extends Mob> kind : kinds) {
+            if (kind == first.getType()) continue;
+            for (int attempt = 0; attempt < 6; attempt++) {
+                double a = first.getRandom().nextDouble() * Math.PI * 2.0;
+                double r = 3.5 + first.getRandom().nextDouble() * 3.5;
+                net.minecraft.core.BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                        net.minecraft.core.BlockPos.containing(first.getX() + Math.cos(a) * r, first.getY(), first.getZ() + Math.sin(a) * r));
+                if (Math.abs(top.getY() - first.getY()) > 4 || !level.canSeeSky(top)) continue;
+                Mob extra = kind.create(level.getLevel());
+                if (extra == null) break;
+                extra.moveTo(top.getX() + 0.5, top.getY(), top.getZ() + 0.5, first.getRandom().nextFloat() * 360F, 0F);
+                if (!level.noCollision(extra)) continue;
+                extra.finalizeSpawn(level, level.getCurrentDifficultyAt(top), MobSpawnType.EVENT, null, null);
+                level.addFreshEntityWithPassengers(extra);
+                break;
+            }
         }
     }
 }
