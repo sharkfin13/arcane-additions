@@ -99,5 +99,13 @@
   "ui.arcane_additions.cloak.effect": "The sounds and vibrations you make are gone (the silence follows you)",
   "ui.arcane_additions.cloak.started": "Soundless Cloak: your sounds are gone for %s s",
   "ui.arcane_additions.cloak.inside": "Soundless Cloak (%s s left)",
-  "ui.arcane_additions.cloak.ended": "The Soundless Cloak wore off"
+  "ui.arcane_additions.cloak.ended": "The Soundless Cloak wore off",
+  "spell.arcane_additions.amanojaku": "Amanojaku",
+  "spell.arcane_additions.amanojaku.desc": "While it lasts, the buffs and debuffs of your traits swap places: buffs become debuffs and debuffs become buffs.",
+  "spell.arcane_additions.amanojaku.guide": "Cast it and your traits are turned inside out for a while. A stat that was raised is lowered by the same amount, and a stat that was lowered is raised, each inside the limit of the stat on its new side (for example max health can only be lowered by 95%, height by 50%). Allergies do nothing meanwhile. It cannot be cast without a trait, and then costs no mana. Casting it again restarts the time; a higher level lasts longer. In this addon the only ways to get it are the scrolls of the creative tab and the Random Scroll (it has no recipe and no drops of its own).",
+  "ui.arcane_additions.amanojaku.effect": "Swaps the buffs and debuffs of your traits (allergies are off)",
+  "ui.arcane_additions.amanojaku.need": "You have no traits",
+  "ui.arcane_additions.amanojaku.started": "Amanojaku: your trait buffs and debuffs are swapped for %s seconds",
+  "ui.arcane_additions.amanojaku.on": "(Amanojaku is on: buffs and debuffs are swapped)",
+  "ui.arcane_additions.amanojaku.ended": "Amanojaku wore off: your traits are back to normal"
 }

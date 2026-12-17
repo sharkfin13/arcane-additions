@@ -26,11 +26,12 @@ public class AddonSpells {
     public static final RegistryObject<AbstractSpell> SOUNDLESS_CLOAK = SPELLS.register("soundless_cloak", SoundlessCloakSpell::new);
     public static final RegistryObject<AbstractSpell> VENOM_CHALICE = SPELLS.register("venom_chalice", VenomChaliceSpell::new);
     public static final RegistryObject<AbstractSpell> REWRITE = SPELLS.register("rewrite", RewriteSpell::new);
+    public static final RegistryObject<AbstractSpell> AMANOJAKU = SPELLS.register("amanojaku", AmanojakuSpell::new);
 
     /** Every spell of this addon, in display order (used for the creative tab). */
     public static List<RegistryObject<AbstractSpell>> all() {
         return List.of(BORROWED_TIME, OVERCHARGE, RESONANCE_STAKE, LIFE_SWAP,
-                PRICE_OF_SILENCE, MIMIC, CHRONO_ANCHOR, PLAY_DEAD, SOUNDLESS_VEIL, SOUNDLESS_CLOAK, VENOM_CHALICE, REWRITE);
+                PRICE_OF_SILENCE, MIMIC, CHRONO_ANCHOR, PLAY_DEAD, SOUNDLESS_VEIL, SOUNDLESS_CLOAK, VENOM_CHALICE, REWRITE, AMANOJAKU);
     }
 
     public static void register(IEventBus bus) {
