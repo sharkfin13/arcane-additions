@@ -50,6 +50,7 @@ import java.util.function.Supplier;
  * pufferfish, golden apples and the enchanted golden apple move the amounts or remove one side (pufferfish with
  * Weakness removes the raised side); a golden carrot with Regeneration removes a whole trait. Rotten flesh, pufferfish
  * and a golden apple, eaten with both Regeneration and Weakness, give one new trait (without a limit on the number).
+ * The Amanojaku spell turns every trait inside out for a while (see isFlipped and startFlip).
  * Stored on the player under Forge's "PlayerPersisted" tag, so it survives death.
  * Commands: /traits, /traits help, and (OP) /traits [targets], /traits reroll [0|1|2], /traits reroll targets 0|1|2.
  * Targets are ordinary selectors (@p, @a, @s, @r, a player name).
@@ -131,6 +132,8 @@ public class TraitHandler {
     private static final String KEY_LIST = "aa_traits_v2";
     private static final String KEY_SLOTS = "aa_traits_v2_slots";
     private static final String KEY_ROLLED = "aa_traits_v2_rolled";
+    /** The game time until which the Amanojaku spell is on (0 = it is not). */
+    private static final String KEY_FLIP = "aa_amanojaku_until";
 
     private static CompoundTag persisted(Player p) {
         CompoundTag root = p.getPersistentData();
@@ -254,10 +257,27 @@ public class TraitHandler {
 
     /** Does this player have the given allergy (ALLERGY_IRON and so on)? */
     public static boolean hasAllergy(Player p, int kind) {
+        if (isFlipped(p)) return false; // the Amanojaku spell turns an allergy into nothing at all
         for (Trait t : get(p)) {
             if (t.allergy() == kind) return true;
         }
         return false;
+    }
+
+    /** Is the Amanojaku spell on for this player (every buff is a debuff and every debuff a buff)? */
+    public static boolean isFlipped(Player p) {
+        return persisted(p).getLong(KEY_FLIP) > p.level().getGameTime();
+    }
+
+    /** Does this player have at least one trait? (only meaningful on the server) */
+    public static boolean hasTraits(Player p) {
+        return !get(p).isEmpty();
+    }
+
+    /** The Amanojaku spell: for the given ticks the traits of the player are turned inside out. */
+    public static void startFlip(ServerPlayer p, int ticks) {
+        persisted(p).putLong(KEY_FLIP, p.level().getGameTime() + ticks);
+        apply(p);
     }
 
     /** "バフ: A が 20% 上がる / デバフ: B が 20% 下がる" (or the debuff first), or an allergy as the debuff. */
@@ -285,6 +305,9 @@ public class TraitHandler {
             return;
         }
         p.sendSystemMessage(Component.literal(fresh ? "体質を授かった:" : "あなたの体質:").withStyle(ChatFormatting.GOLD));
+        if (isFlipped(p)) {
+            p.sendSystemMessage(Component.translatable("ui.arcane_additions.amanojaku.on").withStyle(ChatFormatting.LIGHT_PURPLE));
+        }
         for (Trait t : traits) {
             p.sendSystemMessage(Component.literal("  - " + describe(t)).withStyle(ChatFormatting.YELLOW));
         }
@@ -295,6 +318,7 @@ public class TraitHandler {
     /** Puts the traits' modifiers on the player (transient, so this is repeated on login and every second). */
     private static void apply(ServerPlayer p) {
         List<Trait> traits = get(p);
+        boolean flip = isFlipped(p);
         // the traits of the changing combos have no limit: go over every slot that was ever used (so that the modifiers of
         // a slot that is empty now are taken off)
         int slots = Math.max(traits.size(), persisted(p).getInt(KEY_SLOTS));
@@ -305,11 +329,13 @@ public class TraitHandler {
                 double value = 0;
                 if (t != null && (i == t.buff() || i == t.debuff())) {
                     boolean up = i == t.buff();
+                    // the Amanojaku spell turns the raised stat into a lowered one and the other way round
+                    boolean raised = up != flip;
                     Stat s = ALL[i];
-                    // never past the limit of the stat (max health must never reach zero, whatever is stored)
-                    int percent = up ? Math.min(t.percent(), s.buffMax()) : Math.min(t.debuffPercent(), s.debuffMax());
+                    // never past the limit of the stat on the side it is on now (max health must never reach zero, whatever is stored)
+                    int percent = Math.min(up ? t.percent() : t.debuffPercent(), raised ? s.buffMax() : s.debuffMax());
                     double amount = percent / 100.0 * (s.additive() ? 3.0 : 1.0);
-                    value = up ? amount : -amount;
+                    value = raised ? amount : -amount;
                 }
                 setModifier(p, slot, ALL[i], value);
             }
@@ -367,7 +393,13 @@ public class TraitHandler {
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent e) {
         if (e.phase != TickEvent.Phase.END || !(e.player instanceof ServerPlayer sp)) return;
-        if (sp.level().getGameTime() % 20 == 0) apply(sp);
+        if (sp.level().getGameTime() % 20 == 0) {
+            apply(sp);
+            if (persisted(sp).getLong(KEY_FLIP) != 0L && !isFlipped(sp)) {
+                persisted(sp).putLong(KEY_FLIP, 0L);
+                sp.sendSystemMessage(Component.translatable("ui.arcane_additions.amanojaku.ended").withStyle(ChatFormatting.GRAY));
+            }
+        }
     }
 
     /** The mining speed trait: the speed of breaking blocks is multiplied (this event runs on both sides). */
