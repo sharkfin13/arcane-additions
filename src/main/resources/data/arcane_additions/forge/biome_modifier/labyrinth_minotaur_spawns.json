@@ -7,9 +7,7 @@
     "minecraft:desert",
     "minecraft:savanna",
     "minecraft:savanna_plateau",
-    "minecraft:windswept_savanna",
-    "minecraft:dripstone_caves",
-    "minecraft:lush_caves"
+    "minecraft:windswept_savanna"
   ],
   "spawners": {
     "type": "arcane_additions:labyrinth_minotaur",
