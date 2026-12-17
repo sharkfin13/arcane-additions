@@ -79,10 +79,46 @@ public class AddonEntities {
                     return true;
                 },
                 SpawnPlacementRegisterEvent.Operation.OR);
-        // the Moss Guardian and the Amethyst Witch spawn like ordinary monsters (in the dark, on the ground)
+        // the Moss Guardian and the Amethyst Witch: ordinary monster rules (dark enough), but on the surface only
+        // (open sky above, so never in caves); natural spawns only. Spawn eggs and /summon are not affected.
         event.register(MOSS_GUARDIAN.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                net.minecraft.world.entity.monster.Monster::checkMonsterSpawnRules, SpawnPlacementRegisterEvent.Operation.OR);
+                AddonEntities::surfaceMonster, SpawnPlacementRegisterEvent.Operation.OR);
         event.register(AMETHYST_WITCH.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                net.minecraft.world.entity.monster.Monster::checkMonsterSpawnRules, SpawnPlacementRegisterEvent.Operation.OR);
+                AddonEntities::surfaceMonster, SpawnPlacementRegisterEvent.Operation.OR);
+    }
+
+    private static boolean surfaceMonster(EntityType<? extends Mob> type, net.minecraft.world.level.ServerLevelAccessor level,
+                                          MobSpawnType reason, net.minecraft.core.BlockPos pos,
+                                          net.minecraft.util.RandomSource random) {
+        if (!net.minecraft.world.entity.monster.Monster.checkMonsterSpawnRules(
+                (EntityType<? extends net.minecraft.world.entity.monster.Monster>) type, level, reason, pos, random)) {
+            return false;
+        }
+        if (reason == MobSpawnType.NATURAL || reason == MobSpawnType.CHUNK_GENERATION) {
+            return level.canSeeSky(pos);
+        }
+        return true;
+    }
+
+    /**
+     * Very rarely (one natural spawn in ten) a Moss Guardian or an Amethyst Witch comes with two more of its kind,
+     * three together. Called from finalizeSpawn of those mobs; the extra ones are spawned with another spawn type, so
+     * they never start another pack.
+     */
+    public static void maybePack(Mob first, net.minecraft.world.level.ServerLevelAccessor level, MobSpawnType reason) {
+        if (reason != MobSpawnType.NATURAL || first.getRandom().nextInt(10) != 0) return;
+        for (int i = 0; i < 2; i++) {
+            double x = first.getX() + (first.getRandom().nextDouble() - 0.5) * 8.0;
+            double z = first.getZ() + (first.getRandom().nextDouble() - 0.5) * 8.0;
+            net.minecraft.core.BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                    net.minecraft.core.BlockPos.containing(x, first.getY(), z));
+            if (Math.abs(top.getY() - first.getY()) > 4 || !level.canSeeSky(top)) continue;
+            Mob extra = (Mob) first.getType().create(level.getLevel());
+            if (extra == null) continue;
+            extra.moveTo(top.getX() + 0.5, top.getY(), top.getZ() + 0.5, first.getRandom().nextFloat() * 360F, 0F);
+            if (!level.noCollision(extra)) continue;
+            extra.finalizeSpawn(level, level.getCurrentDifficultyAt(top), MobSpawnType.EVENT, null, null);
+            level.addFreshEntityWithPassengers(extra);
+        }
     }
 }

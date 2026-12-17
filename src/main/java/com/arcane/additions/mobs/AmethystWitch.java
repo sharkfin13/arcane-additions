@@ -408,4 +408,14 @@ public class AmethystWitch extends Monster {
             super.tick();
         }
     }
+
+    @Override
+    public net.minecraft.world.entity.SpawnGroupData finalizeSpawn(net.minecraft.world.level.ServerLevelAccessor level,
+            net.minecraft.world.DifficultyInstance difficulty, net.minecraft.world.entity.MobSpawnType reason,
+            @org.jetbrains.annotations.Nullable net.minecraft.world.entity.SpawnGroupData data,
+            @org.jetbrains.annotations.Nullable net.minecraft.nbt.CompoundTag tag) {
+        net.minecraft.world.entity.SpawnGroupData out = super.finalizeSpawn(level, difficulty, reason, data, tag);
+        AddonEntities.maybePack(this, level, reason);
+        return out;
+    }
 }
