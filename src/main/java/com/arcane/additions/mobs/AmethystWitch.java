@@ -29,18 +29,20 @@ import net.minecraft.world.phys.Vec3;
 import java.util.EnumSet;
 
 /**
- * The Amethyst Witch (the Witch of the old Shapeshift spell, as an enemy): small, a weak punch, takes more physical
- * damage, and fights with magic bolts from a distance that hurt more than a normal mob's ranged attack.
+ * The Sorceress (class AmethystWitch; the Witch of the old Shapeshift spell, as an enemy): small, a weak punch, takes
+ * more physical damage, and fights with magic bolts from a distance that hurt more than a normal mob's ranged attack.
+ * A bolt takes a moment to gather (CAST_FIRE ticks, with sparks at her hands) before it leaves.
  */
 public class AmethystWitch extends Monster {
-    private static final EntityDataAccessor<Boolean> CASTING =
-            SynchedEntityData.defineId(AmethystWitch.class, EntityDataSerializers.BOOLEAN);
+    /** 0 when not casting, else the ticks since the cast began: the bolt leaves at CAST_FIRE, the arms are down at CAST_END. */
+    private static final EntityDataAccessor<Integer> CAST =
+            SynchedEntityData.defineId(AmethystWitch.class, EntityDataSerializers.INT);
+    public static final int CAST_FIRE = 12;
+    public static final int CAST_END = 26;
     /** Physical damage taken (the old Witch form took 130%). */
     private static final float PHYSICAL_TAKEN = 1.30F;
     /** The damage of one magic bolt. */
     private static final float BOLT_DAMAGE = 8.0F;
-
-    private int castTicks;
 
     public AmethystWitch(EntityType<? extends AmethystWitch> type, Level level) {
         super(type, level);
@@ -58,12 +60,20 @@ public class AmethystWitch extends Monster {
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
-        this.entityData.define(CASTING, false);
+        this.entityData.define(CAST, 0);
     }
 
-    /** True for a moment after each bolt (the model raises its arms). */
+    /** The ticks since the cast began (0 = not casting); the model animates by it. */
+    public int castTick() {
+        return this.entityData.get(CAST);
+    }
+
     public boolean isCasting() {
-        return this.entityData.get(CASTING);
+        return castTick() > 0;
+    }
+
+    void startCast() {
+        if (!this.level().isClientSide && castTick() == 0) this.entityData.set(CAST, 1);
     }
 
     @Override
@@ -81,9 +91,24 @@ public class AmethystWitch extends Monster {
     @Override
     public void aiStep() {
         super.aiStep();
-        if (!this.level().isClientSide && castTicks > 0 && --castTicks == 0) {
-            this.entityData.set(CASTING, false);
+        if (this.level().isClientSide) return;
+        int s = castTick();
+        if (s <= 0) return;
+        s++;
+        if (s < CAST_FIRE && s % 2 == 0 && this.level() instanceof ServerLevel sl) {
+            // the spell gathers in front of her hands
+            Vec3 v = this.getViewVector(1.0F);
+            sl.sendParticles(ParticleTypes.ENCHANT, this.getX() + v.x * 0.7, this.getY() + 1.0, this.getZ() + v.z * 0.7,
+                    3, 0.2, 0.2, 0.2, 0.3);
+            sl.sendParticles(ParticleTypes.WITCH, this.getX() + v.x * 0.7, this.getY() + 1.0, this.getZ() + v.z * 0.7,
+                    1, 0.1, 0.1, 0.1, 0.0);
         }
+        if (s == CAST_FIRE) {
+            LivingEntity t = this.getTarget();
+            if (t != null && t.isAlive() && this.getSensing().hasLineOfSight(t)) castBolt(t);
+        }
+        if (s > CAST_END) s = 0;
+        this.entityData.set(CAST, s);
     }
 
     @Override
@@ -95,8 +120,6 @@ public class AmethystWitch extends Monster {
     /** One magic bolt: a line of purple sparks to the target, and the damage at once. */
     void castBolt(LivingEntity target) {
         if (!(this.level() instanceof ServerLevel sl)) return;
-        this.entityData.set(CASTING, true);
-        this.castTicks = 14;
         Vec3 from = this.getEyePosition();
         Vec3 to = target.getEyePosition();
         Vec3 d = to.subtract(from);
@@ -154,6 +177,10 @@ public class AmethystWitch extends Monster {
             LivingEntity t = witch.getTarget();
             if (t == null) return;
             witch.getLookControl().setLookAt(t, 30.0F, 30.0F);
+            if (witch.castTick() > 0) {
+                witch.getNavigation().stop();
+                return;
+            }
             double d = witch.distanceToSqr(t);
             if (d > 12.0 * 12.0) {
                 witch.getNavigation().moveTo(t, 1.0);
@@ -161,8 +188,8 @@ public class AmethystWitch extends Monster {
                 witch.getNavigation().stop();
             }
             if (--cooldown <= 0) {
-                witch.castBolt(t);
-                cooldown = 45 + witch.getRandom().nextInt(25);
+                witch.startCast();
+                cooldown = 7 + witch.getRandom().nextInt(25);
             }
         }
     }
