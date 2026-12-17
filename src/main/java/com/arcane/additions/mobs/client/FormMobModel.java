@@ -218,6 +218,7 @@ public class FormMobModel<T extends Mob> extends HumanoidModel<T> {
             aend = MobAction.end(true, type);
             if (type == MobAction.G_SLAM) golemSlam();
             else if (type == MobAction.G_UPPER) golemUpper();
+            else if (type == MobAction.G_JUMP) golemJump();
             else golemHook(type == MobAction.G_HOOK_R ? 1F : -1F);
             if (impact()) { // the whole body shudders on impact
                 body.zRot += Mth.sin(age * 3.1F) * 0.03F;
@@ -279,6 +280,37 @@ public class FormMobModel<T extends Mob> extends HumanoidModel<T> {
         back.xRot += a(-0.05F, 0.25F);
         upDx += side * a(-0.8F, 1.0F);
         upDy += a(0.3F, 0.8F);
+    }
+
+    /**
+     * The jump attack: a deep crouch with the arms swung back, then in the air the arms go high over the head and the
+     * legs tuck, and it comes down fists first (the landing hold and slow rise as in the slam).
+     */
+    private void golemJump() {
+        float s = as;
+        int launch = MobAction.G_JUMP_LAUNCH;
+        float crouch = smooth(s / launch) * (1F - smooth((s - launch) / 3F));
+        float air = s < ahit ? smooth((s - launch) / 4F) : 0F;
+        float fall = s < ahit ? smooth((s - launch - 8F) / 8F) : 0F;
+        float land = 0F;
+        if (s >= ahit) {
+            int held = ahit + MobAction.HOLD + 1;
+            land = s < held ? 1F : 1F - smooth((s - held) / (aend - held));
+        }
+        // arms: swung back in the crouch, over the head in the air, slammed down on the ground at the landing
+        float airArm = lerp(-2.9F, -2.4F, fall);
+        rightArm.xRot = lerp(lerp(lerp(rightArm.xRot, 0.7F, crouch), airArm, air), -1.0F, land);
+        leftArm.xRot = lerp(lerp(lerp(leftArm.xRot, 0.7F, crouch), airArm, air), -1.0F, land);
+        rightArm.zRot += 0.15F * air - 0.2F * land;
+        leftArm.zRot -= 0.15F * air - 0.2F * land;
+        body.xRot += 0.4F * crouch - 0.15F * air + 0.1F * fall * air + 0.55F * land;
+        head.xRot += -0.25F * crouch + 0.1F * air - 0.35F * land;
+        upDy += 3.2F * crouch - 1.2F * air + 3.0F * land;
+        // legs tucked in the air (one forward, one back), wide apart at the landing
+        rightLeg.xRot += -0.7F * air + 0.2F * crouch;
+        leftLeg.xRot += 0.35F * air - 0.2F * crouch;
+        rightLeg.zRot += 0.15F * land;
+        leftLeg.zRot -= 0.15F * land;
     }
 
     /** The uppercut: a deep dip with the right fist low, then the whole body rises and the fist drives up. */
@@ -359,6 +391,18 @@ public class FormMobModel<T extends Mob> extends HumanoidModel<T> {
                 head.xRot += a(-0.15F, 0.0F);
                 allDy += a(-1.0F, -0.4F);
                 tipExtra = a(-0.3F, 0.6F);
+            } else if (type == MobAction.W_SPLIT) {
+                // the split: she rises with her arms spread wide, and flings them open when the illusions appear
+                rightArm.xRot = lerp(rightArm.xRot, -0.4F, a(1F, 1F));
+                leftArm.xRot = lerp(leftArm.xRot, -0.4F, a(1F, 1F));
+                rightArm.yRot = lerp(rightArm.yRot, 0F, a(1F, 1F));
+                leftArm.yRot = lerp(leftArm.yRot, 0F, a(1F, 1F));
+                rightArm.zRot += a(1.0F, 1.7F) + tremble;
+                leftArm.zRot -= a(1.0F, 1.7F) + tremble;
+                body.xRot += a(-0.12F, -0.05F);
+                head.xRot += a(-0.3F, 0.05F);
+                allDy += a(-1.8F, -1.0F);
+                tipExtra = a(-0.45F, 0.5F);
             } else {
                 // the palm burst: the right hand pulls back to the side, then shoves forward with the whole body
                 float br = rightArm.xRot, by = rightArm.yRot;

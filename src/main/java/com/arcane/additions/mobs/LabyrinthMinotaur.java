@@ -42,6 +42,8 @@ import software.bernie.geckolib.core.animation.AnimationController;
 import software.bernie.geckolib.core.animation.RawAnimation;
 import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
+import virtuoel.pehkui.api.ScaleData;
+import virtuoel.pehkui.api.ScaleTypes;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -53,7 +55,7 @@ import java.util.UUID;
  * and syncs. With Epic Fight installed, keyframe animations are played instead (see compat.epicfight).
  * Attacks: Axe Slam (close range, shockwave), Sweep (a wide horizontal axe sweep; enraged the swing carries it round in a full spin),
  * Charge (long range, stuns itself when it hits a wall) and, below half health, a Roar that enrages it (faster and
- * harder, shorter cooldowns).
+ * harder, shorter cooldowns) and makes it swell to 1.15 times its size.
  */
 public class LabyrinthMinotaur extends Monster implements GeoEntity {
     public static final int IDLE = 0, SLAM = 1, CHARGE_WINDUP = 2, CHARGE = 3, ROAR = 4, STUN = 5, SWEEP = 6;
@@ -75,6 +77,10 @@ public class LabyrinthMinotaur extends Monster implements GeoEntity {
             Component.translatable("entity.arcane_additions.labyrinth_minotaur"),
             BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.NOTCHED_10);
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+
+    /** Enraged, the boss swells to this size (Pehkui), over ENRAGE_GROW ticks. */
+    private static final float ENRAGED_SCALE = 1.15F;
+    private static final int ENRAGE_GROW = 30;
 
     // server side
     public int slamCooldown = 60;
@@ -184,6 +190,14 @@ public class LabyrinthMinotaur extends Monster implements GeoEntity {
         if (this.slamCooldown > 0) this.slamCooldown--;
         if (this.chargeCooldown > 0) this.chargeCooldown--;
         if (this.sweepCooldown > 0) this.sweepCooldown--;
+        if (isEnraged()) {
+            // swollen with rage (kept up every tick, so it also holds after a reload)
+            ScaleData size = ScaleTypes.BASE.getScaleData(this);
+            if (Math.abs(size.getTargetScale() - ENRAGED_SCALE) > 0.001F) {
+                size.setScaleTickDelay(ENRAGE_GROW);
+                size.setTargetScale(ENRAGED_SCALE);
+            }
+        }
         tickState();
     }
 
@@ -341,7 +355,7 @@ public class LabyrinthMinotaur extends Monster implements GeoEntity {
     }
 
     private void tickCharge(int t, boolean enraged) {
-        double speed = enraged ? 0.62 : 0.52;
+        double speed = enraged ? 0.82 : 0.68;
         Vec3 d = this.chargeDir;
         this.setDeltaMovement(d.x * speed, this.getDeltaMovement().y, d.z * speed);
         this.hasImpulse = true;
