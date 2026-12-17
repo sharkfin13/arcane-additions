@@ -15,7 +15,7 @@ import java.util.function.Supplier;
 
 /** Tells a client where the silent zones of its dimension are. */
 public final class SoundlessVeilNet {
-    private static final String VERSION = "1";
+    private static final String VERSION = "2";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(ArcaneAdditions.MODID, "veil"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -29,7 +29,8 @@ public final class SoundlessVeilNet {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> to), new ZonesPacket(zones));
     }
 
-    public record Entry(String dim, double x, double y, double z, float radius) {}
+    /** follow: the zone of a Soundless Cloak (it moves with its wearer and is only about sounds that come from the wearer). */
+    public record Entry(String dim, double x, double y, double z, float radius, boolean follow) {}
 
     public static class ZonesPacket {
         private final List<Entry> zones;
@@ -46,6 +47,7 @@ public final class SoundlessVeilNet {
                 buf.writeDouble(e.y());
                 buf.writeDouble(e.z());
                 buf.writeFloat(e.radius());
+                buf.writeBoolean(e.follow());
             }
         }
 
@@ -53,7 +55,7 @@ public final class SoundlessVeilNet {
             int n = buf.readVarInt();
             List<Entry> list = new ArrayList<>();
             for (int i = 0; i < n; i++) {
-                list.add(new Entry(buf.readUtf(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readFloat()));
+                list.add(new Entry(buf.readUtf(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readFloat(), buf.readBoolean()));
             }
             return new ZonesPacket(list);
         }

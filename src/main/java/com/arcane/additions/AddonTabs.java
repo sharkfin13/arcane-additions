@@ -36,6 +36,8 @@ public class AddonTabs {
         // makes the creative inventory throw "same item stack twice" and refuse to open.
         if (event.getTab() != SCROLLS.get()) return;
         event.accept(AddonEntities.MINOTAUR_EGG.get());
+        event.accept(AddonEntities.MOSS_GUARDIAN_EGG.get());
+        event.accept(AddonEntities.AMETHYST_WITCH_EGG.get());
         event.accept(AddonItems.MINOTAUR_MEAT.get());
         event.accept(AddonItems.COOKED_MINOTAUR_MEAT.get());
         event.accept(AddonItems.TRAIT_BOOK.get());

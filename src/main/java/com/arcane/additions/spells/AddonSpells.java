@@ -19,18 +19,18 @@ public class AddonSpells {
     public static final RegistryObject<AbstractSpell> LIFE_SWAP = SPELLS.register("life_swap", LifeSwapSpell::new);
     public static final RegistryObject<AbstractSpell> PRICE_OF_SILENCE = SPELLS.register("price_of_silence", PriceOfSilenceSpell::new);
     public static final RegistryObject<AbstractSpell> MIMIC = SPELLS.register("mimic", MimicSpell::new);
-    public static final RegistryObject<AbstractSpell> SHAPESHIFT = SPELLS.register("shapeshift", ShapeshiftSpell::new);
     public static final RegistryObject<AbstractSpell> CHRONO_ANCHOR = SPELLS.register("chrono_anchor", ChronoAnchorSpell::new);
     public static final RegistryObject<AbstractSpell> PLAY_DEAD = SPELLS.register("play_dead", PlayDeadSpell::new);
     public static final RegistryObject<AbstractSpell> SOUNDLESS_VEIL = SPELLS.register("soundless_veil", SoundlessVeilSpell::new);
 
+    public static final RegistryObject<AbstractSpell> SOUNDLESS_CLOAK = SPELLS.register("soundless_cloak", SoundlessCloakSpell::new);
     public static final RegistryObject<AbstractSpell> VENOM_CHALICE = SPELLS.register("venom_chalice", VenomChaliceSpell::new);
     public static final RegistryObject<AbstractSpell> REWRITE = SPELLS.register("rewrite", RewriteSpell::new);
 
     /** Every spell of this addon, in display order (used for the creative tab). */
     public static List<RegistryObject<AbstractSpell>> all() {
         return List.of(BORROWED_TIME, OVERCHARGE, RESONANCE_STAKE, LIFE_SWAP,
-                PRICE_OF_SILENCE, MIMIC, SHAPESHIFT, CHRONO_ANCHOR, PLAY_DEAD, SOUNDLESS_VEIL, VENOM_CHALICE, REWRITE);
+                PRICE_OF_SILENCE, MIMIC, CHRONO_ANCHOR, PLAY_DEAD, SOUNDLESS_VEIL, SOUNDLESS_CLOAK, VENOM_CHALICE, REWRITE);
     }
 
     public static void register(IEventBus bus) {

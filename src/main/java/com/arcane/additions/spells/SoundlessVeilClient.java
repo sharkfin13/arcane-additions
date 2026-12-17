@@ -28,7 +28,7 @@ public class SoundlessVeilClient {
         String dim = mc.level.dimension().location().toString();
         boolean quiet = SoundlessVeilClientData.inside(dim, s.getX(), s.getY(), s.getZ());
         Player p = mc.player;
-        if (!quiet && p != null) quiet = SoundlessVeilClientData.inside(dim, p.getX(), p.getEyeY(), p.getZ());
+        if (!quiet && p != null) quiet = SoundlessVeilClientData.insideFixed(dim, p.getX(), p.getEyeY(), p.getZ());
         if (quiet) e.setSound(null);
     }
 }

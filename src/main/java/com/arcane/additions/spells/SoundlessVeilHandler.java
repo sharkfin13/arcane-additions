@@ -8,6 +8,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.VanillaGameEvent;
@@ -20,6 +21,7 @@ import org.joml.Vector3f;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Server side of Soundless Veil. Keeps the zones, removes them when their time is up, tells every client where the
@@ -28,6 +30,7 @@ import java.util.List;
  * So that it is easy to see whether and where a zone is: its surface is drawn with a dense layer of violet dust, there
  * is a bright ring on the ground and one at the equator, columns of light stand on the ground ring, everybody inside
  * sees the seconds left above the hotbar, and when it ends there is a sound and a message.
+ * The Soundless Cloak uses the same zones, but a small one that follows its wearer (see addFollow).
  */
 @Mod.EventBusSubscriber(modid = ArcaneAdditions.MODID)
 public class SoundlessVeilHandler {
@@ -36,17 +39,20 @@ public class SoundlessVeilHandler {
 
     public static class Zone {
         public final String dim;
-        public final double x, y, z;
+        public double x, y, z;
         public final float radius;
         public final long end;
+        /** The wearer of a Soundless Cloak (the zone follows it), or null for a fixed Soundless Veil. */
+        public final UUID follow;
 
-        Zone(String dim, double x, double y, double z, float radius, long end) {
+        Zone(String dim, double x, double y, double z, float radius, long end, UUID follow) {
             this.dim = dim;
             this.x = x;
             this.y = y;
             this.z = z;
             this.radius = radius;
             this.end = end;
+            this.follow = follow;
         }
 
         public boolean contains(String dimension, double px, double py, double pz) {
@@ -62,12 +68,25 @@ public class SoundlessVeilHandler {
     public static void add(ServerLevel level, double x, double y, double z, float radius, int ticks) {
         // the cast sound is played before the zone exists, so that it can still be heard
         level.playSound(null, x, y, z, SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.9F, 0.6F);
-        ZONES.add(new Zone(level.dimension().location().toString(), x, y, z, radius, level.getGameTime() + ticks));
+        ZONES.add(new Zone(level.dimension().location().toString(), x, y, z, radius, level.getGameTime() + ticks, null));
         sendAll(level.getServer());
         for (ServerPlayer p : level.players()) {
             if (p.distanceToSqr(x, y, z) <= (double) radius * radius) {
                 p.displayClientMessage(Component.translatable("ui.arcane_additions.veil.started", Math.round(ticks / 20.0)), true);
             }
+        }
+    }
+
+    /** Soundless Cloak: a small silent zone that follows the wearer (everything that sounds around them is silenced). */
+    public static void addFollow(ServerLevel level, LivingEntity wearer, float radius, int ticks) {
+        level.playSound(null, wearer.getX(), wearer.getY(), wearer.getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.8F, 0.6F);
+        // casting it again renews it
+        ZONES.removeIf(z -> wearer.getUUID().equals(z.follow));
+        ZONES.add(new Zone(level.dimension().location().toString(), wearer.getX(), wearer.getY() + 0.9, wearer.getZ(), radius,
+                level.getGameTime() + ticks, wearer.getUUID()));
+        sendAll(level.getServer());
+        if (wearer instanceof ServerPlayer p) {
+            p.displayClientMessage(Component.translatable("ui.arcane_additions.cloak.started", Math.round(ticks / 20.0)), true);
         }
     }
 
@@ -77,7 +96,7 @@ public class SoundlessVeilHandler {
             List<SoundlessVeilNet.Entry> mine = new ArrayList<>();
             String dim = p.level().dimension().location().toString();
             for (Zone z : ZONES) {
-                if (z.dim.equals(dim)) mine.add(new SoundlessVeilNet.Entry(z.dim, z.x, z.y, z.z, z.radius));
+                if (z.dim.equals(dim)) mine.add(new SoundlessVeilNet.Entry(z.dim, z.x, z.y, z.z, z.radius, z.follow != null));
             }
             SoundlessVeilNet.send(p, mine);
         }
@@ -107,10 +126,33 @@ public class SoundlessVeilHandler {
                 removed = true;
                 continue;
             }
+            if (z.follow != null) {
+                // a cloak goes with its wearer, and ends when the wearer is gone
+                var who = level.getEntity(z.follow);
+                if (!(who instanceof LivingEntity w) || !w.isAlive()) {
+                    it.remove();
+                    removed = true;
+                    continue;
+                }
+                z.x = w.getX();
+                z.y = w.getY() + 0.9;
+                z.z = w.getZ();
+            }
             if (level.getGameTime() >= z.end) {
                 it.remove();
                 removed = true;
                 ended.add(new Object[]{level, z});
+                continue;
+            }
+            if (z.follow != null) {
+                if (tick % 4 == 0) level.sendParticles(DUST, z.x, z.y, z.z, 3, 0.35, 0.6, 0.35, 0.0);
+                if (tick % 10 == 0) {
+                    var who = level.getEntity(z.follow);
+                    if (who instanceof ServerPlayer wp) {
+                        wp.displayClientMessage(Component.translatable("ui.arcane_additions.cloak.inside",
+                                (Math.max(0, z.end - level.getGameTime()) + 19) / 20), true);
+                    }
+                }
                 continue;
             }
             if (tick % 3 == 0) drawSurface(level, z);
@@ -128,6 +170,11 @@ public class SoundlessVeilHandler {
             ServerLevel level = (ServerLevel) o[0];
             Zone z = (Zone) o[1];
             level.playSound(null, z.x, z.y, z.z, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.9F, 1.4F);
+            if (z.follow != null) {
+                var who = level.getEntity(z.follow);
+                if (who instanceof ServerPlayer wp) wp.displayClientMessage(Component.translatable("ui.arcane_additions.cloak.ended"), true);
+                continue;
+            }
             for (ServerPlayer p : level.players()) {
                 if (p.distanceToSqr(z.x, z.y, z.z) <= (double) z.radius * z.radius) {
                     p.displayClientMessage(Component.translatable("ui.arcane_additions.veil.ended"), true);
@@ -136,7 +183,15 @@ public class SoundlessVeilHandler {
         }
         ended.clear();
         // clients drop a zone by themselves a few seconds after the last message, so a message every second keeps it alive
-        if (removed || tick % 20 == 0 || (hadZones && ZONES.isEmpty())) {
+        boolean moving = false;
+        for (Zone z : ZONES) {
+            if (z.follow != null) {
+                moving = true;
+                break;
+            }
+        }
+        // a cloak moves, so its place is sent every other tick
+        if (removed || tick % 20 == 0 || (moving && tick % 2 == 0) || (hadZones && ZONES.isEmpty())) {
             sendAll(server);
         }
         hadZones = !ZONES.isEmpty();
