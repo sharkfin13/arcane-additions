@@ -260,21 +260,21 @@ public class TraitHandler {
         return false;
     }
 
-    /** "A が 20% 上がる代わりに、B が 20% 下がる" (or the debuff first), or an allergy instead of the second part. */
+    /** "バフ: A が 20% 上がる / デバフ: B が 20% 下がる" (or the debuff first), or an allergy as the debuff. */
     private static String describe(Trait t) {
         if (t.buff() < 0) {
-            if (t.allergy() > 0) return ALLERGY_TEXT[t.allergy()] + "(上がる面はなし)";
-            return ALL[t.debuff()].name() + "が" + Math.min(t.debuffPercent(), ALL[t.debuff()].debuffMax()) + "%下がる(上がる面はなし)";
+            if (t.allergy() > 0) return "デバフ: " + ALLERGY_TEXT[t.allergy()] + "(バフなし)";
+            return "デバフ: " + ALL[t.debuff()].name() + "が" + Math.min(t.debuffPercent(), ALL[t.debuff()].debuffMax()) + "%下がる(バフなし)";
         }
-        String up = ALL[t.buff()].name() + "が" + Math.min(t.percent(), ALL[t.buff()].buffMax()) + "%上がる";
+        String up = "バフ: " + ALL[t.buff()].name() + "が" + Math.min(t.percent(), ALL[t.buff()].buffMax()) + "%上がる";
         if (t.allergy() > 0) {
-            return up + "代わりに、" + ALLERGY_TEXT[t.allergy()];
+            return up + " / デバフ: " + ALLERGY_TEXT[t.allergy()];
         }
         if (t.debuff() < 0) {
-            return up + "(下がる面はなし)";
+            return up + "(デバフなし)";
         }
-        String down = ALL[t.debuff()].name() + "が" + Math.min(t.debuffPercent(), ALL[t.debuff()].debuffMax()) + "%下がる";
-        return t.debuffFirst() ? down + "代わりに、" + up : up + "代わりに、" + down;
+        String down = "デバフ: " + ALL[t.debuff()].name() + "が" + Math.min(t.debuffPercent(), ALL[t.debuff()].debuffMax()) + "%下がる";
+        return t.debuffFirst() ? down + " / " + up : up + " / " + down;
     }
 
     private static void announce(ServerPlayer p, boolean fresh) {
@@ -495,11 +495,11 @@ public class TraitHandler {
         traits.set(idx, n);
         set(p, traits);
         apply(p);
-        p.sendSystemMessage(Component.literal("体質の数字が" + (delta > 0 ? "上がり" : "下がり") + "ました(" + (idx + 1) + "番目の体質): ").withStyle(ChatFormatting.GOLD)
+        p.sendSystemMessage(Component.literal("体質のバフとデバフの数字が" + (delta > 0 ? "上がり" : "下がり") + "ました(" + (idx + 1) + "番目の体質): ").withStyle(ChatFormatting.GOLD)
                 .append(Component.literal(describe(n)).withStyle(ChatFormatting.YELLOW)));
     }
 
-    /** One random trait that has a lowered side (a lowered stat or an allergy) loses it. */
+    /** One random trait that has a debuff (a lowered stat or an allergy) loses it. */
     private static void removeDebuff(ServerPlayer p) {
         List<Trait> traits = get(p);
         List<Integer> ok = new ArrayList<>();
@@ -508,7 +508,7 @@ public class TraitHandler {
             if (t.debuff() >= 0 || t.allergy() > 0) ok.add(i);
         }
         if (ok.isEmpty()) {
-            p.sendSystemMessage(Component.literal("消せるデメリットがありません。").withStyle(ChatFormatting.GRAY));
+            p.sendSystemMessage(Component.literal("消せるデバフがありません。").withStyle(ChatFormatting.GRAY));
             return;
         }
         int idx = ok.get(p.getRandom().nextInt(ok.size()));
@@ -526,11 +526,11 @@ public class TraitHandler {
         traits.set(idx, n);
         set(p, traits);
         apply(p);
-        p.sendSystemMessage(Component.literal("体質のデメリットが消えました: ").withStyle(ChatFormatting.GOLD)
+        p.sendSystemMessage(Component.literal("体質のデバフが消えました: ").withStyle(ChatFormatting.GOLD)
                 .append(Component.literal(describe(n)).withStyle(ChatFormatting.YELLOW)));
     }
 
-    /** One random trait that has a raised side loses it (what is left is only the lowered side or the allergy). */
+    /** One random trait that has a buff loses it (what is left is only the debuff or the allergy). */
     private static void removeBuff(ServerPlayer p) {
         List<Trait> traits = get(p);
         List<Integer> ok = new ArrayList<>();
