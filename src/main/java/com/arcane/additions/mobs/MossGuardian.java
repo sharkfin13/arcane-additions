@@ -1,6 +1,7 @@
 package com.arcane.additions.mobs;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -23,6 +24,7 @@ import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
@@ -30,7 +32,8 @@ import net.minecraft.world.phys.Vec3;
  * The Golem (class MossGuardian; the Golem of the old Shapeshift spell, as an enemy): slow, heavy blows, takes less
  * physical damage and cannot be hurt by magic at all. It has four attacks (see MobAction for their timing): a
  * two-fisted overhead slam, a right and a left hook (often one right after the other) and an uppercut. The damage
- * lands on the HIT tick of the motion, so stepping away during the wind-up dodges it.
+ * lands on the HIT tick of the motion, so stepping away during the wind-up dodges it. From a few blocks away it
+ * crouches and leaps at the target, landing fists first with a shockwave around it (it takes no fall damage).
  */
 public class MossGuardian extends Monster {
     /** The ticks of rest after an attack before the next one (a hook is followed by the next blow sooner). */
@@ -44,6 +47,8 @@ public class MossGuardian extends Monster {
     private static final float PHYSICAL_TAKEN = 0.72F;
 
     private int lastAct;
+    private int jumpCooldown = 60;
+    private int airWait;
 
     public MossGuardian(EntityType<? extends MossGuardian> type, Level level) {
         super(type, level);
@@ -101,14 +106,93 @@ public class MossGuardian extends Monster {
         return (type == MobAction.G_HOOK_R || type == MobAction.G_HOOK_L) ? COMBO_REST : REST;
     }
 
+    boolean canJump() {
+        return jumpCooldown <= 0 && !busy() && this.onGround();
+    }
+
+    void startJump() {
+        lastAct = MobAction.G_JUMP;
+        airWait = 0;
+        this.entityData.set(ACT, MobAction.G_JUMP);
+        this.entityData.set(ACT_TICK, 1);
+        this.playSound(SoundEvents.IRON_GOLEM_ATTACK, 0.8F, 0.5F);
+    }
+
+    /** The leap: aimed so that it comes down next to the target. */
+    private void launch() {
+        LivingEntity t = this.getTarget();
+        Vec3 to = t != null ? t.position().subtract(this.position()) : Vec3.directionFromRotation(0, this.getYRot()).scale(6);
+        Vec3 flat = new Vec3(to.x, 0, to.z);
+        double d = Math.max(0.0, flat.length() - 1.6);
+        // in the air a mob keeps 91% of its speed each tick, so over the ~18 ticks of flight it covers about 9.5x
+        double v = Math.min(1.3, d / 9.5);
+        Vec3 h = flat.lengthSqr() < 1.0E-4 ? Vec3.ZERO : flat.normalize().scale(v);
+        this.setDeltaMovement(h.x, 0.78, h.z);
+        this.hasImpulse = true;
+        this.playSound(SoundEvents.RAVAGER_ROAR, 0.6F, 1.6F);
+        if (this.level() instanceof ServerLevel sl) {
+            sl.sendParticles(ParticleTypes.POOF, this.getX(), this.getY() + 0.1, this.getZ(), 10, 0.5, 0.05, 0.5, 0.04);
+        }
+    }
+
+    /** Lands fists first: everything around it is hit and thrown up and away. */
+    private void landJump() {
+        if (!(this.level() instanceof ServerLevel sl)) return;
+        double r = 3.6;
+        float dmg = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE) * 1.2F;
+        for (LivingEntity v : this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(r, 1.5, r),
+                x -> x != this && x.isAlive() && !(x instanceof MossGuardian))) {
+            double dx = v.getX() - this.getX(), dz = v.getZ() - this.getZ();
+            double dist = Math.sqrt(dx * dx + dz * dz);
+            if (dist > r + v.getBbWidth() * 0.5) continue;
+            if (v.hurt(this.damageSources().mobAttack(this), dmg)) {
+                if (dist > 1.0E-3) v.knockback(0.9, -dx / dist, -dz / dist);
+                v.setDeltaMovement(v.getDeltaMovement().add(0, 0.5, 0));
+                v.hurtMarked = true;
+            }
+        }
+        BlockState ground = this.level().getBlockState(this.blockPosition().below());
+        if (ground.isAir()) ground = Blocks.DIRT.defaultBlockState();
+        sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, ground), this.getX(), this.getY() + 0.1, this.getZ(),
+                50, 1.6, 0.1, 1.6, 0.15);
+        sl.sendParticles(ParticleTypes.POOF, this.getX(), this.getY() + 0.2, this.getZ(), 20, 1.8, 0.1, 1.8, 0.05);
+        sl.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.GENERIC_EXPLODE, this.getSoundSource(), 0.9F, 0.8F);
+        sl.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.ANVIL_LAND, this.getSoundSource(), 0.6F, 0.5F);
+        jumpCooldown = 140 + this.getRandom().nextInt(60);
+    }
+
+    @Override
+    public boolean causeFallDamage(float distance, float multiplier, DamageSource source) {
+        return false; // it lands on purpose
+    }
+
     @Override
     public void aiStep() {
         super.aiStep();
         if (this.level().isClientSide) return;
+        if (jumpCooldown > 0) jumpCooldown--;
         int s = actTick();
         if (s <= 0) return;
         int type = actType();
         s++;
+        if (type == MobAction.G_JUMP) {
+            int land = MobAction.hit(true, type);
+            if (s == MobAction.G_JUMP_LAUNCH) launch();
+            if (s > MobAction.G_JUMP_LAUNCH && s < land) {
+                if (s >= MobAction.G_JUMP_LAUNCH + 4 && this.onGround()) {
+                    s = land;
+                } else if (s == land - 1 && !this.onGround() && airWait++ < 60) {
+                    s = land - 2; // still falling: hold the falling pose
+                }
+            }
+            if (s == land) landJump();
+            if (s > MobAction.end(true, type)) {
+                s = 0;
+                this.entityData.set(ACT, 0);
+            }
+            this.entityData.set(ACT_TICK, s);
+            return;
+        }
         if (s == MobAction.hit(true, type) - MobAction.SNAP) {
             // the swing itself: a whoosh as the fist starts to move
             this.playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 0.7F, 0.5F);
@@ -221,6 +305,11 @@ public class MossGuardian extends Monster {
         @Override
         protected void checkAndPerformAttack(LivingEntity target, double distSqr) {
             if (golem.busy()) return;
+            if (distSqr > 5.0 * 5.0 && distSqr < 12.0 * 12.0 && golem.canJump()
+                    && golem.getSensing().hasLineOfSight(target) && golem.getRandom().nextInt(8) == 0) {
+                golem.startJump();
+                return;
+            }
             if (rest > 0) {
                 rest--;
                 return;
