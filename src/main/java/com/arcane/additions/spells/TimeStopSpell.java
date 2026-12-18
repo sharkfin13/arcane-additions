@@ -16,7 +16,8 @@ import java.util.List;
 
 /**
  * Time Stop: for a few seconds everything around the caster stands still, and the damage dealt to the frozen is
- * stored and lands all at once when time moves again (see {@link TimeStopHandler}).
+ * stored and lands all at once when time moves again (see {@link TimeStopHandler}). It is not found anywhere in the
+ * world: the only ways to get it are the creative tab of this addon and the Random Scroll.
  */
 @AutoSpellConfig
 public class TimeStopSpell extends AddonSpell {
