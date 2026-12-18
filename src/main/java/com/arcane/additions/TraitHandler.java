@@ -148,6 +148,11 @@ public class TraitHandler {
     private static final String KEY_ROLLED = "aa_traits_v2_rolled";
     /** The game time until which the Amanojaku spell is on (0 = it is not). */
     private static final String KEY_FLIP = "aa_amanojaku_until";
+    /** Memory Bookmark: slot number -> the game time until which that trait is sealed. */
+    private static final String KEY_SEALS = "aa_trait_seals";
+    /** Trait Eater: traits borrowed from others (each with the game time it lasts until). */
+    private static final String KEY_BORROWED = "aa_trait_borrowed";
+    private static final int MAX_BORROWED = 3;
 
     private static CompoundTag persisted(Player p) {
         CompoundTag root = p.getPersistentData();
@@ -210,6 +215,69 @@ public class TraitHandler {
             list.add(c);
         }
         persisted(p).put(KEY_LIST, list);
+    }
+
+    private static CompoundTag writeTrait(Trait t, long until) {
+        CompoundTag c = new CompoundTag();
+        c.putInt("buff", t.buff());
+        c.putInt("debuff", t.debuff());
+        c.putInt("percent", t.percent());
+        c.putInt("debuff_percent", t.debuffPercent());
+        c.putInt("allergy", t.allergy());
+        c.putBoolean("debuff_first", t.debuffFirst());
+        c.putLong("until", until);
+        return c;
+    }
+
+    private static Trait readTrait(CompoundTag c) {
+        int buff = c.getInt("buff"), debuff = c.getInt("debuff"), allergy = c.getInt("allergy");
+        if (buff < -1 || buff >= ALL.length || debuff < -1 || debuff >= ALL.length || buff == REMOVED_SPELL_POWER
+                || debuff == REMOVED_SPELL_POWER || allergy < 0 || allergy >= ALLERGY_TEXT.length) return null;
+        if (buff == -1 && debuff == -1 && allergy == 0) return null;
+        return new Trait(buff, debuff, Math.max(5, Math.min(MAX_PERCENT, c.getInt("percent"))),
+                Math.max(0, Math.min(100, c.getInt("debuff_percent"))), allergy, c.getBoolean("debuff_first"));
+    }
+
+    private static boolean isSealed(Player p, int slot) {
+        return persisted(p).getCompound(KEY_SEALS).getLong(Integer.toString(slot)) > p.level().getGameTime();
+    }
+
+    /** The traits that count right now: the real ones that are not sealed, plus the ones borrowed from others. */
+    private static List<Trait> active(Player p) {
+        List<Trait> all = get(p);
+        List<Trait> out = new ArrayList<>();
+        for (int i = 0; i < all.size(); i++) {
+            if (!isSealed(p, i)) out.add(all.get(i));
+        }
+        long now = p.level().getGameTime();
+        ListTag borrowed = persisted(p).getList(KEY_BORROWED, 10);
+        for (int i = 0; i < borrowed.size(); i++) {
+            CompoundTag c = borrowed.getCompound(i);
+            if (c.getLong("until") <= now) continue;
+            Trait t = readTrait(c);
+            if (t != null) out.add(t);
+        }
+        return out;
+    }
+
+    /** Takes out the seals and borrowed traits that have run out. */
+    private static void tidy(Player p) {
+        long now = p.level().getGameTime();
+        CompoundTag root = persisted(p);
+        if (root.contains(KEY_SEALS, 10)) {
+            CompoundTag seals = root.getCompound(KEY_SEALS);
+            for (String k : new ArrayList<>(seals.getAllKeys())) {
+                if (seals.getLong(k) <= now) seals.remove(k);
+            }
+        }
+        if (root.contains(KEY_BORROWED, 9)) {
+            ListTag old = root.getList(KEY_BORROWED, 10);
+            ListTag keep = new ListTag();
+            for (int i = 0; i < old.size(); i++) {
+                if (old.getCompound(i).getLong("until") > now) keep.add(old.getCompound(i));
+            }
+            if (keep.size() != old.size()) root.put(KEY_BORROWED, keep);
+        }
     }
 
     private static UUID modifierId(int slot, Stat s) {
@@ -277,7 +345,7 @@ public class TraitHandler {
     /** Does this player have the given allergy (ALLERGY_IRON and so on)? */
     public static boolean hasAllergy(Player p, int kind) {
         if (isFlipped(p)) return false; // the Amanojaku spell turns an allergy into nothing at all
-        for (Trait t : get(p)) {
+        for (Trait t : active(p)) {
             if (t.allergy() == kind) return true;
         }
         return false;
@@ -291,7 +359,7 @@ public class TraitHandler {
     public static boolean spellAllowed(Player p, AbstractSpell spell, int level) {
         if (spell == null || isFlipped(p)) return true;
         boolean anySchool = false, schoolOk = false, anyRarity = false, rarityOk = false;
-        for (Trait t : get(p)) {
+        for (Trait t : active(p)) {
             int a = t.allergy();
             if (a >= ALLERGY_SCHOOL_BASE && a < ALLERGY_RARITY_BASE) {
                 anySchool = true;
@@ -308,7 +376,7 @@ public class TraitHandler {
     /** Why a spell cannot be cast: the limits of the traits, in words. */
     private static String limitText(Player p) {
         StringBuilder sb = new StringBuilder();
-        for (Trait t : get(p)) {
+        for (Trait t : active(p)) {
             if (t.allergy() >= ALLERGY_SCHOOL_BASE && t.allergy() < ALLERGY_TEXT.length) {
                 if (sb.length() > 0) sb.append(" / ");
                 sb.append(ALLERGY_TEXT[t.allergy()]);
@@ -329,6 +397,81 @@ public class TraitHandler {
         }
     }
 
+    /** Memory Bookmark: is there a real trait that is not sealed? */
+    public static boolean canSeal(Player p) {
+        List<Trait> all = get(p);
+        for (int i = 0; i < all.size(); i++) {
+            if (!isSealed(p, i)) return true;
+        }
+        return false;
+    }
+
+    /** How heavy the debuff of a trait is (an allergy or a spell limit counts as the heaviest). */
+    private static int weight(Trait t) {
+        if (t.allergy() > 0) return 1000;
+        return t.debuff() >= 0 ? Math.min(t.debuffPercent(), ALL[t.debuff()].debuffMax()) : 0;
+    }
+
+    /** Memory Bookmark: seals the unsealed real trait with the heaviest debuff (its buff goes too) and tells which one, or null. */
+    public static String sealWorst(ServerPlayer p, int ticks) {
+        List<Trait> all = get(p);
+        int best = -1;
+        for (int i = 0; i < all.size(); i++) {
+            if (isSealed(p, i)) continue;
+            if (best < 0 || weight(all.get(i)) > weight(all.get(best))) best = i;
+        }
+        if (best < 0) return null;
+        CompoundTag root = persisted(p);
+        CompoundTag seals = root.getCompound(KEY_SEALS);
+        seals.putLong(Integer.toString(best), p.level().getGameTime() + ticks);
+        root.put(KEY_SEALS, seals);
+        apply(p);
+        return describe(all.get(best));
+    }
+
+    /** Gives the caster a trait for a while (at most MAX_BORROWED at the same time, the oldest goes first). */
+    private static void borrow(ServerPlayer p, Trait t, int ticks) {
+        CompoundTag root = persisted(p);
+        ListTag list = root.getList(KEY_BORROWED, 10);
+        ListTag next = new ListTag();
+        long now = p.level().getGameTime();
+        for (int i = 0; i < list.size(); i++) {
+            if (list.getCompound(i).getLong("until") > now) next.add(list.getCompound(i));
+        }
+        while (next.size() >= MAX_BORROWED) next.remove(0);
+        next.add(writeTrait(t, now + ticks));
+        root.put(KEY_BORROWED, next);
+        apply(p);
+    }
+
+    /**
+     * Trait Eater: eats a trait of the target for a while. From a player it takes one of their real traits (it is
+     * sealed on them for the same time and the caster has it instead); from anything else it is a freshly rolled
+     * random one. Returns the text of the trait, or null when there was nothing to eat.
+     */
+    public static String eat(ServerPlayer caster, net.minecraft.world.entity.LivingEntity target, int ticks) {
+        if (target instanceof ServerPlayer tp && tp != caster) {
+            List<Trait> all = get(tp);
+            List<Integer> ok = new ArrayList<>();
+            for (int i = 0; i < all.size(); i++) {
+                if (!isSealed(tp, i)) ok.add(i);
+            }
+            if (ok.isEmpty()) return null;
+            int idx = ok.get(caster.getRandom().nextInt(ok.size()));
+            CompoundTag root = persisted(tp);
+            CompoundTag seals = root.getCompound(KEY_SEALS);
+            seals.putLong(Integer.toString(idx), tp.level().getGameTime() + ticks);
+            root.put(KEY_SEALS, seals);
+            apply(tp);
+            tp.sendSystemMessage(Component.translatable("ui.arcane_additions.eater.taken").withStyle(ChatFormatting.DARK_RED));
+            borrow(caster, all.get(idx), ticks);
+            return describe(all.get(idx));
+        }
+        Trait t = randomTrait(caster);
+        borrow(caster, t, ticks);
+        return describe(t);
+    }
+
     /** Is the Amanojaku spell on for this player (every buff is a debuff and every debuff a buff)? */
     public static boolean isFlipped(Player p) {
         return persisted(p).getLong(KEY_FLIP) > p.level().getGameTime();
@@ -336,7 +479,7 @@ public class TraitHandler {
 
     /** Does this player have at least one trait? (only meaningful on the server) */
     public static boolean hasTraits(Player p) {
-        return !get(p).isEmpty();
+        return !active(p).isEmpty();
     }
 
     /** The Amanojaku spell: for the given ticks the traits of the player are turned inside out. */
@@ -373,8 +516,8 @@ public class TraitHandler {
         if (isFlipped(p)) {
             p.sendSystemMessage(Component.translatable("ui.arcane_additions.amanojaku.on").withStyle(ChatFormatting.LIGHT_PURPLE));
         }
-        for (Trait t : traits) {
-            p.sendSystemMessage(Component.literal("  - " + describe(t)).withStyle(ChatFormatting.YELLOW));
+        for (int i = 0; i < traits.size(); i++) {
+            p.sendSystemMessage(Component.literal("  - " + describe(traits.get(i)) + (isSealed(p, i) ? " (封印中)" : "")).withStyle(ChatFormatting.YELLOW));
         }
     }
 
@@ -382,7 +525,7 @@ public class TraitHandler {
 
     /** Puts the traits' modifiers on the player (transient, so this is repeated on login and every second). */
     private static void apply(ServerPlayer p) {
-        List<Trait> traits = get(p);
+        List<Trait> traits = active(p);
         boolean flip = isFlipped(p);
         // the traits of the changing combos have no limit: go over every slot that was ever used (so that the modifiers of
         // a slot that is empty now are taken off)
@@ -459,6 +602,7 @@ public class TraitHandler {
     public static void onPlayerTick(TickEvent.PlayerTickEvent e) {
         if (e.phase != TickEvent.Phase.END || !(e.player instanceof ServerPlayer sp)) return;
         if (sp.level().getGameTime() % 20 == 0) {
+            tidy(sp);
             apply(sp);
             if (persisted(sp).getLong(KEY_FLIP) != 0L && !isFlipped(sp)) {
                 persisted(sp).putLong(KEY_FLIP, 0L);
