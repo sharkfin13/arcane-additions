@@ -2,8 +2,6 @@ package com.arcane.additions;
 
 import io.redspace.ironsspellbooks.api.magic.MagicData;
 import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
-import io.redspace.ironsspellbooks.network.ClientboundSyncMana;
-import io.redspace.ironsspellbooks.setup.Messages;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -31,6 +29,7 @@ import java.util.UUID;
  * (that is what "own mana first" means). A tenth of every rise of the total (natural regeneration, potions) is
  * moved from your own mana into the vessels. Because Iron's regeneration speed depends on the maximum mana, the
  * regeneration of the player is lowered by the same factor so that carrying vessels does not make you regenerate faster.
+ * The client hears about the new mana with Iron's own regeneration message (every half second while not full).
  * If a vessel is dropped or put away, its mana leaves the pool with it (your own mana stays).
  */
 @Mod.EventBusSubscriber(modid = ArcaneAdditions.MODID)
@@ -58,7 +57,6 @@ public class ManaVesselHandler {
         MagicData md = MagicData.getPlayerMagicData(sp);
         float k = factor(maxI);
         float stored = sum(vessels);
-        boolean changed = false;
 
         if (Math.abs(stored - acc) > 0.001F) {
             // a vessel came or went: your own mana stays what it was, the pool grows or shrinks by what the vessels hold
@@ -66,7 +64,6 @@ public class ManaVesselHandler {
             applyModifiers(sp, maxI, stored, k);
             md.setMana(own + stored * k);
             acc = stored;
-            changed = true;
         } else {
             applyModifiers(sp, maxI, stored, k);
         }
@@ -79,7 +76,6 @@ public class ManaVesselHandler {
             stored = sum(vessels);
             acc = stored;
             applyModifiers(sp, maxI, stored, k);
-            changed = true;
         } else {
             Float prev = PREV.get(sp.getUUID());
             float room = ManaVesselItem.MAX * vessels.size() - stored;
@@ -90,12 +86,10 @@ public class ManaVesselHandler {
                 stored = sum(vessels);
                 acc = stored;
                 applyModifiers(sp, maxI, stored, k);
-                changed = true;
-            }
+                }
         }
         data.putFloat(ACC, acc);
         PREV.put(sp.getUUID(), md.getMana());
-        if (changed) Messages.sendToPlayer(new ClientboundSyncMana(md), sp);
     }
 
     @SubscribeEvent
