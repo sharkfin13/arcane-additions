@@ -24,6 +24,9 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -39,8 +42,8 @@ import java.util.UUID;
  * Time Stop. For a few seconds everything around the caster except the caster stands still: living things stop
  * (no AI, no gravity, no movement) and so do arrows and other projectiles that are not the caster's own. A frozen
  * thing cannot be hurt. The damage it would have taken is kept instead, and when time starts again every frozen
- * thing takes what it was owed in one blow (dealt in the caster's name). Other players cannot move or hit while
- * frozen. Stops are kept in memory only: if the server shuts down the freeze flags saved on entities are removed
+ * thing takes what it was owed in one blow (dealt in the caster's name). Other players cannot move, hit, place or break blocks
+ * or use items while frozen. Stops are kept in memory only: if the server shuts down the freeze flags saved on entities are removed
  * again when those entities join the world.
  */
 @Mod.EventBusSubscriber(modid = ArcaneAdditions.MODID)
@@ -246,6 +249,50 @@ public class TimeStopHandler {
                 return;
             }
         }
+    }
+
+    private static boolean isFrozen(Entity en) {
+        if (en == null || en.level().isClientSide || STOPS.isEmpty()) return false;
+        for (Stop s : STOPS.values()) {
+            if (s.frozen.contains(en.getUUID())) return true;
+        }
+        return false;
+    }
+
+    // A frozen player can neither place or break blocks nor use or throw items nor cast (spells start from using an item).
+    @SubscribeEvent
+    public static void onBreak(BlockEvent.BreakEvent e) {
+        if (isFrozen(e.getPlayer())) e.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void onPlace(BlockEvent.EntityPlaceEvent e) {
+        if (isFrozen(e.getEntity())) e.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void onRightClickItem(PlayerInteractEvent.RightClickItem e) {
+        if (isFrozen(e.getEntity())) e.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock e) {
+        if (isFrozen(e.getEntity())) e.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void onLeftClickBlock(PlayerInteractEvent.LeftClickBlock e) {
+        if (isFrozen(e.getEntity())) e.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void onEntityInteract(PlayerInteractEvent.EntityInteract e) {
+        if (isFrozen(e.getEntity())) e.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void onUseStart(LivingEntityUseItemEvent.Start e) {
+        if (isFrozen(e.getEntity())) e.setCanceled(true);
     }
 
     /** Cleans up freeze flags that were saved with an entity while a stop that no longer exists was running. */
