@@ -1,7 +1,10 @@
 package com.arcane.additions;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import io.redspace.ironsspellbooks.api.events.SpellPreCastEvent;
 import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
+import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
+import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -42,7 +45,8 @@ import java.util.function.Supplier;
  * The two amounts are rolled separately: the raised stat 25% to 200% (up to its own limit), the lowered one 50% to 100%
  * (and never past its own limit: max health at most -95%, height -50%, mining speed -90%, field of view -50%).
  * Both go in steps of 5%.
- * One trait in five trades the lowered stat for an allergy instead (iron, meat, fish or vegetables, see AllergyHandler).
+ * One trait in five trades the lowered stat for an allergy instead (iron, meat, fish or vegetables, see AllergyHandler,
+ * or a limit on spells: only one school or only one rarity can be cast, see spellAllowed).
  * Stats: max health, attack, attack speed, movement speed, spell resist, max mana, mana regen, cooldown, cast time,
  * luck, mining speed, height, field of view, and the spell power and magic resist of each of the nine schools.
  * Luck is added (100% = 3 points of luck), every other stat is multiplied.
@@ -71,9 +75,19 @@ public class TraitHandler {
 
     /** Allergies (instead of a lowered stat): 0 none, 1 iron, 2 meat, 3 fish, 4 vegetables. */
     public static final int ALLERGY_IRON = 1, ALLERGY_MEAT = 2, ALLERGY_FISH = 3, ALLERGY_VEGETABLE = 4;
+    /**
+     * Two more kinds of "allergy" limit which spells can be cast: 5 to 13 allow only the spells of one school (the nine
+     * of SCHOOLS, in that order) and 14 to 18 allow only spells of one rarity (common, uncommon, rare, epic, legendary).
+     */
+    public static final int ALLERGY_SCHOOL_BASE = 5, ALLERGY_RARITY_BASE = 14;
     private static final String[] ALLERGY_TEXT = {"", "鉄アレルギー(鉄を使った物を持てない)",
             "肉アレルギー(食べると毒と空腹)", "魚アレルギー(食べると毒と空腹)",
-            "野菜アレルギー(食べると毒と空腹)"};
+            "野菜アレルギー(食べると毒と空腹)",
+            "属性限定(炎魔法の呪文しか使えない)", "属性限定(氷魔法の呪文しか使えない)", "属性限定(雷魔法の呪文しか使えない)",
+            "属性限定(神聖魔法の呪文しか使えない)", "属性限定(エンダー魔法の呪文しか使えない)", "属性限定(血魔法の呪文しか使えない)",
+            "属性限定(召喚魔法の呪文しか使えない)", "属性限定(自然魔法の呪文しか使えない)", "属性限定(異界魔法の呪文しか使えない)",
+            "レア度限定(コモンの呪文しか使えない)", "レア度限定(アンコモンの呪文しか使えない)", "レア度限定(レアの呪文しか使えない)",
+            "レア度限定(エピックの呪文しか使えない)", "レア度限定(レジェンダリーの呪文しか使えない)"};
     /** Chance that a newly rolled trait trades its lowered stat for an allergy. */
     private static final float ALLERGY_CHANCE = 0.2F;
 
@@ -213,7 +227,12 @@ public class TraitHandler {
             // an allergy instead of a lowered stat
             int maxUp = Math.max(MIN_PERCENT, Math.min(MAX_PERCENT, ALL[buff].buffMax()));
             int upA = MIN_PERCENT + p.getRandom().nextInt((maxUp - MIN_PERCENT) / 5 + 1) * 5;
-            return new Trait(buff, -1, upA, 0, 1 + p.getRandom().nextInt(ALLERGY_TEXT.length - 1), p.getRandom().nextBoolean());
+            // six equal parts: iron, meat, fish, vegetables, one school only, one rarity only
+            int kind = p.getRandom().nextInt(6);
+            int allergy = kind < 4 ? 1 + kind
+                    : kind == 4 ? ALLERGY_SCHOOL_BASE + p.getRandom().nextInt(SCHOOLS.length)
+                    : ALLERGY_RARITY_BASE + p.getRandom().nextInt(5);
+            return new Trait(buff, -1, upA, 0, allergy, p.getRandom().nextBoolean());
         }
         do {
             debuff = p.getRandom().nextInt(ALL.length);
@@ -262,6 +281,52 @@ public class TraitHandler {
             if (t.allergy() == kind) return true;
         }
         return false;
+    }
+
+    /**
+     * May this player cast this spell? A trait can allow only one school or only one rarity. With several school
+     * traits a spell of any of those schools is fine, and the same goes for rarities; both kinds must be satisfied.
+     * The Amanojaku spell lifts every limit while it lasts.
+     */
+    public static boolean spellAllowed(Player p, AbstractSpell spell, int level) {
+        if (spell == null || isFlipped(p)) return true;
+        boolean anySchool = false, schoolOk = false, anyRarity = false, rarityOk = false;
+        for (Trait t : get(p)) {
+            int a = t.allergy();
+            if (a >= ALLERGY_SCHOOL_BASE && a < ALLERGY_RARITY_BASE) {
+                anySchool = true;
+                var school = spell.getSchoolType();
+                if (school != null && school.getId().getPath().equals(SCHOOLS[a - ALLERGY_SCHOOL_BASE][0])) schoolOk = true;
+            } else if (a >= ALLERGY_RARITY_BASE && a < ALLERGY_TEXT.length) {
+                anyRarity = true;
+                if (spell.getRarity(level).ordinal() == a - ALLERGY_RARITY_BASE) rarityOk = true;
+            }
+        }
+        return (!anySchool || schoolOk) && (!anyRarity || rarityOk);
+    }
+
+    /** Why a spell cannot be cast: the limits of the traits, in words. */
+    private static String limitText(Player p) {
+        StringBuilder sb = new StringBuilder();
+        for (Trait t : get(p)) {
+            if (t.allergy() >= ALLERGY_SCHOOL_BASE && t.allergy() < ALLERGY_TEXT.length) {
+                if (sb.length() > 0) sb.append(" / ");
+                sb.append(ALLERGY_TEXT[t.allergy()]);
+            }
+        }
+        return sb.toString();
+    }
+
+    @SubscribeEvent
+    public static void onSpellPreCast(SpellPreCastEvent e) {
+        Player p = e.getEntity();
+        if (p.level().isClientSide) return;
+        AbstractSpell spell = SpellRegistry.getSpell(e.getSpellId());
+        if (spellAllowed(p, spell, e.getSpellLevel())) return;
+        e.setCanceled(true);
+        if (p instanceof ServerPlayer sp) {
+            sp.displayClientMessage(Component.literal("体質のせいで、この呪文は使えない: " + limitText(p)).withStyle(ChatFormatting.RED), true);
+        }
     }
 
     /** Is the Amanojaku spell on for this player (every buff is a debuff and every debuff a buff)? */
