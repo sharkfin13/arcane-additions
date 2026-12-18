@@ -26,6 +26,9 @@ public class AddonItems {
     public static final RegistryObject<Item> COOKED_MINOTAUR_MEAT = ITEMS.register("cooked_minotaur_meat", () -> new Item(
             new Item.Properties().food(new FoodProperties.Builder().nutrition(10).saturationMod(0.9F).meat().build())));
 
+    /** Keeps up to 500 mana (dropped by the Sorceress, see ManaVesselHandler). */
+    public static final RegistryObject<Item> MANA_VESSEL = ITEMS.register("mana_vessel", ManaVesselItem::new);
+
     /** Shows how to change the traits (the combinations). */
     public static final RegistryObject<Item> TRAIT_BOOK = ITEMS.register("trait_book", TraitBookItem::new);
 

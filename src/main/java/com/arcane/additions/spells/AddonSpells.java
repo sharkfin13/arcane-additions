@@ -28,11 +28,13 @@ public class AddonSpells {
     public static final RegistryObject<AbstractSpell> REWRITE = SPELLS.register("rewrite", RewriteSpell::new);
     public static final RegistryObject<AbstractSpell> AMANOJAKU = SPELLS.register("amanojaku", AmanojakuSpell::new);
     public static final RegistryObject<AbstractSpell> TIME_STOP = SPELLS.register("time_stop", TimeStopSpell::new);
+    public static final RegistryObject<AbstractSpell> MEMORY_BOOKMARK = SPELLS.register("memory_bookmark", MemoryBookmarkSpell::new);
+    public static final RegistryObject<AbstractSpell> TRAIT_EATER = SPELLS.register("trait_eater", TraitEaterSpell::new);
 
     /** Every spell of this addon, in display order (used for the creative tab). */
     public static List<RegistryObject<AbstractSpell>> all() {
         return List.of(BORROWED_TIME, OVERCHARGE, RESONANCE_STAKE, LIFE_SWAP,
-                PRICE_OF_SILENCE, MIMIC, CHRONO_ANCHOR, PLAY_DEAD, SOUNDLESS_VEIL, SOUNDLESS_CLOAK, VENOM_CHALICE, REWRITE, AMANOJAKU, TIME_STOP);
+                PRICE_OF_SILENCE, MIMIC, CHRONO_ANCHOR, PLAY_DEAD, SOUNDLESS_VEIL, SOUNDLESS_CLOAK, VENOM_CHALICE, REWRITE, AMANOJAKU, TIME_STOP, MEMORY_BOOKMARK, TRAIT_EATER);
     }
 
     public static void register(IEventBus bus) {
