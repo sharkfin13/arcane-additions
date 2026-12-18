@@ -107,5 +107,12 @@
   "ui.arcane_additions.amanojaku.need": "You have no traits",
   "ui.arcane_additions.amanojaku.started": "Amanojaku: your trait buffs and debuffs are swapped for %s seconds",
   "ui.arcane_additions.amanojaku.on": "(Amanojaku is on: buffs and debuffs are swapped)",
-  "ui.arcane_additions.amanojaku.ended": "Amanojaku wore off: your traits are back to normal"
+  "ui.arcane_additions.amanojaku.ended": "Amanojaku wore off: your traits are back to normal",
+  "spell.arcane_additions.time_stop": "Time Stop",
+  "spell.arcane_additions.time_stop.desc": "For a few seconds, time stops for everyone but you. Damage dealt meanwhile is stored and lands all at once when time moves again.",
+  "spell.arcane_additions.time_stop.guide": "Cast it and everything living in range except you (mobs and other players alike), and every projectile that is not yours, stands still: no moving, no falling, no attacking, and no damage taken. The damage they would have taken meanwhile (yours or from any other cause) is stored, and the moment time starts again each frozen thing takes its stored total in one blow, dealt in your name. Frozen arrows and the like fly on at their old speed. The void and /kill are not stopped. Other players cannot move or hit while frozen. A higher level lasts longer and reaches farther. If you die or change dimension, time starts again at once. Casting it again renews the time.",
+  "ui.arcane_additions.timestop.radius": "Range: %s blocks",
+  "ui.arcane_additions.timestop.effect": "Everything but you stops; damage lands all at once when time resumes",
+  "ui.arcane_additions.timestop.inside": "Time Stop (%s s left)",
+  "ui.arcane_additions.timestop.ended": "Time moves again"
 }
