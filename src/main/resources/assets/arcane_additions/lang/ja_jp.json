@@ -132,5 +132,16 @@
   "ui.arcane_additions.eater.effect": "対象の体質を喰らって、しばらく自分のものにする",
   "ui.arcane_additions.eater.got": "体質喰らい: %s秒間、体質を得た(%s)",
   "ui.arcane_additions.eater.none": "喰らえる体質がなかった",
-  "ui.arcane_additions.eater.taken": "体質を喰らわれた(しばらくその体質が使えない)"
+  "ui.arcane_additions.eater.taken": "体質を喰らわれた(しばらくその体質が使えない)",
+  "spell.arcane_additions.replicate": "写し取り",
+  "spell.arcane_additions.replicate.desc": "右手に持っているアイテムを1つだけ複製する。ただし代償として、60秒間、体力がハート1つになり、視界が悪くなり、マナが回復しない(死んでも消えない)。",
+  "spell.arcane_additions.replicate.guide": "唱えると、右手に持っているアイテムのコピーを1つ作ります(持ち物がいっぱいなら足元に落ちます)。マナを1000使います。さらに、唱えたあと60秒間、最大体力がハート1つ分になり、視界が暗くなり、マナが自然に回復しなくなります。この状態は死んでも消えません。次のものは複製できません: スクロール・スペルブック・インク、積めない(スタックできない)もの、エンチャントされたもの、ポーション類。箱などの中身があるものは、中身のないコピーになります。複製できないものを持っていると唱えられず、マナも使いません。",
+  "ui.arcane_additions.replicate.effect": "右手のアイテムを1つ複製する(中身は複製されない)",
+  "ui.arcane_additions.replicate.price": "60秒間: 体力ハート1つ・視界が悪くなる・マナが回復しない(死んでも消えない)",
+  "ui.arcane_additions.replicate.done": "写し取り: アイテムを複製した。代償が60秒間続く",
+  "ui.arcane_additions.replicate.no_empty": "右手に何も持っていない",
+  "ui.arcane_additions.replicate.no_single": "積めないアイテムは複製できない",
+  "ui.arcane_additions.replicate.no_enchanted": "エンチャントされたものは複製できない",
+  "ui.arcane_additions.replicate.no_potion": "ポーション類は複製できない",
+  "ui.arcane_additions.replicate.no_magic": "スクロール・スペルブック・インクは複製できない"
 }

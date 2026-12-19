@@ -132,5 +132,16 @@
   "ui.arcane_additions.eater.effect": "Eats a trait of the target and makes it yours for a while",
   "ui.arcane_additions.eater.got": "Trait Eater: you have a trait for %s s (%s)",
   "ui.arcane_additions.eater.none": "There was no trait to eat",
-  "ui.arcane_additions.eater.taken": "A trait of yours was eaten (it does not work for a while)"
+  "ui.arcane_additions.eater.taken": "A trait of yours was eaten (it does not work for a while)",
+  "spell.arcane_additions.replicate": "Replicate",
+  "spell.arcane_additions.replicate.desc": "Makes one copy of the item in your main hand. The price: for 60 seconds your health is one heart, your sight is dim and your mana does not regenerate (death does not remove it).",
+  "spell.arcane_additions.replicate.guide": "Makes one copy of the item in your main hand (it drops at your feet if your inventory is full). Costs 1000 mana. For 60 seconds afterwards your maximum health is one heart, your sight is dark and your mana does not regenerate naturally. This lasts through death. Cannot be copied: scrolls, spell books, inks, items that do not stack, enchanted items, potions. Items with contents (like a chest) are copied empty. It cannot be cast, and costs no mana, if you hold something that cannot be copied.",
+  "ui.arcane_additions.replicate.effect": "Copies the item in your main hand (contents are not copied)",
+  "ui.arcane_additions.replicate.price": "60 s: one heart, dim sight, no mana regeneration (kept through death)",
+  "ui.arcane_additions.replicate.done": "Replicate: item copied. The price lasts 60 seconds",
+  "ui.arcane_additions.replicate.no_empty": "Your main hand is empty",
+  "ui.arcane_additions.replicate.no_single": "Items that do not stack cannot be copied",
+  "ui.arcane_additions.replicate.no_enchanted": "Enchanted items cannot be copied",
+  "ui.arcane_additions.replicate.no_potion": "Potions cannot be copied",
+  "ui.arcane_additions.replicate.no_magic": "Scrolls, spell books and inks cannot be copied"
 }
