@@ -126,6 +126,8 @@ public class TraitHandler {
 
     /** The generic spell power (number 4) is gone: it was replaced by the per-school ones. Old traits that used it are dropped. */
     private static final int REMOVED_SPELL_POWER = 4;
+    /** The height stat (number 12) can only ever be a lowered stat: it is never rolled as the raised one, and old traits that raised it lose that side. */
+    private static final int SIZE_STAT = 12;
 
     private static Supplier<Attribute> irons(String name) {
         return () -> ForgeRegistries.ATTRIBUTES.getValue(new ResourceLocation("irons_spellbooks", name));
@@ -170,6 +172,7 @@ public class TraitHandler {
         for (int i = 0; i < list.size(); i++) {
             CompoundTag c = list.getCompound(i);
             int buff = c.getInt("buff");
+            if (buff == SIZE_STAT) buff = -1;
             int debuff = c.getInt("debuff");
             int percent = Math.max(5, Math.min(MAX_PERCENT, c.getInt("percent")));
             int allergy = c.getInt("allergy");
@@ -231,6 +234,7 @@ public class TraitHandler {
 
     private static Trait readTrait(CompoundTag c) {
         int buff = c.getInt("buff"), debuff = c.getInt("debuff"), allergy = c.getInt("allergy");
+        if (buff == SIZE_STAT) buff = -1;
         if (buff < -1 || buff >= ALL.length || debuff < -1 || debuff >= ALL.length || buff == REMOVED_SPELL_POWER
                 || debuff == REMOVED_SPELL_POWER || allergy < 0 || allergy >= ALLERGY_TEXT.length) return null;
         if (buff == -1 && debuff == -1 && allergy == 0) return null;
@@ -290,7 +294,7 @@ public class TraitHandler {
         int buff, debuff;
         do {
             buff = p.getRandom().nextInt(ALL.length);
-        } while (buff == REMOVED_SPELL_POWER);
+        } while (buff == REMOVED_SPELL_POWER || buff == SIZE_STAT);
         if (p.getRandom().nextFloat() < ALLERGY_CHANCE) {
             // an allergy instead of a lowered stat
             int maxUp = Math.max(MIN_PERCENT, Math.min(MAX_PERCENT, ALL[buff].buffMax()));
