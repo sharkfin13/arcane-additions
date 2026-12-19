@@ -16,7 +16,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: 8.5
-      - run: pip install pillow && python tools/gen_icons.py && python tools/gen_scroll.py && python tools/gen_meat.py && python tools/gen_mimic_icon.py && python tools/gen_mobs.py && python tools/charge_v2.py && python tools/sweep_v2.py && python tools/gen_forms.py && python tools/gen_form_icons.py && python tools/gen_anchor_icon.py && python tools/gen_playdead_icon.py && python tools/gen_veil_icon.py && python tools/gen_venom_icon.py && python tools/gen_rewrite_icon.py && python tools/gen_cloak_icon.py && python tools/gen_amanojaku_icon.py && python tools/gen_timestop_icon.py && python tools/gen_bookmark_icon.py && python tools/gen_eater_icon.py && python tools/gen_vessel.py
+      - run: pip install pillow && python tools/gen_icons.py && python tools/gen_scroll.py && python tools/gen_meat.py && python tools/gen_mimic_icon.py && python tools/gen_mobs.py && python tools/charge_v2.py && python tools/sweep_v2.py && python tools/gen_forms.py && python tools/gen_form_icons.py && python tools/gen_anchor_icon.py && python tools/gen_playdead_icon.py && python tools/gen_veil_icon.py && python tools/gen_venom_icon.py && python tools/gen_rewrite_icon.py && python tools/gen_cloak_icon.py && python tools/gen_amanojaku_icon.py && python tools/gen_timestop_icon.py && python tools/gen_bookmark_icon.py && python tools/gen_eater_icon.py && python tools/gen_vessel.py && python tools/gen_replicate_icon.py
       - run: gradle build --no-daemon
       - uses: actions/upload-artifact@v4
         with:
