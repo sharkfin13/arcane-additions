@@ -101,8 +101,8 @@ public class LabyrinthMinotaur extends Monster implements GeoEntity {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 320.0)
-                .add(Attributes.ATTACK_DAMAGE, 14.0)
+                .add(Attributes.MAX_HEALTH, 3200.0)
+                .add(Attributes.ATTACK_DAMAGE, 140.0)
                 .add(Attributes.MOVEMENT_SPEED, 0.27)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1.0)
                 .add(Attributes.ARMOR, 8.0)
@@ -404,7 +404,7 @@ public class LabyrinthMinotaur extends Monster implements GeoEntity {
         }
         AABB box = this.getBoundingBox().inflate(12.0, 4.0, 12.0);
         for (Player p : this.level().getEntitiesOfClass(Player.class, box, e -> e.isAlive() && !e.isSpectator())) {
-            p.hurt(this.damageSources().mobAttack(this), 6.0F);
+            p.hurt(this.damageSources().mobAttack(this), 60.0F);
             Vec3 push = new Vec3(p.getX() - this.getX(), 0, p.getZ() - this.getZ());
             push = push.lengthSqr() < 1.0E-4 ? new Vec3(1, 0, 0) : push.normalize();
             p.push(push.x * 1.4, 0.4, push.z * 1.4);

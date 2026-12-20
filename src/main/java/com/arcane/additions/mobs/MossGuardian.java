@@ -37,14 +37,14 @@ import net.minecraft.world.phys.Vec3;
  */
 public class MossGuardian extends Monster {
     /** The ticks of rest after an attack before the next one (a hook is followed by the next blow sooner). */
-    private static final int REST = 12;
-    private static final int COMBO_REST = 2;
+    private static final int REST = 4;
+    private static final int COMBO_REST = 0;
     private static final EntityDataAccessor<Integer> ACT =
             SynchedEntityData.defineId(MossGuardian.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> ACT_TICK =
             SynchedEntityData.defineId(MossGuardian.class, EntityDataSerializers.INT);
     /** Physical damage taken (the old Golem form took 72%). */
-    private static final float PHYSICAL_TAKEN = 0.72F;
+    private static final float PHYSICAL_TAKEN = 0.5F;
 
     private int lastAct;
     private int jumpCooldown = 60;
@@ -58,11 +58,12 @@ public class MossGuardian extends Monster {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 100.0)
-                .add(Attributes.ATTACK_DAMAGE, 12.0)
+                .add(Attributes.MAX_HEALTH, 250.0)
+                .add(Attributes.ATTACK_DAMAGE, 20.0)
                 .add(Attributes.MOVEMENT_SPEED, 0.21)
-                .add(Attributes.KNOCKBACK_RESISTANCE, 0.6)
-                .add(Attributes.ARMOR, 6.0)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 0.9)
+                .add(Attributes.ARMOR, 18.0)
+                .add(Attributes.ARMOR_TOUGHNESS, 8.0)
                 .add(Attributes.FOLLOW_RANGE, 32.0);
     }
 
@@ -158,7 +159,7 @@ public class MossGuardian extends Monster {
         sl.sendParticles(ParticleTypes.POOF, this.getX(), this.getY() + 0.2, this.getZ(), 20, 1.8, 0.1, 1.8, 0.05);
         sl.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.GENERIC_EXPLODE, this.getSoundSource(), 0.9F, 0.8F);
         sl.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.ANVIL_LAND, this.getSoundSource(), 0.6F, 0.5F);
-        jumpCooldown = 140 + this.getRandom().nextInt(60);
+        jumpCooldown = 90 + this.getRandom().nextInt(40);
     }
 
     @Override
