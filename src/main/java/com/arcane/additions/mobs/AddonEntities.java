@@ -60,7 +60,7 @@ public class AddonEntities {
     public static void attributes(EntityAttributeCreationEvent event) {
         event.put(MINOTAUR.get(), LabyrinthMinotaur.createAttributes().build());
         event.put(MOSS_GUARDIAN.get(), MossGuardian.createAttributes().build());
-        event.put(AMETHYST_WITCH.get(), AmethystWitch.createAttributes().build());
+        event.put(AMETHYST_WITCH.get(), AmethystWitch.createAttributesWithMagic().build());
     }
 
     @SubscribeEvent

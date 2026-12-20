@@ -29,7 +29,17 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
+import io.redspace.ironsspellbooks.api.magic.MagicData;
+import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
+import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.api.spells.CastSource;
+import io.redspace.ironsspellbooks.api.spells.CastType;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraftforge.registries.ForgeRegistries;
+
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -63,6 +73,12 @@ public class AmethystWitch extends Monster {
     // the real one
     private int splitCooldown = 120;
     private int blowsTaken;
+    /** How many times she gets back up after dying (the real one only). */
+    private static final int MAX_REVIVES = 5;
+    private int revives = MAX_REVIVES;
+    /** Time until she may cast her big spell again. */
+    private int bigCooldown = 60;
+    private MagicData mobMagic;
 
     public AmethystWitch(EntityType<? extends AmethystWitch> type, Level level) {
         super(type, level);
@@ -74,7 +90,22 @@ public class AmethystWitch extends Monster {
                 .add(Attributes.MAX_HEALTH, 36.0)
                 .add(Attributes.ATTACK_DAMAGE, 3.0)
                 .add(Attributes.MOVEMENT_SPEED, 0.25)
-                .add(Attributes.FOLLOW_RANGE, 32.0);
+                .add(Attributes.FOLLOW_RANGE, 32.0)
+                ;
+    }
+
+    /** The same builder plus the attributes of Iron's Spells (spell power and so on), which the spells read from the caster. */
+    public static AttributeSupplier.Builder createAttributesWithMagic() {
+        AttributeSupplier.Builder b = createAttributes();
+        try {
+            for (Attribute a : ForgeRegistries.ATTRIBUTES.getValues()) {
+                var key = ForgeRegistries.ATTRIBUTES.getKey(a);
+                if (key != null && key.getNamespace().equals("irons_spellbooks")) b.add(a);
+            }
+        } catch (Throwable ignored) {
+            // without them the big spells just fall back to the bolt
+        }
+        return b;
     }
 
     @Override
@@ -206,8 +237,9 @@ public class AmethystWitch extends Monster {
                 return;
             }
             if (this.getTarget() == null && o.getTarget() != null) this.setTarget(o.getTarget());
-        } else if (splitCooldown > 0) {
-            splitCooldown--;
+        } else {
+            if (splitCooldown > 0) splitCooldown--;
+            if (bigCooldown > 0) bigCooldown--;
         }
         int s = actTick();
         if (s <= 0) return;
@@ -233,7 +265,7 @@ public class AmethystWitch extends Monster {
             } else if (type == MobAction.W_SPLIT) {
                 split();
             } else if (t != null && t.isAlive() && this.getSensing().hasLineOfSight(t)) {
-                castBolt(t);
+                if (clone || bigCooldown > 0 || !castBigSpell(t)) castBolt(t);
             }
         }
         if (s > MobAction.end(false, type)) {
@@ -283,15 +315,69 @@ public class AmethystWitch extends Monster {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         if (clone) tag.putBoolean("AaIllusion", true);
+        tag.putInt("AaRevives", revives);
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        if (tag.contains("AaRevives")) revives = tag.getInt("AaRevives");
         if (tag.getBoolean("AaIllusion")) {
             clone = true; // its owner is not saved, so it vanishes on the next tick
             this.xpReward = 0;
         }
+    }
+
+    /**
+     * The real one now and then casts the strongest spell of Iron's Spells, picked at random: only the spells of the
+     * highest rarity (at their top level) are in the draw. Spells of this addon and spells that run for as long as
+     * they are held are left out. If anything goes wrong she throws a bolt instead.
+     */
+    private boolean castBigSpell(LivingEntity target) {
+        try {
+            List<AbstractSpell> pool = new ArrayList<>();
+            int best = -1;
+            for (AbstractSpell s : SpellRegistry.getEnabledSpells()) {
+                if (s.getSpellResource().getNamespace().equals("arcane_additions")) continue;
+                if (s.getCastType() == CastType.CONTINUOUS) continue;
+                int r = s.getRarity(s.getMaxLevel()).ordinal();
+                if (r > best) {
+                    best = r;
+                    pool.clear();
+                }
+                if (r == best) pool.add(s);
+            }
+            if (mobMagic == null) mobMagic = new MagicData(true);
+            for (int tries = 0; tries < 4 && !pool.isEmpty(); tries++) {
+                AbstractSpell spell = pool.get(this.getRandom().nextInt(pool.size()));
+                int lvl = spell.getMaxLevel();
+                this.getLookControl().setLookAt(target, 30.0F, 30.0F);
+                if (spell.checkPreCastConditions(this.level(), lvl, this, mobMagic)) {
+                    spell.onCast(this.level(), lvl, this, CastSource.MOB, mobMagic);
+                    bigCooldown = 160 + this.getRandom().nextInt(80);
+                    return true;
+                }
+                pool.remove(spell);
+            }
+        } catch (Throwable ignored) {
+            bigCooldown = 100; // do not try again at once
+        }
+        return false;
+    }
+
+    /** Dying: the real one gets back up (full health, a short moment of safety) until the revives are used up. */
+    @Override
+    public void die(DamageSource source) {
+        if (!this.level().isClientSide && !clone && revives > 0 && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            revives--;
+            this.setHealth(this.getMaxHealth());
+            this.removeAllEffects();
+            this.invulnerableTime = 40;
+            this.level().broadcastEntityEvent(this, (byte) 35);
+            hopNear(6.0);
+            return;
+        }
+        super.die(source);
     }
 
     /** One magic bolt: a line of purple sparks to the target, and the damage at once. */
