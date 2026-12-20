@@ -33,6 +33,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -509,6 +510,39 @@ public class TraitHandler {
         return t.debuffFirst() ? down + " / " + up : up + " / " + down;
     }
 
+    /**
+     * When the same stat is on more than one trait (two raises, or a raise and a lowering), the lines that add them up:
+     * "合計: 攻撃力 +50% (+30% +20%)". Sealed traits are left out and the Amanojaku flip is taken into account.
+     */
+    private static List<Component> mergedLines(Player p) {
+        Map<Integer, List<Integer>> parts = new LinkedHashMap<>();
+        boolean flip = isFlipped(p);
+        for (Trait t : active(p)) {
+            for (int side = 0; side < 2; side++) {
+                boolean up = side == 0;
+                int i = up ? t.buff() : t.debuff();
+                if (i < 0 || i >= ALL.length) continue;
+                boolean raised = up != flip;
+                Stat st = ALL[i];
+                int percent = Math.min(up ? t.percent() : t.debuffPercent(), raised ? st.buffMax() : st.debuffMax());
+                parts.computeIfAbsent(i, k -> new ArrayList<>()).add(raised ? percent : -percent);
+            }
+        }
+        List<Component> out = new ArrayList<>();
+        for (Map.Entry<Integer, List<Integer>> e : parts.entrySet()) {
+            if (e.getValue().size() < 2) continue;
+            int net = 0;
+            StringBuilder sb = new StringBuilder();
+            for (int v : e.getValue()) {
+                net += v;
+                sb.append(sb.length() == 0 ? "" : " ").append(v > 0 ? "+" : "").append(v).append("%");
+            }
+            ChatFormatting color = net > 0 ? ChatFormatting.GREEN : net < 0 ? ChatFormatting.RED : ChatFormatting.GRAY;
+            out.add(Component.literal("  合計: " + ALL[e.getKey()].name() + " " + (net > 0 ? "+" : net == 0 ? "±" : "") + net + "% (" + sb + ")").withStyle(color));
+        }
+        return out;
+    }
+
     private static void announce(ServerPlayer p, boolean fresh) {
         List<Trait> traits = get(p);
         if (traits.isEmpty()) {
@@ -523,6 +557,7 @@ public class TraitHandler {
         for (int i = 0; i < traits.size(); i++) {
             p.sendSystemMessage(Component.literal("  - " + describe(traits.get(i)) + (isSealed(p, i) ? " (封印中)" : "")).withStyle(ChatFormatting.YELLOW));
         }
+        for (Component c : mergedLines(p)) p.sendSystemMessage(c);
     }
 
     // ---- applying ----
@@ -857,6 +892,7 @@ public class TraitHandler {
                 final String line = describe(tr);
                 src.sendSuccess(() -> Component.literal("  - " + line).withStyle(ChatFormatting.YELLOW), false);
             }
+            for (Component c : mergedLines(t)) src.sendSuccess(() -> c, false);
         }
         return targets.size();
     }
