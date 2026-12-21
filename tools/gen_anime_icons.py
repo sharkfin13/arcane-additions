@@ -38,3 +38,17 @@ icon('rewind', (10, 30, 44), (90, 200, 240), lambda g: (
     g.line([32, 32, 32, 20], fill=(255, 255, 210), width=3), g.line([32, 32, 42, 36], fill=(255, 255, 210), width=3)))
 icon('double_self', (30, 30, 36), (180, 180, 200), lambda g: [(g.ellipse([x, 12, x + 16, 28], fill=c),
     g.rectangle([x - 2, 30, x + 18, 54], fill=c)) for x, c in ((14, (120, 120, 150)), (32, (215, 215, 235)))])
+
+BOLT = [(36, 6), (16, 36), (30, 36), (26, 58), (48, 26), (34, 26)]
+icon('railgun', (20, 14, 40), (250, 170, 60), lambda g: (
+    g.line([4, 46, 60, 18], fill=(255, 150, 40), width=11), g.line([4, 46, 60, 18], fill=(255, 245, 200), width=4),
+    g.ellipse([40, 16, 58, 34], fill=(240, 200, 70), outline=(255, 240, 160))))
+icon('spark_spear', (10, 20, 44), (110, 190, 255), lambda g: g.polygon(BOLT, fill=(170, 225, 255), outline=(60, 130, 255)))
+icon('iron_sand_sword', (34, 34, 40), (130, 130, 150), lambda g: (
+    g.polygon([(50, 8), (56, 14), (26, 46), (18, 38)], fill=(20, 20, 26), outline=(170, 170, 190)),
+    g.line([12, 40, 24, 52], fill=(200, 200, 210), width=4), g.line([18, 46, 8, 56], fill=(120, 90, 60), width=5)))
+icon('thunderfall', (30, 30, 52), (255, 230, 90), lambda g: (
+    g.ellipse([8, 6, 56, 26], fill=(90, 90, 120)), g.polygon([(34, 22), (20, 44), (30, 44), (26, 60), (46, 36), (35, 36), (42, 22)], fill=(255, 235, 100))))
+icon('em_radar', (8, 34, 34), (90, 230, 210), lambda g: (
+    [g.ellipse([32 - r, 32 - r, 32 + r, 32 + r], outline=(120, 240, 220), width=3) for r in (10, 18, 26)],
+    g.ellipse([28, 28, 36, 36], fill=(230, 255, 250))))
