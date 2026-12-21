@@ -1,8 +1,9 @@
-name: build
+# Private branch: build only. No release and no CurseForge upload.
+name: build-private
 on:
   push:
-    branches: [main]
-  workflow_dispatch:
+    branches: [private-magic]
+    paths-ignore: ['ci-result.txt']
 permissions:
   contents: write
 jobs:
@@ -17,32 +18,23 @@ jobs:
       - uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: 8.5
-      - run: pip install pillow && python tools/gen_icons.py && python tools/gen_scroll.py && python tools/gen_meat.py && python tools/gen_mimic_icon.py && python tools/gen_mobs.py && python tools/charge_v2.py && python tools/sweep_v2.py && python tools/gen_forms.py && python tools/gen_form_icons.py && python tools/gen_anchor_icon.py && python tools/gen_playdead_icon.py && python tools/gen_veil_icon.py && python tools/gen_venom_icon.py && python tools/gen_rewrite_icon.py && python tools/gen_cloak_icon.py && python tools/gen_amanojaku_icon.py && python tools/gen_timestop_icon.py && python tools/gen_bookmark_icon.py && python tools/gen_eater_icon.py && python tools/gen_vessel.py && python tools/gen_replicate_icon.py
-      - run: gradle build --no-daemon
+      - run: pip install pillow && for f in gen_icons gen_scroll gen_meat gen_mimic_icon gen_mobs charge_v2 sweep_v2 gen_forms gen_form_icons gen_anchor_icon gen_playdead_icon gen_veil_icon gen_venom_icon gen_rewrite_icon gen_cloak_icon gen_amanojaku_icon gen_timestop_icon gen_bookmark_icon gen_eater_icon gen_vessel gen_replicate_icon gen_anime_icons; do python tools/$f.py || exit 1; done
+      - name: Build
+        run: |
+          set -o pipefail
+          gradle build --no-daemon 2>&1 | tee build.log
       - uses: actions/upload-artifact@v4
         with:
-          name: arcane-additions-jar
+          name: arcane-additions-private-jar
           path: build/libs/*.jar
-      - uses: softprops/action-gh-release@v2
-        with:
-          tag_name: latest
-          name: Latest build
-          files: build/libs/*.jar
-      - name: Prune old jars (keep newest 3)
+      - name: Write the result back
+        if: always()
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RESULT: ${{ job.status }}
         run: |
-          gh api "repos/${{ github.repository }}/releases/tags/latest" \
-            --jq '.assets | sort_by(.created_at) | reverse | .[3:] | .[].id' \
-            | while read -r id; do
-                gh api -X DELETE "repos/${{ github.repository }}/releases/assets/$id"
-              done
-  # Only runs when the commit message contains [cf]; otherwise it is just a skipped job inside this run.
-  curseforge:
-    needs: build
-    if: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[cf]') }}
-    uses: ./.github/workflows/curseforge.yml
-    secrets: inherit
-    with:
-      release_type: release
-      changelog: ''
+          { echo "result: $RESULT"; echo "commit: $GITHUB_SHA"; echo "run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; grep -E 'error:|symbol:|location:|FAILED|BUILD' build.log | head -60; } > ci-result.txt
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add ci-result.txt
+          git commit -m "CI result [skip ci]"
+          git push

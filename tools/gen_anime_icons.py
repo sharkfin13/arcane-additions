@@ -1,0 +1,40 @@
+"""Spell icons of the ten anime style spells (our own simple drawings)."""
+from PIL import Image, ImageDraw
+import math, os
+d = 'src/main/resources/assets/arcane_additions/textures/gui/spell_icons/'
+os.makedirs(d, exist_ok=True)
+
+def icon(name, bg, edge, draw):
+    im = Image.new('RGBA', (64, 64), bg + (255,))
+    g = ImageDraw.Draw(im)
+    draw(g)
+    g.rectangle([0, 0, 63, 63], outline=edge + (255,), width=3)
+    im.save(d + name + '.png')
+
+def star(g, r1, r2, n, fill):
+    g.polygon([(32 + (r1 if i % 2 == 0 else r2) * math.cos(math.pi * i / n),
+                32 + (r1 if i % 2 == 0 else r2) * math.sin(math.pi * i / n)) for i in range(2 * n)], fill=fill)
+
+icon('blast', (40, 14, 6), (240, 130, 40), lambda g: (star(g, 27, 12, 9, (250, 120, 30)), star(g, 17, 8, 9, (255, 220, 90))))
+icon('half_hot_cold', (20, 20, 34), (200, 200, 220), lambda g: (
+    g.pieslice([10, 10, 54, 54], 90, 270, fill=(140, 210, 250)), g.pieslice([10, 10, 54, 54], 270, 90, fill=(240, 90, 40)),
+    g.line([32, 8, 32, 56], fill=(245, 245, 200), width=2)))
+icon('black_whip', (20, 48, 42), (80, 220, 170), lambda g: [g.arc([x, 8, x + 34, 56], a, a + 210, fill=(8, 8, 12), width=5)
+    for x, a in ((8, 60), (22, 240))])
+icon('zero_gravity', (44, 20, 44), (240, 150, 210), lambda g: (
+    g.rectangle([22, 14, 42, 34], fill=(240, 160, 215)), [g.line([x, 54, x, 42], fill=(255, 225, 245), width=3) for x in (20, 32, 44)]))
+icon('erasure', (26, 8, 8), (220, 40, 40), lambda g: (
+    g.ellipse([8, 20, 56, 44], fill=(235, 225, 225)), g.ellipse([23, 23, 41, 41], fill=(200, 30, 30)),
+    g.ellipse([29, 29, 35, 35], fill=(20, 0, 0))))
+icon('decay', (48, 40, 38), (150, 120, 110), lambda g: [g.line([32, 32, 32 + 26 * math.cos(a), 32 + 26 * math.sin(a),
+    32 + 30 * math.cos(a + .35), 32 + 30 * math.sin(a + .35)], fill=(20, 10, 10), width=3) for a in (0, 1.1, 2.3, 3.4, 4.3, 5.4)])
+icon('warp_gate', (14, 8, 30), (130, 80, 220), lambda g: (
+    g.ellipse([8, 12, 32, 52], outline=(170, 110, 250), width=5), g.ellipse([34, 12, 58, 52], outline=(90, 60, 180), width=5)))
+icon('permeation', (40, 40, 20), (245, 225, 120), lambda g: (
+    g.rectangle([28, 6, 40, 58], fill=(120, 110, 90)), g.line([8, 32, 52, 32], fill=(255, 245, 170), width=5),
+    g.polygon([(46, 22), (58, 32), (46, 42)], fill=(255, 245, 170))))
+icon('rewind', (10, 30, 44), (90, 200, 240), lambda g: (
+    g.arc([13, 13, 51, 51], 200, 520, fill=(190, 240, 255), width=5), g.polygon([(8, 20), (24, 18), (14, 34)], fill=(190, 240, 255)),
+    g.line([32, 32, 32, 20], fill=(255, 255, 210), width=3), g.line([32, 32, 42, 36], fill=(255, 255, 210), width=3)))
+icon('double_self', (30, 30, 36), (180, 180, 200), lambda g: [(g.ellipse([x, 12, x + 16, 28], fill=c),
+    g.rectangle([x - 2, 30, x + 18, 54], fill=c)) for x, c in ((14, (120, 120, 150)), (32, (215, 215, 235)))])
