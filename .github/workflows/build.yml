@@ -23,9 +23,11 @@ jobs:
         run: |
           set -o pipefail
           gradle build --no-daemon 2>&1 | tee build.log
+      - name: Rename the jar
+        run: for f in build/libs/*.jar; do mv "$f" "$(echo "$f" | sed 's/arcane_additions-/arcane-anime-private-/')"; done
       - uses: actions/upload-artifact@v4
         with:
-          name: arcane-additions-private-jar
+          name: arcane-anime-private-jar
           path: build/libs/*.jar
       - name: Write the result back
         if: always()
