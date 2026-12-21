@@ -16,7 +16,7 @@ import net.minecraft.world.level.Level;
 
 import java.util.List;
 
-/** The ten anime style spells. One class, one instance for each kind; the effects are in AnimeHandler. */
+/** The anime style spells. One class, one instance for each kind; the effects are in AnimeHandler. */
 @AutoSpellConfig
 public class AnimeSpell extends AddonSpell {
     public enum Kind {
@@ -29,7 +29,12 @@ public class AnimeSpell extends AddonSpell {
         WARP_GATE("warp_gate", SpellRarity.EPIC, SchoolRegistry.ENDER_RESOURCE, 3, 30, 1, 0),
         PERMEATION("permeation", SpellRarity.RARE, SchoolRegistry.HOLY_RESOURCE, 8, 30, 1, 0),
         REWIND("rewind", SpellRarity.EPIC, SchoolRegistry.HOLY_RESOURCE, 45, 60, 3, 1),
-        DOUBLE("double_self", SpellRarity.LEGENDARY, SchoolRegistry.EVOCATION_RESOURCE, 90, 100, 4, 2);
+        DOUBLE("double_self", SpellRarity.LEGENDARY, SchoolRegistry.EVOCATION_RESOURCE, 90, 100, 4, 2),
+        RAILGUN("railgun", SpellRarity.LEGENDARY, SchoolRegistry.LIGHTNING_RESOURCE, 20, 80, 16, 4),
+        SPARK_SPEAR("spark_spear", SpellRarity.UNCOMMON, SchoolRegistry.LIGHTNING_RESOURCE, 5, 30, 6, 1),
+        IRON_SAND("iron_sand_sword", SpellRarity.RARE, SchoolRegistry.LIGHTNING_RESOURCE, 40, 50, 6, 1),
+        THUNDERFALL("thunderfall", SpellRarity.EPIC, SchoolRegistry.LIGHTNING_RESOURCE, 25, 70, 10, 2),
+        EM_RADAR("em_radar", SpellRarity.COMMON, SchoolRegistry.LIGHTNING_RESOURCE, 30, 20, 1, 0);
 
         final String id;
         final SpellRarity rarity;

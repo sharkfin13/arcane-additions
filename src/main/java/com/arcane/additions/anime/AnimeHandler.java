@@ -21,6 +21,10 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LightningBolt;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.player.Player;
@@ -65,6 +69,22 @@ public class AnimeHandler {
         long end;
     }
 
+    private static class Sword {
+        final AnimeSpell spell;
+        final ResourceKey<Level> dim;
+        final long end;
+        final float damage;
+        long next;
+
+        Sword(AnimeSpell spell, ResourceKey<Level> dim, long end, float damage) {
+            this.spell = spell;
+            this.dim = dim;
+            this.end = end;
+            this.damage = damage;
+        }
+    }
+
+    private static final Map<UUID, Sword> SWORDS = new HashMap<>();
     private static final Map<UUID, ArrayDeque<Spot>> HISTORY = new HashMap<>();
     private static final Map<UUID, Erase> ERASING = new HashMap<>();
     private static final Map<UUID, Gates> GATES = new HashMap<>();
@@ -83,6 +103,9 @@ public class AnimeHandler {
             case WARP_GATE, DECAY -> block(p, kind == AnimeSpell.Kind.DECAY ? 10 : 32) == null ? "too_far" : null;
             case PERMEATION -> through(p, level) == null ? "no_wall" : null;
             case REWIND -> HISTORY.containsKey(rewindTarget(p).getUUID()) ? null : "no_history";
+            case RAILGUN -> p.getAbilities().instabuild || p.getInventory().contains(new ItemStack(Items.GOLD_NUGGET)) ? null : "no_coin";
+            case SPARK_SPEAR -> aimed(p, 24) == null ? "no_target" : null;
+            case THUNDERFALL -> aimed(p, 32) == null && block(p, 32) == null ? "too_far" : null;
             default -> null;
         };
     }
@@ -119,6 +142,22 @@ public class AnimeHandler {
                 sound(sl, to, SoundEvents.ENDERMAN_TELEPORT, 1.6F);
             }
             case REWIND -> rewind(sl, c, level);
+            case RAILGUN -> railgun(spell, sl, c, power);
+            case SPARK_SPEAR -> sparkSpear(spell, sl, c, power);
+            case THUNDERFALL -> thunderfall(spell, sl, c, power);
+            case IRON_SAND -> {
+                SWORDS.put(c.getUUID(), new Sword(spell, sl.dimension(), now + (10 + 2 * level) * 20L, power));
+                puff(sl, c.position().add(0, 1, 0), ParticleTypes.SMOKE, 50);
+                sound(sl, c.position(), SoundEvents.ARMOR_EQUIP_IRON, 0.6F);
+            }
+            case EM_RADAR -> {
+                for (LivingEntity t : sl.getEntitiesOfClass(LivingEntity.class, c.getBoundingBox().inflate(16 + 8 * level),
+                        o -> o != c && o.isAlive())) {
+                    t.addEffect(new MobEffectInstance(MobEffects.GLOWING, 100 + 20 * level, 0, false, false), c);
+                }
+                puff(sl, c.position().add(0, 1, 0), ParticleTypes.ELECTRIC_SPARK, 40);
+                sound(sl, c.position(), SoundEvents.BEACON_POWER_SELECT, 1.8F);
+            }
             case DOUBLE -> {
                 for (DoubleEntity old : sl.getEntitiesOfClass(DoubleEntity.class, c.getBoundingBox().inflate(128))) {
                     if (c.getUUID().equals(old.ownerId())) old.discard();
@@ -137,6 +176,106 @@ public class AnimeHandler {
     }
 
     // ---------------------------------------------------------------- the spells
+
+    /** A coin shot along a straight line; hits every enemy on the way. Blocks are not broken. */
+    private static void railgun(AnimeSpell spell, ServerLevel sl, LivingEntity c, float power) {
+        if (c instanceof Player p && !p.getAbilities().instabuild) {
+            for (ItemStack s : p.getInventory().items) {
+                if (s.is(Items.GOLD_NUGGET)) {
+                    s.shrink(1);
+                    break;
+                }
+            }
+        }
+        Vec3 from = c.getEyePosition().add(0, -0.2, 0);
+        HitResult wall = sl.clip(new ClipContext(from, from.add(c.getLookAngle().scale(48)),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, c));
+        Vec3 to = wall.getLocation();
+        line(sl, from, to, ParticleTypes.ELECTRIC_SPARK, 4, 0.12);
+        line(sl, from, to, ParticleTypes.END_ROD, 3, 0.02);
+        sl.sendParticles(ParticleTypes.EXPLOSION, to.x, to.y, to.z, 4, 0.5, 0.5, 0.5, 0);
+        sound(sl, c.position(), SoundEvents.LIGHTNING_BOLT_THUNDER, 1.8F);
+        sound(sl, to, SoundEvents.GENERIC_EXPLODE, 1.4F);
+        for (LivingEntity t : sl.getEntitiesOfClass(LivingEntity.class, new AABB(from, to).inflate(2),
+                o -> o.isAlive() && !friendly(c, o))) {
+            AABB box = t.getBoundingBox().inflate(0.8);
+            if (box.contains(from) || box.clip(from, to).isPresent()) {
+                DamageSources.applyDamage(t, power, spell.getDamageSource(c));
+            }
+        }
+    }
+
+    /** A spear of electricity that jumps on to two more enemies close by. */
+    private static void sparkSpear(AnimeSpell spell, ServerLevel sl, LivingEntity c, float power) {
+        LivingEntity t = aimed(c, 24);
+        if (t == null) return;
+        Vec3 from = c.getEyePosition().add(0, -0.3, 0);
+        List<LivingEntity> hit = new ArrayList<>();
+        hit.add(t);
+        for (LivingEntity o : enemies(sl, c, t.position(), 5)) {
+            if (hit.size() >= 3) break;
+            if (o != t) hit.add(o);
+        }
+        float damage = power;
+        for (LivingEntity o : hit) {
+            Vec3 to = o.getBoundingBox().getCenter();
+            line(sl, from, to, ParticleTypes.ELECTRIC_SPARK, 5, 0.08);
+            if (DamageSources.applyDamage(o, damage, spell.getDamageSource(c))) {
+                o.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20, 4), c);
+            }
+            from = to;
+            damage *= 0.6F;
+        }
+        sound(sl, c.position(), SoundEvents.TRIDENT_THUNDER, 2.0F);
+    }
+
+    private static void thunderfall(AnimeSpell spell, ServerLevel sl, LivingEntity c, float power) {
+        LivingEntity t = aimed(c, 32);
+        BlockHitResult hit = block(c, 32);
+        if (t == null && hit == null) return;
+        Vec3 at = t != null ? t.position() : hit.getLocation();
+        LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(sl);
+        if (bolt != null) { // only the sight and the sound: no fire, no changed mobs
+            bolt.moveTo(at);
+            bolt.setVisualOnly(true);
+            sl.addFreshEntity(bolt);
+        }
+        puff(sl, at.add(0, 0.5, 0), ParticleTypes.ELECTRIC_SPARK, 80);
+        for (LivingEntity o : enemies(sl, c, at, 3.5)) {
+            DamageSources.applyDamage(o, power, spell.getDamageSource(c));
+        }
+    }
+
+    /** While the sword is out, each swing cuts everything in front within five blocks. */
+    private static void slash(ServerLevel sl, ServerPlayer p, Sword sword) {
+        long now = sl.getGameTime();
+        if (!p.swinging || now < sword.next) return;
+        sword.next = now + 12;
+        Vec3 look = p.getLookAngle();
+        Vec3 eye = p.getEyePosition();
+        for (int i = -5; i <= 5; i++) {
+            Vec3 dir = look.yRot((float) Math.toRadians(i * 9));
+            for (double d = 1.5; d <= 5; d += 0.6) {
+                Vec3 at = eye.add(dir.scale(d)).add(0, -0.4, 0);
+                sl.sendParticles(ParticleTypes.SMOKE, at.x, at.y, at.z, 1, 0.03, 0.03, 0.03, 0);
+            }
+        }
+        sound(sl, p.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.7F);
+        for (LivingEntity t : enemies(sl, p, eye, 5)) {
+            Vec3 to = t.getBoundingBox().getCenter().subtract(eye);
+            if (to.normalize().dot(look) < 0.5 || !p.hasLineOfSight(t)) continue;
+            DamageSources.applyDamage(t, sword.damage, sword.spell.getDamageSource(p));
+        }
+    }
+
+    private static void line(ServerLevel sl, Vec3 from, Vec3 to, ParticleOptions type, int perBlock, double spread) {
+        Vec3 step = to.subtract(from);
+        int n = (int) (step.length() * perBlock) + 1;
+        for (int i = 0; i <= n; i++) {
+            Vec3 p = from.add(step.scale((double) i / n));
+            sl.sendParticles(type, p.x, p.y, p.z, 1, spread, spread, spread, 0);
+        }
+    }
 
     private static void blast(AnimeSpell spell, ServerLevel sl, LivingEntity c, float power) {
         Vec3 eye = c.getEyePosition();
@@ -311,7 +450,14 @@ public class AnimeHandler {
 
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent e) {
-        if (e.phase != TickEvent.Phase.END || !(e.player instanceof ServerPlayer p) || p.tickCount % 10 != 0) return;
+        if (e.phase != TickEvent.Phase.END || !(e.player instanceof ServerPlayer p)) return;
+        Sword sword = SWORDS.get(p.getUUID());
+        if (sword != null) {
+            ServerLevel sl = p.serverLevel();
+            if (!p.isAlive() || sword.dim != sl.dimension() || sl.getGameTime() > sword.end) SWORDS.remove(p.getUUID());
+            else slash(sl, p, sword);
+        }
+        if (p.tickCount % 10 != 0) return;
         if (!p.isAlive()) {
             HISTORY.remove(p.getUUID());
             return;
@@ -433,6 +579,7 @@ public class AnimeHandler {
     @SubscribeEvent
     public static void onStop(ServerStoppedEvent e) {
         HISTORY.clear();
+        SWORDS.clear();
         ERASING.clear();
         GATES.clear();
         FLOATING.clear();

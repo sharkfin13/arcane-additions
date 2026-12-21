@@ -42,6 +42,11 @@ public class AddonSpells {
     public static final RegistryObject<AbstractSpell> PERMEATION = anime(AnimeSpell.Kind.PERMEATION);
     public static final RegistryObject<AbstractSpell> REWIND = anime(AnimeSpell.Kind.REWIND);
     public static final RegistryObject<AbstractSpell> DOUBLE = anime(AnimeSpell.Kind.DOUBLE);
+    public static final RegistryObject<AbstractSpell> RAILGUN = anime(AnimeSpell.Kind.RAILGUN);
+    public static final RegistryObject<AbstractSpell> SPARK_SPEAR = anime(AnimeSpell.Kind.SPARK_SPEAR);
+    public static final RegistryObject<AbstractSpell> IRON_SAND = anime(AnimeSpell.Kind.IRON_SAND);
+    public static final RegistryObject<AbstractSpell> THUNDERFALL = anime(AnimeSpell.Kind.THUNDERFALL);
+    public static final RegistryObject<AbstractSpell> EM_RADAR = anime(AnimeSpell.Kind.EM_RADAR);
 
     private static RegistryObject<AbstractSpell> anime(AnimeSpell.Kind kind) {
         return SPELLS.register(kind.id, () -> new AnimeSpell(kind));
@@ -51,7 +56,8 @@ public class AddonSpells {
     public static List<RegistryObject<AbstractSpell>> all() {
         return List.of(BORROWED_TIME, OVERCHARGE, RESONANCE_STAKE, LIFE_SWAP,
                 PRICE_OF_SILENCE, MIMIC, CHRONO_ANCHOR, PLAY_DEAD, SOUNDLESS_VEIL, SOUNDLESS_CLOAK, VENOM_CHALICE, REWRITE, AMANOJAKU, TIME_STOP, MEMORY_BOOKMARK, TRAIT_EATER, REPLICATE,
-                BLAST, HALF_HOT_COLD, BLACK_WHIP, ZERO_GRAVITY, ERASURE, DECAY, WARP_GATE, PERMEATION, REWIND, DOUBLE);
+                BLAST, HALF_HOT_COLD, BLACK_WHIP, ZERO_GRAVITY, ERASURE, DECAY, WARP_GATE, PERMEATION, REWIND, DOUBLE,
+                RAILGUN, SPARK_SPEAR, IRON_SAND, THUNDERFALL, EM_RADAR);
     }
 
     public static void register(IEventBus bus) {
