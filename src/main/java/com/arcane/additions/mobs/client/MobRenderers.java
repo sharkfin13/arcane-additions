@@ -1,6 +1,7 @@
 package com.arcane.additions.mobs.client;
 
 import com.arcane.additions.ArcaneAdditions;
+import com.arcane.additions.anime.DoubleRenderer;
 import com.arcane.additions.compat.EpicFightHooks;
 import com.arcane.additions.compat.epicfight.EfClient;
 import com.arcane.additions.forms.client.FormLayers;
@@ -30,6 +31,7 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
 public class MobRenderers {
     @SubscribeEvent
     public static void register(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(AddonEntities.DOUBLE.get(), DoubleRenderer::new);
         event.registerEntityRenderer(AddonEntities.MINOTAUR.get(), MinotaurRenderer::new);
         event.registerEntityRenderer(AddonEntities.MOSS_GUARDIAN.get(), ctx -> new FormMobRenderer<MossGuardian>(ctx,
                 FormLayers.GOLEM, "form_golem", 1.0F, 0.6F));

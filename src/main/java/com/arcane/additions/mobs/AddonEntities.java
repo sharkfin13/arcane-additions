@@ -1,6 +1,7 @@
 package com.arcane.additions.mobs;
 
 import com.arcane.additions.ArcaneAdditions;
+import com.arcane.additions.anime.DoubleEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.Mob;
@@ -42,6 +43,11 @@ public class AddonEntities {
                     .sized(0.5F, 1.45F).clientTrackingRange(8)
                     .build(ArcaneAdditions.MODID + ":amethyst_witch"));
 
+    public static final RegistryObject<EntityType<DoubleEntity>> DOUBLE = ENTITIES.register("double",
+            () -> EntityType.Builder.<DoubleEntity>of(DoubleEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 1.8F).clientTrackingRange(8).noSave()
+                    .build(ArcaneAdditions.MODID + ":double"));
+
     public static final RegistryObject<Item> MOSS_GUARDIAN_EGG = EGGS.register("moss_guardian_spawn_egg",
             () -> new ForgeSpawnEggItem(MOSS_GUARDIAN, 0x6B7F4A, 0x3A4A2E, new Item.Properties()));
 
@@ -58,6 +64,7 @@ public class AddonEntities {
 
     @SubscribeEvent
     public static void attributes(EntityAttributeCreationEvent event) {
+        event.put(DOUBLE.get(), DoubleEntity.createAttributes().build());
         event.put(MINOTAUR.get(), LabyrinthMinotaur.createAttributes().build());
         event.put(MOSS_GUARDIAN.get(), MossGuardian.createAttributes().build());
         event.put(AMETHYST_WITCH.get(), AmethystWitch.createAttributesWithMagic().build());

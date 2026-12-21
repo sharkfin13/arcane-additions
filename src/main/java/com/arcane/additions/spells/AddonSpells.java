@@ -32,10 +32,26 @@ public class AddonSpells {
     public static final RegistryObject<AbstractSpell> TRAIT_EATER = SPELLS.register("trait_eater", TraitEaterSpell::new);
     public static final RegistryObject<AbstractSpell> REPLICATE = SPELLS.register("replicate", ReplicateSpell::new);
 
+    public static final RegistryObject<AbstractSpell> BLAST = anime(AnimeSpell.Kind.BLAST);
+    public static final RegistryObject<AbstractSpell> HALF_HOT_COLD = anime(AnimeSpell.Kind.HALF_HOT_COLD);
+    public static final RegistryObject<AbstractSpell> BLACK_WHIP = anime(AnimeSpell.Kind.BLACK_WHIP);
+    public static final RegistryObject<AbstractSpell> ZERO_GRAVITY = anime(AnimeSpell.Kind.ZERO_GRAVITY);
+    public static final RegistryObject<AbstractSpell> ERASURE = anime(AnimeSpell.Kind.ERASURE);
+    public static final RegistryObject<AbstractSpell> DECAY = anime(AnimeSpell.Kind.DECAY);
+    public static final RegistryObject<AbstractSpell> WARP_GATE = anime(AnimeSpell.Kind.WARP_GATE);
+    public static final RegistryObject<AbstractSpell> PERMEATION = anime(AnimeSpell.Kind.PERMEATION);
+    public static final RegistryObject<AbstractSpell> REWIND = anime(AnimeSpell.Kind.REWIND);
+    public static final RegistryObject<AbstractSpell> DOUBLE = anime(AnimeSpell.Kind.DOUBLE);
+
+    private static RegistryObject<AbstractSpell> anime(AnimeSpell.Kind kind) {
+        return SPELLS.register(kind.id, () -> new AnimeSpell(kind));
+    }
+
     /** Every spell of this addon, in display order (used for the creative tab). */
     public static List<RegistryObject<AbstractSpell>> all() {
         return List.of(BORROWED_TIME, OVERCHARGE, RESONANCE_STAKE, LIFE_SWAP,
-                PRICE_OF_SILENCE, MIMIC, CHRONO_ANCHOR, PLAY_DEAD, SOUNDLESS_VEIL, SOUNDLESS_CLOAK, VENOM_CHALICE, REWRITE, AMANOJAKU, TIME_STOP, MEMORY_BOOKMARK, TRAIT_EATER, REPLICATE);
+                PRICE_OF_SILENCE, MIMIC, CHRONO_ANCHOR, PLAY_DEAD, SOUNDLESS_VEIL, SOUNDLESS_CLOAK, VENOM_CHALICE, REWRITE, AMANOJAKU, TIME_STOP, MEMORY_BOOKMARK, TRAIT_EATER, REPLICATE,
+                BLAST, HALF_HOT_COLD, BLACK_WHIP, ZERO_GRAVITY, ERASURE, DECAY, WARP_GATE, PERMEATION, REWIND, DOUBLE);
     }
 
     public static void register(IEventBus bus) {
