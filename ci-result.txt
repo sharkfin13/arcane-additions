@@ -1,4 +1,6 @@
-result: success
-commit: 207185021978765d98f78cb42cfd3c06076b122d
-run: https://github.com/sharkfin13/arcane-additions/actions/runs/51015964128
-BUILD SUCCESSFUL in 4m 43s
+result: failure
+commit: 6eaad6d928e30a8800e15a3e730b475a1270076f
+run: https://github.com/sharkfin13/arcane-additions/actions/runs/51021595947
+/home/runner/work/arcane-additions/arcane-additions/src/main/java/com/arcane/additions/spells/AddonSpells.java:60: error: incompatible types: List<RegistryObject<HeroSpell>> cannot be converted to List<RegistryObject<AbstractSpell>>
+> Task :compileJava FAILED
+BUILD FAILED in 4m 52s
