@@ -53,14 +53,12 @@ icon('em_radar', (8, 34, 34), (90, 230, 210), lambda g: (
     [g.ellipse([32 - r, 32 - r, 32 + r, 32 + r], outline=(120, 240, 220), width=3) for r in (10, 18, 26)],
     g.ellipse([28, 28, 36, 36], fill=(230, 255, 250))))
 
-RB = [(255, 40, 40), (255, 140, 0), (250, 230, 30), (60, 220, 60), (50, 170, 255), (80, 80, 255), (170, 60, 240)]
-icon('rainbow_flash', (14, 14, 28), (255, 255, 255), lambda g: [g.line([4, 50 - i * 5, 60, 22 - i * 5 + 8], fill=c, width=5) for i, c in enumerate(RB)])
-icon('miracle_shot', (20, 14, 40), (255, 230, 120), lambda g: (star(g, 26, 8, 4, (255, 235, 130)), g.ellipse([26, 26, 38, 38], fill=(255, 255, 255))))
-icon('divine_blood', (40, 6, 10), (250, 200, 80), lambda g: (
-    g.polygon([(32, 6), (50, 34), (44, 52), (32, 58), (20, 52), (14, 34)], fill=(210, 20, 40), outline=(255, 215, 100)),
-    g.ellipse([24, 28, 32, 40], fill=(255, 140, 150))))
-icon('savior_light', (30, 40, 40), (255, 245, 170), lambda g: (
-    g.rectangle([27, 10, 37, 54], fill=(255, 245, 190)), g.rectangle([12, 25, 52, 35], fill=(255, 245, 190))))
-icon('gate_leap', (20, 10, 36), (150, 110, 240), lambda g: (
-    g.arc([6, 8, 58, 60], 180, 360, fill=(190, 150, 255), width=6), g.line([6, 34, 6, 56], fill=(190, 150, 255), width=6),
-    g.line([58, 34, 58, 56], fill=(190, 150, 255), width=6), g.polygon([(26, 56), (32, 40), (38, 56)], fill=(255, 235, 255))))
+R = (200, 20, 40)
+icon('blood_mold', (30, 6, 10), (230, 60, 70), lambda g: (g.polygon([(32, 6), (50, 34), (44, 52), (32, 58), (20, 52), (14, 34)], fill=R, outline=(255, 150, 150)), g.ellipse([24, 28, 32, 40], fill=(255, 140, 150))))
+icon('blood_fist', (30, 6, 10), (230, 60, 70), lambda g: (g.rounded_rectangle([14, 20, 50, 50], 8, fill=R, outline=(255, 150, 150)), [g.line([x, 20, x, 32], fill=(110, 5, 20), width=3) for x in (23, 32, 41)]))
+icon('blood_armor', (30, 6, 10), (230, 60, 70), lambda g: g.polygon([(10, 12), (54, 12), (54, 34), (32, 58), (10, 34)], fill=R, outline=(255, 150, 150)))
+icon('blood_lance', (30, 6, 10), (230, 60, 70), lambda g: (g.line([6, 58, 50, 14], fill=(110, 5, 20), width=6), g.polygon([(44, 6), (60, 4), (58, 20), (50, 18)], fill=R, outline=(255, 150, 150))))
+icon('flower_shield', (30, 6, 20), (240, 120, 160), lambda g: ([g.ellipse([32 + 14 * math.cos(a) - 9, 32 + 14 * math.sin(a) - 9, 32 + 14 * math.cos(a) + 9, 32 + 14 * math.sin(a) + 9], fill=(235, 70, 110)) for a in (0, 1.256, 2.513, 3.77, 5.026)], g.ellipse([26, 26, 38, 38], fill=(255, 220, 120))))
+icon('curse_blood', (20, 6, 24), (170, 70, 220), lambda g: (g.ellipse([14, 12, 50, 52], fill=R), g.line([22, 24, 42, 44], fill=(20, 0, 30), width=5), g.line([42, 24, 22, 44], fill=(20, 0, 30), width=5)))
+icon('hate_light', (10, 6, 10), (230, 60, 70), lambda g: (g.ellipse([8, 8, 56, 56], fill=(255, 235, 150)), g.ellipse([16, 16, 48, 48], fill=(60, 4, 10)), g.ellipse([26, 26, 38, 38], fill=R)))
+icon('blood_slash', (30, 6, 10), (230, 60, 70), lambda g: [g.arc([x, 8, x + 40, 56], 250, 350, fill=c, width=5) for x, c in ((6, R), (14, (255, 120, 130)), (22, (110, 5, 20)))])
