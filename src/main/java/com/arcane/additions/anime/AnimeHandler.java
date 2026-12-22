@@ -78,9 +78,11 @@ public class AnimeHandler {
         final ResourceKey<Level> dim;
         final long end;
         final float damage;
+        final ParticleOptions trail;
         long next;
 
-        Sword(AnimeSpell spell, ResourceKey<Level> dim, long end, float damage) {
+        Sword(AnimeSpell spell, ResourceKey<Level> dim, long end, float damage, ParticleOptions trail) {
+            this.trail = trail;
             this.spell = spell;
             this.dim = dim;
             this.end = end;
@@ -88,6 +90,8 @@ public class AnimeHandler {
         }
     }
 
+    private static final ParticleOptions BLOOD = new DustParticleOptions(new Vector3f(0.75F, 0.03F, 0.06F), 1.3F);
+    private static final Map<UUID, Long> ARMOR = new HashMap<>();
     private static final Map<UUID, Sword> SWORDS = new HashMap<>();
     private static final Map<UUID, ArrayDeque<Spot>> HISTORY = new HashMap<>();
     private static final Map<UUID, Erase> ERASING = new HashMap<>();
@@ -110,7 +114,7 @@ public class AnimeHandler {
             case RAILGUN -> p.getAbilities().instabuild || p.getInventory().contains(new ItemStack(Items.GOLD_NUGGET)) ? null : "no_coin";
             case SPARK_SPEAR -> aimed(p, 24) == null ? "no_target" : null;
             case THUNDERFALL -> aimed(p, 32) == null && block(p, 32) == null ? "too_far" : null;
-            case MIRACLE -> aimed(p, 24) == null ? "no_target" : null;
+            case CURSE_BLOOD -> aimed(p, 24) == null ? "no_target" : null;
             default -> null;
         };
     }
@@ -151,7 +155,7 @@ public class AnimeHandler {
             case SPARK_SPEAR -> sparkSpear(spell, sl, c, power);
             case THUNDERFALL -> thunderfall(spell, sl, c, power);
             case IRON_SAND -> {
-                SWORDS.put(c.getUUID(), new Sword(spell, sl.dimension(), now + (10 + 2 * level) * 20L, power));
+                SWORDS.put(c.getUUID(), new Sword(spell, sl.dimension(), now + (10 + 2 * level) * 20L, power, ParticleTypes.SMOKE));
                 puff(sl, c.position().add(0, 1, 0), ParticleTypes.SMOKE, 50);
                 sound(sl, c.position(), SoundEvents.ARMOR_EQUIP_IRON, 0.6F);
             }
@@ -163,53 +167,100 @@ public class AnimeHandler {
                 puff(sl, c.position().add(0, 1, 0), ParticleTypes.ELECTRIC_SPARK, 40);
                 sound(sl, c.position(), SoundEvents.BEACON_POWER_SELECT, 1.8F);
             }
-            case RAINBOW -> rainbow(spell, sl, c, power);
-            case MIRACLE -> {
+            case BLOOD_MOLD -> {
+                SWORDS.put(c.getUUID(), new Sword(spell, sl.dimension(), now + (10 + 5 * (level - 1)) * 20L, power, BLOOD));
+                puff(sl, c.position().add(0, 1, 0), BLOOD, 50);
+                sound(sl, c.position(), SoundEvents.HONEY_BLOCK_SLIDE, 0.6F);
+            }
+            case BLOOD_FIST -> {
+                Vec3 look = c.getLookAngle();
+                Vec3 at = c.getEyePosition().add(look.scale(2));
+                puff(sl, at, BLOOD, 40);
+                sound(sl, at, SoundEvents.PLAYER_ATTACK_STRONG, 0.7F);
+                for (LivingEntity t : enemies(sl, c, at, 2.2)) {
+                    if (!DamageSources.applyDamage(t, power, spell.getDamageSource(c))) continue;
+                    if (t.getBbHeight() < 4.0F) push(t, look.scale(1.1).add(0, 0.3, 0));
+                }
+            }
+            case BLOOD_ARMOR -> {
+                int ticks = (15 + 5 * level) * 20;
+                c.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, ticks, 4));
+                c.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, ticks, 1));
+                if (c instanceof ServerPlayer) ARMOR.put(c.getUUID(), now + ticks);
+                puff(sl, c.position().add(0, 1, 0), BLOOD, 60);
+                sound(sl, c.position(), SoundEvents.ARMOR_EQUIP_NETHERITE, 0.8F);
+            }
+            case BLOOD_LANCE -> {
+                Vec3 from = c.getEyePosition().add(0, -0.2, 0);
+                HitResult wall = sl.clip(new ClipContext(from, from.add(c.getLookAngle().scale(16)),
+                        ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, c));
+                Vec3 to = wall.getLocation();
+                line(sl, from, to, BLOOD, 6, 0.12);
+                puff(sl, to, ParticleTypes.CRIT, 20);
+                sound(sl, to, SoundEvents.TRIDENT_HIT, 0.7F);
+                for (LivingEntity t : sl.getEntitiesOfClass(LivingEntity.class, new AABB(from, to).inflate(2),
+                        o -> o.isAlive() && !friendly(c, o))) {
+                    AABB box = t.getBoundingBox().inflate(0.6);
+                    if (box.contains(from) || box.clip(from, to).isPresent()) {
+                        DamageSources.applyDamage(t, power, spell.getDamageSource(c));
+                    }
+                }
+            }
+            case FLOWER_SHIELD -> {
+                int ticks = (5 + level) * 20;
+                c.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, ticks, 2));
+                c.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, ticks, 2));
+                for (int i = 0; i < 24; i++) {
+                    double a = Math.PI * 2 * i / 24;
+                    sl.sendParticles(ParticleTypes.CHERRY_LEAVES, c.getX() + Math.cos(a) * 1.4, c.getY() + 1.0,
+                            c.getZ() + Math.sin(a) * 1.4, 2, 0.1, 0.4, 0.1, 0.01);
+                }
+                for (LivingEntity t : enemies(sl, c, c.position(), 3.0)) {
+                    if (t.getBbHeight() < 4.0F) push(t, t.position().subtract(c.position()).multiply(1, 0, 1).normalize().scale(0.8).add(0, 0.2, 0));
+                }
+                sound(sl, c.position(), SoundEvents.AMETHYST_BLOCK_RESONATE, 1.2F);
+            }
+            case CURSE_BLOOD -> {
                 LivingEntity t = aimed(c, 24);
                 if (t == null) return;
-                boolean luck = c.getRandom().nextFloat() < 0.15F; // the very small chance
                 Vec3 to = t.getBoundingBox().getCenter();
-                line(sl, c.getEyePosition().add(0, -0.3, 0), to, ParticleTypes.END_ROD, 4, 0.02);
-                DamageSources.applyDamage(t, luck ? power * 4 : power, spell.getDamageSource(c));
-                puff(sl, to, luck ? ParticleTypes.TOTEM_OF_UNDYING : ParticleTypes.CRIT, luck ? 60 : 15);
-                sound(sl, to, luck ? SoundEvents.TOTEM_USE : SoundEvents.AMETHYST_BLOCK_CHIME, luck ? 1.0F : 1.6F);
+                line(sl, c.getEyePosition().add(0, -0.3, 0), to, BLOOD, 5, 0.05);
+                puff(sl, to, ParticleTypes.SOUL, 25);
+                if (DamageSources.applyDamage(t, power, spell.getDamageSource(c))) {
+                    t.removeEffect(MobEffects.REGENERATION);
+                    t.addEffect(new MobEffectInstance(MobEffects.WITHER, (6 + 2 * level) * 20, 1), c);
+                    t.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, (6 + 2 * level) * 20, 0), c);
+                }
+                sound(sl, to, SoundEvents.SOUL_ESCAPE, 0.8F);
             }
-            case DIVINE_BLOOD -> {
-                int ticks = (10 + 2 * level) * 20;
-                c.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, ticks, 1));
-                c.addEffect(new MobEffectInstance(MobEffects.REGENERATION, ticks, 1));
+            case HATE_LIGHT -> {
+                int ticks = (20 + 5 * level) * 20;
+                c.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, ticks, 0));
+                c.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, ticks, 0));
                 c.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, ticks, 0));
-                c.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, ticks, 1));
-                puff(sl, c.position().add(0, 1, 0), ParticleTypes.DAMAGE_INDICATOR, 40);
-                puff(sl, c.position().add(0, 1, 0), ParticleTypes.END_ROD, 40);
-                sound(sl, c.position(), SoundEvents.BEACON_ACTIVATE, 0.7F);
+                c.addEffect(new MobEffectInstance(MobEffects.JUMP, ticks, 0));
+                puff(sl, c.position().add(0, 1, 0), BLOOD, 60);
+                sound(sl, c.position(), SoundEvents.WARDEN_HEARTBEAT, 0.8F);
             }
-            case SAVIOR -> {
-                for (LivingEntity o : sl.getEntitiesOfClass(LivingEntity.class, c.getBoundingBox().inflate(8),
-                        t -> t.isAlive() && friendly(c, t))) {
-                    o.heal(4 + 2 * level);
-                    new ArrayList<>(o.getActiveEffects()).forEach(ef -> {
-                        if (ef.getEffect().getCategory() == MobEffectCategory.HARMFUL) o.removeEffect(ef.getEffect());
-                    });
-                    puff(sl, o.position().add(0, 1, 0), ParticleTypes.HAPPY_VILLAGER, 15);
+            case BLOOD_SLASH -> {
+                int n = 3 + level;
+                Vec3 eye = c.getEyePosition().add(0, -0.3, 0);
+                Set<LivingEntity> done = new HashSet<>();
+                for (int i = 0; i < n; i++) {
+                    Vec3 dir = c.getLookAngle().yRot((float) Math.toRadians((i - (n - 1) / 2.0) * 12));
+                    HitResult wall = sl.clip(new ClipContext(eye, eye.add(dir.scale(14)),
+                            ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, c));
+                    Vec3 to = wall.getLocation();
+                    line(sl, eye, to, BLOOD, 3, 0.04);
+                    for (LivingEntity t : sl.getEntitiesOfClass(LivingEntity.class, new AABB(eye, to).inflate(2),
+                            o -> o.isAlive() && !friendly(c, o))) {
+                        AABB box = t.getBoundingBox().inflate(0.4);
+                        if (done.contains(t) || !(box.contains(eye) || box.clip(eye, to).isPresent())) continue;
+                        done.add(t);
+                        DamageSources.applyDamage(t, power, spell.getDamageSource(c));
+                    }
                 }
-                puff(sl, c.position().add(0, 1, 0), ParticleTypes.END_ROD, 60);
-                sound(sl, c.position(), SoundEvents.BEACON_POWER_SELECT, 1.2F);
-            }
-            case GATE_LEAP -> {
-                Vec3 look = flat(c);
-                Vec3 best = null;
-                for (double d = 1; d <= 8 + 3 * level; d += 1) {
-                    Vec3 to = c.position().add(look.scale(d));
-                    if (!sl.noCollision(c, c.getBoundingBox().move(to.subtract(c.position())))) break;
-                    best = to;
-                }
-                if (best == null) return;
-                puff(sl, c.position().add(0, 1, 0), ParticleTypes.PORTAL, 40);
-                c.teleportTo(best.x, best.y, best.z);
-                c.fallDistance = 0;
-                puff(sl, best.add(0, 1, 0), ParticleTypes.PORTAL, 40);
-                sound(sl, best, SoundEvents.ENDERMAN_TELEPORT, 1.2F);
+                sound(sl, c.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.6F);
             }
             case DOUBLE -> {
                 for (DoubleEntity old : sl.getEntitiesOfClass(DoubleEntity.class, c.getBoundingBox().inflate(128))) {
@@ -259,32 +310,6 @@ public class AnimeHandler {
     }
 
     /** A spear of electricity that jumps on to two more enemies close by. */
-    /** A beam of seven colours. Every enemy on the line is hurt and gets one effect of the colour it was hit by. */
-    private static void rainbow(AnimeSpell spell, ServerLevel sl, LivingEntity c, float power) {
-        Vec3 from = c.getEyePosition().add(0, -0.2, 0);
-        HitResult wall = sl.clip(new ClipContext(from, from.add(c.getLookAngle().scale(24)),
-                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, c));
-        Vec3 to = wall.getLocation();
-        float[][] colours = {{1, .1F, .1F}, {1, .5F, 0}, {1, 1, .1F}, {.2F, 1, .2F}, {.2F, .8F, 1}, {.3F, .3F, 1}, {.7F, .2F, 1}};
-        Vec3 side = c.getLookAngle().cross(new Vec3(0, 1, 0)).normalize();
-        for (int k = 0; k < 7; k++) {
-            Vec3 off = side.scale((k - 3) * 0.12);
-            float[] col = colours[k];
-            line(sl, from.add(off), to.add(off), new DustParticleOptions(new Vector3f(col[0], col[1], col[2]), 1.3F), 3, 0.02);
-        }
-        sound(sl, c.position(), SoundEvents.BEACON_POWER_SELECT, 1.8F);
-        sound(sl, to, SoundEvents.AMETHYST_CLUSTER_BREAK, 0.8F);
-        MobEffect[] effects = {MobEffects.WEAKNESS, MobEffects.MOVEMENT_SLOWDOWN, MobEffects.GLOWING, MobEffects.BLINDNESS, MobEffects.WITHER};
-        for (LivingEntity t : sl.getEntitiesOfClass(LivingEntity.class, new AABB(from, to).inflate(2),
-                o -> o.isAlive() && !friendly(c, o))) {
-            AABB box = t.getBoundingBox().inflate(0.6);
-            if (!box.contains(from) && box.clip(from, to).isEmpty()) continue;
-            if (DamageSources.applyDamage(t, power, spell.getDamageSource(c))) {
-                t.addEffect(new MobEffectInstance(effects[c.getRandom().nextInt(effects.length)], 80, 0), c);
-            }
-        }
-    }
-
     private static void sparkSpear(AnimeSpell spell, ServerLevel sl, LivingEntity c, float power) {
         LivingEntity t = aimed(c, 24);
         if (t == null) return;
@@ -336,7 +361,7 @@ public class AnimeHandler {
             Vec3 dir = look.yRot((float) Math.toRadians(i * 9));
             for (double d = 1.5; d <= 5; d += 0.6) {
                 Vec3 at = eye.add(dir.scale(d)).add(0, -0.4, 0);
-                sl.sendParticles(ParticleTypes.SMOKE, at.x, at.y, at.z, 1, 0.03, 0.03, 0.03, 0);
+                sl.sendParticles(sword.trail, at.x, at.y, at.z, 1, 0.03, 0.03, 0.03, 0);
             }
         }
         sound(sl, p.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.7F);
@@ -536,6 +561,15 @@ public class AnimeHandler {
             if (!p.isAlive() || sword.dim != sl.dimension() || sl.getGameTime() > sword.end) SWORDS.remove(p.getUUID());
             else slash(sl, p, sword);
         }
+        Long armorEnd = ARMOR.get(p.getUUID());
+        if (armorEnd != null && (!p.isAlive() || p.level().getGameTime() >= armorEnd)) {
+            ARMOR.remove(p.getUUID());
+            if (p.isAlive()) { // the armor falls apart when the mana is gone
+                p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 2));
+                p.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 1));
+                p.displayClientMessage(Component.translatable("ui.arcane_additions.anime.armor_break"), true);
+            }
+        }
         if (p.tickCount % 10 != 0) return;
         if (!p.isAlive()) {
             HISTORY.remove(p.getUUID());
@@ -659,6 +693,7 @@ public class AnimeHandler {
     public static void onStop(ServerStoppedEvent e) {
         HISTORY.clear();
         SWORDS.clear();
+        ARMOR.clear();
         ERASING.clear();
         GATES.clear();
         FLOATING.clear();

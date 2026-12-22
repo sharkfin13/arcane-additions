@@ -35,11 +35,14 @@ public class AnimeSpell extends AddonSpell {
         IRON_SAND("iron_sand_sword", SpellRarity.RARE, SchoolRegistry.LIGHTNING_RESOURCE, 40, 50, 6, 1),
         THUNDERFALL("thunderfall", SpellRarity.EPIC, SchoolRegistry.LIGHTNING_RESOURCE, 25, 70, 10, 2),
         EM_RADAR("em_radar", SpellRarity.COMMON, SchoolRegistry.LIGHTNING_RESOURCE, 30, 20, 1, 0),
-        RAINBOW("rainbow_flash", SpellRarity.EPIC, SchoolRegistry.HOLY_RESOURCE, 20, 70, 12, 3),
-        MIRACLE("miracle_shot", SpellRarity.RARE, SchoolRegistry.HOLY_RESOURCE, 10, 40, 8, 2),
-        DIVINE_BLOOD("divine_blood", SpellRarity.LEGENDARY, SchoolRegistry.BLOOD_RESOURCE, 120, 100, 1, 0),
-        SAVIOR("savior_light", SpellRarity.RARE, SchoolRegistry.HOLY_RESOURCE, 40, 60, 1, 0),
-        GATE_LEAP("gate_leap", SpellRarity.UNCOMMON, SchoolRegistry.ENDER_RESOURCE, 8, 25, 1, 0);
+        BLOOD_MOLD("blood_mold", SpellRarity.EPIC, SchoolRegistry.BLOOD_RESOURCE, 30, 60, 6, 2),
+        BLOOD_FIST("blood_fist", SpellRarity.UNCOMMON, SchoolRegistry.BLOOD_RESOURCE, 6, 20, 8, 2),
+        BLOOD_ARMOR("blood_armor", SpellRarity.RARE, SchoolRegistry.BLOOD_RESOURCE, 45, 50, 1, 0),
+        BLOOD_LANCE("blood_lance", SpellRarity.RARE, SchoolRegistry.BLOOD_RESOURCE, 12, 45, 14, 3),
+        FLOWER_SHIELD("flower_shield", SpellRarity.UNCOMMON, SchoolRegistry.BLOOD_RESOURCE, 20, 30, 1, 0),
+        CURSE_BLOOD("curse_blood", SpellRarity.EPIC, SchoolRegistry.BLOOD_RESOURCE, 25, 55, 6, 2),
+        HATE_LIGHT("hate_light", SpellRarity.LEGENDARY, SchoolRegistry.BLOOD_RESOURCE, 90, 80, 1, 0),
+        BLOOD_SLASH("blood_slash", SpellRarity.RARE, SchoolRegistry.BLOOD_RESOURCE, 10, 40, 8, 2);
 
         final String id;
         final SpellRarity rarity;

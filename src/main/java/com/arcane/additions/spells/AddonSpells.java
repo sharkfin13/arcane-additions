@@ -47,11 +47,14 @@ public class AddonSpells {
     public static final RegistryObject<AbstractSpell> IRON_SAND = anime(AnimeSpell.Kind.IRON_SAND);
     public static final RegistryObject<AbstractSpell> THUNDERFALL = anime(AnimeSpell.Kind.THUNDERFALL);
     public static final RegistryObject<AbstractSpell> EM_RADAR = anime(AnimeSpell.Kind.EM_RADAR);
-    public static final RegistryObject<AbstractSpell> RAINBOW = anime(AnimeSpell.Kind.RAINBOW);
-    public static final RegistryObject<AbstractSpell> MIRACLE = anime(AnimeSpell.Kind.MIRACLE);
-    public static final RegistryObject<AbstractSpell> DIVINE_BLOOD = anime(AnimeSpell.Kind.DIVINE_BLOOD);
-    public static final RegistryObject<AbstractSpell> SAVIOR = anime(AnimeSpell.Kind.SAVIOR);
-    public static final RegistryObject<AbstractSpell> GATE_LEAP = anime(AnimeSpell.Kind.GATE_LEAP);
+    public static final RegistryObject<AbstractSpell> BLOOD_MOLD = anime(AnimeSpell.Kind.BLOOD_MOLD);
+    public static final RegistryObject<AbstractSpell> BLOOD_FIST = anime(AnimeSpell.Kind.BLOOD_FIST);
+    public static final RegistryObject<AbstractSpell> BLOOD_ARMOR = anime(AnimeSpell.Kind.BLOOD_ARMOR);
+    public static final RegistryObject<AbstractSpell> BLOOD_LANCE = anime(AnimeSpell.Kind.BLOOD_LANCE);
+    public static final RegistryObject<AbstractSpell> FLOWER_SHIELD = anime(AnimeSpell.Kind.FLOWER_SHIELD);
+    public static final RegistryObject<AbstractSpell> CURSE_BLOOD = anime(AnimeSpell.Kind.CURSE_BLOOD);
+    public static final RegistryObject<AbstractSpell> HATE_LIGHT = anime(AnimeSpell.Kind.HATE_LIGHT);
+    public static final RegistryObject<AbstractSpell> BLOOD_SLASH = anime(AnimeSpell.Kind.BLOOD_SLASH);
 
     private static RegistryObject<AbstractSpell> anime(AnimeSpell.Kind kind) {
         return SPELLS.register(kind.id, () -> new AnimeSpell(kind));
@@ -63,7 +66,7 @@ public class AddonSpells {
                 PRICE_OF_SILENCE, MIMIC, CHRONO_ANCHOR, PLAY_DEAD, SOUNDLESS_VEIL, SOUNDLESS_CLOAK, VENOM_CHALICE, REWRITE, AMANOJAKU, TIME_STOP, MEMORY_BOOKMARK, TRAIT_EATER, REPLICATE,
                 BLAST, HALF_HOT_COLD, BLACK_WHIP, ZERO_GRAVITY, ERASURE, DECAY, WARP_GATE, PERMEATION, REWIND, DOUBLE,
                 RAILGUN, SPARK_SPEAR, IRON_SAND, THUNDERFALL, EM_RADAR,
-                RAINBOW, MIRACLE, DIVINE_BLOOD, SAVIOR, GATE_LEAP);
+                BLOOD_MOLD, BLOOD_FIST, BLOOD_ARMOR, BLOOD_LANCE, FLOWER_SHIELD, CURSE_BLOOD, HATE_LIGHT, BLOOD_SLASH);
     }
 
     public static void register(IEventBus bus) {
