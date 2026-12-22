@@ -23,7 +23,7 @@ public class HeroSpell extends AddonSpell {
     private final HeroDef def;
 
     public HeroSpell(HeroDef d) {
-        super(d.id(), d.rarity(), school(d.elem()), 5, cooldown(d), CastType.INSTANT, 0, mana(d.rarity()),
+        super(d.id(), d.rarity(), school(d.elem()), 5, d.cooldown(), CastType.INSTANT, 0, mana(d.rarity()),
                 Math.max(2, mana(d.rarity()) / 5), power(d.rarity()), d.rarity().ordinal() >= 3 ? 2 : 1);
         this.def = d;
     }
@@ -59,20 +59,6 @@ public class HeroSpell extends AddonSpell {
             case EPIC -> 12;
             default -> 16;
         };
-    }
-
-    private static int cooldown(HeroDef d) {
-        int base = switch (d.type()) {
-            case BOLT, DASH -> 6;
-            case CONE, BLINK -> 8;
-            case PULL -> 10;
-            case AURA, BURST -> 12;
-            case DRAIN -> 14;
-            case DEBUFF -> 20;
-            case HEAL, BARRIER -> 30;
-            case SELF_BUFF -> 40;
-        };
-        return base + d.rarity().ordinal() * 3;
     }
 
     @Override
