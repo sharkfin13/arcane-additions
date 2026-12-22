@@ -34,7 +34,12 @@ public class AnimeSpell extends AddonSpell {
         SPARK_SPEAR("spark_spear", SpellRarity.UNCOMMON, SchoolRegistry.LIGHTNING_RESOURCE, 5, 30, 6, 1),
         IRON_SAND("iron_sand_sword", SpellRarity.RARE, SchoolRegistry.LIGHTNING_RESOURCE, 40, 50, 6, 1),
         THUNDERFALL("thunderfall", SpellRarity.EPIC, SchoolRegistry.LIGHTNING_RESOURCE, 25, 70, 10, 2),
-        EM_RADAR("em_radar", SpellRarity.COMMON, SchoolRegistry.LIGHTNING_RESOURCE, 30, 20, 1, 0);
+        EM_RADAR("em_radar", SpellRarity.COMMON, SchoolRegistry.LIGHTNING_RESOURCE, 30, 20, 1, 0),
+        RAINBOW("rainbow_flash", SpellRarity.EPIC, SchoolRegistry.HOLY_RESOURCE, 20, 70, 12, 3),
+        MIRACLE("miracle_shot", SpellRarity.RARE, SchoolRegistry.HOLY_RESOURCE, 10, 40, 8, 2),
+        DIVINE_BLOOD("divine_blood", SpellRarity.LEGENDARY, SchoolRegistry.BLOOD_RESOURCE, 120, 100, 1, 0),
+        SAVIOR("savior_light", SpellRarity.RARE, SchoolRegistry.HOLY_RESOURCE, 40, 60, 1, 0),
+        GATE_LEAP("gate_leap", SpellRarity.UNCOMMON, SchoolRegistry.ENDER_RESOURCE, 8, 25, 1, 0);
 
         final String id;
         final SpellRarity rarity;

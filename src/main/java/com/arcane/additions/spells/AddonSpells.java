@@ -47,6 +47,11 @@ public class AddonSpells {
     public static final RegistryObject<AbstractSpell> IRON_SAND = anime(AnimeSpell.Kind.IRON_SAND);
     public static final RegistryObject<AbstractSpell> THUNDERFALL = anime(AnimeSpell.Kind.THUNDERFALL);
     public static final RegistryObject<AbstractSpell> EM_RADAR = anime(AnimeSpell.Kind.EM_RADAR);
+    public static final RegistryObject<AbstractSpell> RAINBOW = anime(AnimeSpell.Kind.RAINBOW);
+    public static final RegistryObject<AbstractSpell> MIRACLE = anime(AnimeSpell.Kind.MIRACLE);
+    public static final RegistryObject<AbstractSpell> DIVINE_BLOOD = anime(AnimeSpell.Kind.DIVINE_BLOOD);
+    public static final RegistryObject<AbstractSpell> SAVIOR = anime(AnimeSpell.Kind.SAVIOR);
+    public static final RegistryObject<AbstractSpell> GATE_LEAP = anime(AnimeSpell.Kind.GATE_LEAP);
 
     private static RegistryObject<AbstractSpell> anime(AnimeSpell.Kind kind) {
         return SPELLS.register(kind.id, () -> new AnimeSpell(kind));
@@ -57,7 +62,8 @@ public class AddonSpells {
         return List.of(BORROWED_TIME, OVERCHARGE, RESONANCE_STAKE, LIFE_SWAP,
                 PRICE_OF_SILENCE, MIMIC, CHRONO_ANCHOR, PLAY_DEAD, SOUNDLESS_VEIL, SOUNDLESS_CLOAK, VENOM_CHALICE, REWRITE, AMANOJAKU, TIME_STOP, MEMORY_BOOKMARK, TRAIT_EATER, REPLICATE,
                 BLAST, HALF_HOT_COLD, BLACK_WHIP, ZERO_GRAVITY, ERASURE, DECAY, WARP_GATE, PERMEATION, REWIND, DOUBLE,
-                RAILGUN, SPARK_SPEAR, IRON_SAND, THUNDERFALL, EM_RADAR);
+                RAILGUN, SPARK_SPEAR, IRON_SAND, THUNDERFALL, EM_RADAR,
+                RAINBOW, MIRACLE, DIVINE_BLOOD, SAVIOR, GATE_LEAP);
     }
 
     public static void register(IEventBus bus) {
