@@ -56,17 +56,22 @@ public class AddonSpells {
     public static final RegistryObject<AbstractSpell> HATE_LIGHT = anime(AnimeSpell.Kind.HATE_LIGHT);
     public static final RegistryObject<AbstractSpell> BLOOD_SLASH = anime(AnimeSpell.Kind.BLOOD_SLASH);
 
+    public static final List<RegistryObject<AbstractSpell>> HERO = com.arcane.additions.anime.HeroTable.ALL.stream()
+            .map(d -> SPELLS.register(d.id(), () -> new HeroSpell(d))).toList();
+
     private static RegistryObject<AbstractSpell> anime(AnimeSpell.Kind kind) {
         return SPELLS.register(kind.id, () -> new AnimeSpell(kind));
     }
 
     /** Every spell of this addon, in display order (used for the creative tab). */
     public static List<RegistryObject<AbstractSpell>> all() {
-        return List.of(BORROWED_TIME, OVERCHARGE, RESONANCE_STAKE, LIFE_SWAP,
+        List<RegistryObject<AbstractSpell>> all = new java.util.ArrayList<>(List.of(BORROWED_TIME, OVERCHARGE, RESONANCE_STAKE, LIFE_SWAP,
                 PRICE_OF_SILENCE, MIMIC, CHRONO_ANCHOR, PLAY_DEAD, SOUNDLESS_VEIL, SOUNDLESS_CLOAK, VENOM_CHALICE, REWRITE, AMANOJAKU, TIME_STOP, MEMORY_BOOKMARK, TRAIT_EATER, REPLICATE,
                 BLAST, HALF_HOT_COLD, BLACK_WHIP, ZERO_GRAVITY, ERASURE, DECAY, WARP_GATE, PERMEATION, REWIND, DOUBLE,
                 RAILGUN, SPARK_SPEAR, IRON_SAND, THUNDERFALL, EM_RADAR,
-                BLOOD_MOLD, BLOOD_FIST, BLOOD_ARMOR, BLOOD_LANCE, FLOWER_SHIELD, CURSE_BLOOD, HATE_LIGHT, BLOOD_SLASH);
+                BLOOD_MOLD, BLOOD_FIST, BLOOD_ARMOR, BLOOD_LANCE, FLOWER_SHIELD, CURSE_BLOOD, HATE_LIGHT, BLOOD_SLASH));
+        all.addAll(HERO);
+        return all;
     }
 
     public static void register(IEventBus bus) {
