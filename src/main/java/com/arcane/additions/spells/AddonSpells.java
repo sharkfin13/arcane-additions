@@ -57,7 +57,7 @@ public class AddonSpells {
     public static final RegistryObject<AbstractSpell> BLOOD_SLASH = anime(AnimeSpell.Kind.BLOOD_SLASH);
 
     public static final List<RegistryObject<AbstractSpell>> HERO = com.arcane.additions.anime.HeroTable.ALL.stream()
-            .map(d -> SPELLS.register(d.id(), () -> new HeroSpell(d))).toList();
+            .<RegistryObject<AbstractSpell>>map(d -> SPELLS.register(d.id(), () -> (AbstractSpell) new HeroSpell(d))).toList();
 
     private static RegistryObject<AbstractSpell> anime(AnimeSpell.Kind kind) {
         return SPELLS.register(kind.id, () -> new AnimeSpell(kind));
