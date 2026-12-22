@@ -18,7 +18,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: 8.5
-      - run: pip install pillow && for f in gen_icons gen_scroll gen_meat gen_mimic_icon gen_mobs charge_v2 sweep_v2 gen_forms gen_form_icons gen_anchor_icon gen_playdead_icon gen_veil_icon gen_venom_icon gen_rewrite_icon gen_cloak_icon gen_amanojaku_icon gen_timestop_icon gen_bookmark_icon gen_eater_icon gen_vessel gen_replicate_icon gen_anime_icons; do python tools/$f.py || exit 1; done
+      - run: pip install pillow && for f in gen_icons gen_scroll gen_meat gen_mimic_icon gen_mobs charge_v2 sweep_v2 gen_forms gen_form_icons gen_anchor_icon gen_playdead_icon gen_veil_icon gen_venom_icon gen_rewrite_icon gen_cloak_icon gen_amanojaku_icon gen_timestop_icon gen_bookmark_icon gen_eater_icon gen_vessel gen_replicate_icon gen_anime_icons gen_hero_icons; do python tools/$f.py || exit 1; done
       - name: Build
         run: |
           set -o pipefail
