@@ -129,6 +129,8 @@ public class TraitHandler {
     private static final int REMOVED_SPELL_POWER = 4;
     /** The height stat (number 12) can only ever be a lowered stat: it is never rolled as the raised one, and old traits that raised it lose that side. */
     private static final int SIZE_STAT = 12;
+    /** The vision stat (number 13) is the same: it can only ever be lowered. */
+    private static final int VISION_STAT = 13;
 
     private static Supplier<Attribute> irons(String name) {
         return () -> ForgeRegistries.ATTRIBUTES.getValue(new ResourceLocation("irons_spellbooks", name));
@@ -299,14 +301,14 @@ public class TraitHandler {
         if (allergy >= ALLERGY_SCHOOL_BASE && allergy < ALLERGY_RARITY_BASE && buff != -1) {
             return STATS.length + (allergy - ALLERGY_SCHOOL_BASE);
         }
-        return buff == SIZE_STAT ? -1 : buff;
+        return buff == SIZE_STAT || buff == VISION_STAT ? -1 : buff;
     }
 
     private static Trait randomTrait(ServerPlayer p) {
         int buff, debuff;
         do {
             buff = p.getRandom().nextInt(ALL.length);
-        } while (buff == REMOVED_SPELL_POWER || buff == SIZE_STAT);
+        } while (buff == REMOVED_SPELL_POWER || buff == SIZE_STAT || buff == VISION_STAT);
         if (p.getRandom().nextFloat() < ALLERGY_CHANCE) {
             // an allergy instead of a lowered stat
             // six equal parts: iron, meat, fish, vegetables, one school only, one rarity only
