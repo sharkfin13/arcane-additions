@@ -175,3 +175,22 @@ water_manipulation|水操作|U|12|【洸汰】水を操る。水の勢いで敵�
 california_smash|カリフォルニアスマッシュ|R|12|【オールマイト】斜め上から叩き落とす強い拳。|particle:BODY;leap:0.9;wait:6;aoe:4,2.0,s;kb:1.0
 delaware_detroit_smash|デラウェア・デトロイト・スマッシュ|E|18|【デク】空気の弾を連続で撃ち出す。前方をまとめてなぎ払う。|particle:WIND;rep(3,3){cone:12,1.0;kb:0.8}
 sad_mans_parade|サッドマンズ・パレード|E|50|【トゥワイス】自分をたくさん増やして襲いかかる。分身が何人も出る。|particle:MAGIC;double:20;double:20;double:20
+# ---- 神血の救世主 ----
+hawk_eye|鷹の眼(ホークアイ)|C|20|【神血の救世主/比良坂】視野を100倍までズームする黄金騎士共通のスキル。遠くの敵が光って見え、暗くても見える。|particle:LIGHT;detect:60,15;self:night,0,30
+golden_sword|黄金剣(ゴールデンソード)|U|8|【神血の救世主/比良坂】金色に輝く剣を出して斬る。|particle:LIGHT;beam:8,1.6,1.4
+cord_edge|紐帯刃(コードエッジ)|R|14|【神血の救世主/比良坂】光輪から紐付きの黄金の短剣を撃ち、紐で縛ってから突き刺す。|particle:LIGHT;target:20;stun:4;pull:0.5;dmg:1.8
+titans_blade|巨人王の刃(タイタンズブレード)|E|25|【神血の救世主/比良坂】巨大な黄金の剣を出して叩きつける。|particle:LIGHT;beam:16,3.2,2.6;kb:1.4
+etoile|尊き星(エトワール)|E|40|【神血の救世主/比良坂】歴代の師の技を使えるスキル。力・速さ・守りが上がり、前へ斬り込む(師の技そのものは再現していません)。|particle:LIGHT;self:strength,2,15;self:speed,2,15;self:resist,1,15;dash:1.4;beam:6,2.0,1.4
+walk_in_sun|日の下を歩む者(解除)|L|90|【神血の救世主】吸血鬼の力を解き放つ。力・速さ・守りが大きく上がるが、切れるとぐったりする(原作は通常の10倍)。|particle:BLOOD;self:strength,5,12;self:speed,3,12;self:resist,2,12;self:regen,1,12;wait:260;self:weak,1,10;self:slow,1,10
+hero_species|希少種・英雄|L|90|【神血の救世主/比良坂】希少種として覚醒して力が10倍になる。力・速さ・守りが大きく上がる。|particle:LIGHT;self:strength,5,12;self:speed,2,12;self:resist,2,12
+soul_swap|魂魄換装|R|25|【神血の救世主/カリオン・サーヤ】魂を入れ替えて前に出る。狙った味方と場所を入れ替える。|particle:MAGIC;swapally:20
+blood_baptism|血の洗礼|E|60|【神血の救世主/透晴】相手を眷属にして魂でつなぐ。近くの味方の力と速さが上がり、傷が治る。|particle:BLOOD;allyfx:8,strength,1,30;allyfx:8,regen,0,30;allyfx:8,speed,1,30
+blood_bloom|呪血繚乱(ブラッドブルーム)|E|45|【神血の救世主/ヴァンキッシュ】たくさんの薔薇を出して、相手の力を解析して打ち消す。周りの敵の良い状態が消え、自分の力が上がる。|particle:BLOOD;aoe:8,1.4,s;strip;fx:weak,1,8;self:strength,1,15;self:speed,1,15
+delete_skill|削除(デリート)|L|60|【神血の救世主/運営者】見ている相手を遠くから消し去る。狙った敵に大ダメージを与えて動けなくする。|particle:LIGHT;target:48;dmg:4.0;stun:3
+amnesia|海に還すもの(アムネジア)|L|40|【神血の救世主/透晴】体力が尽きた敵の魂を海に還して消す。体力が少ない敵を倒し、それ以外にはダメージ。|particle:DARK;target:24;execute:0.25;dmg:1.2
+reject|拒絶(リジェクト)|E|30|【神血の救世主/救世主】相手の能力を無効にする。狙った敵の良い状態を消して弱らせ、自分の悪い状態も消す。|particle:LIGHT;target:20;strip;fx:weak,1,8;cleanse
+eight_color_thunder|八色雷公|E|35|【神血の救世主/雨宮爽香】雷のスキルを強めた高速戦闘モード。速さが大きく上がり、雷をまとって突っ込む。|particle:ELEC;self:speed,5,12;self:strength,1,12;self:haste,2,12;dash:2.0;aoe:3,1.6,s;fx:slow,1,3
+golden_chain|黄金の鎖|R|16|【神血の救世主/紀ノ川朔良】黄金の鎖で相手を縛りつける。|particle:LIGHT;target:18;stun:6
+dimension_cut|次元断裂者|E|30|【神血の救世主/透晴】空間を断ち切る斬撃。遠くまで届き、線上の敵をまとめて斬る。|particle:BLOOD;beam:32,3.0,1.2
+immortal_inverness|不滅の黒套(イモータル・インバネス)|R|40|【神血の救世主/透晴】ブラッドモールドの発展形。血の触手を自然に操って周りを打つ。|particle:BLOOD;rep(4,3){cone:5,1.0};self:speed,1,10
+curse_blow|呪血操撃(カースブロウ)|R|14|【神血の救世主/透晴】血の攻撃に呪いをのせる。魂を削り、再生する敵が弱る。|particle:BLOOD;cone:6,1.6;fx:wither,1,6;fx:weak,0,6
