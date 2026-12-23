@@ -96,6 +96,7 @@ public class HeroHandler {
     public static String refusal(HeroDef d, ServerPlayer p) {
         for (Op o : ops(d)) {
             if (o.name().equals("target") && aimed(p, o.d(0, 16)) == null) return "no_target";
+            if (o.name().equals("swapally") && aimedFriend(p, o.d(0, 16)) == null) return "no_target";
         }
         return null;
     }
@@ -277,6 +278,32 @@ public class HeroHandler {
                 }
             }
             case "drain" -> c.heal((float) (x.dealt * o.d(0, 0.5)));
+            case "strip" -> {
+                for (LivingEntity t : x.hit) {
+                    for (MobEffectInstance m : new ArrayList<>(t.getActiveEffects())) {
+                        if (m.getEffect().getCategory() == MobEffectCategory.BENEFICIAL) t.removeEffect(m.getEffect());
+                    }
+                }
+            }
+            case "execute" -> {
+                for (LivingEntity t : x.hit) {
+                    if (t.getHealth() <= t.getMaxHealth() * o.d(0, 0.25)) {
+                        DamageSources.applyDamage(t, t.getMaxHealth() * 10, x.spell.getDamageSource(c));
+                        sl.sendParticles(HeroDef.Elem.DARK.particle, t.getX(), t.getY() + 1, t.getZ(), 30, 0.4, 0.7, 0.4, 0.03);
+                    }
+                }
+            }
+            case "swapally" -> {
+                LivingEntity t = aimedFriend(c, o.d(0, 16));
+                if (t == null) return;
+                Vec3 a = c.position();
+                Vec3 b = t.position();
+                sl.sendParticles(pt, a.x, a.y + 1, a.z, 20, 0.4, 0.6, 0.4, 0.04);
+                sl.sendParticles(pt, b.x, b.y + 1, b.z, 20, 0.4, 0.6, 0.4, 0.04);
+                c.teleportTo(b.x, b.y, b.z);
+                t.teleportTo(a.x, a.y, a.z);
+                sound(sl, b, x.e);
+            }
             case "copyfx" -> {
                 if (x.hit.isEmpty()) return;
                 for (MobEffectInstance m : new ArrayList<>(x.hit.get(0).getActiveEffects())) {
@@ -479,6 +506,17 @@ public class HeroHandler {
         Vec3 to = wall.getLocation();
         EntityHitResult hit = ProjectileUtil.getEntityHitResult(c, from, to, new AABB(from, to).inflate(1),
                 o -> o instanceof LivingEntity && o.isAlive() && !o.isSpectator() && !AnimeHandler.friendly(c, o),
+                from.distanceToSqr(to));
+        return hit == null ? null : (LivingEntity) hit.getEntity();
+    }
+
+    private static LivingEntity aimedFriend(LivingEntity c, double range) {
+        Vec3 from = c.getEyePosition();
+        HitResult wall = c.level().clip(new ClipContext(from, from.add(c.getLookAngle().scale(range)),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, c));
+        Vec3 to = wall.getLocation();
+        EntityHitResult hit = ProjectileUtil.getEntityHitResult(c, from, to, new AABB(from, to).inflate(1),
+                o -> o instanceof LivingEntity && o != c && o.isAlive() && !o.isSpectator() && AnimeHandler.friendly(c, o),
                 from.distanceToSqr(to));
         return hit == null ? null : (LivingEntity) hit.getEntity();
     }

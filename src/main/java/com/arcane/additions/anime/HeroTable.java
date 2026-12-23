@@ -182,7 +182,25 @@ public final class HeroTable {
             new HeroDef("water_manipulation", SpellRarity.UNCOMMON, 12, "particle:WATER;beam:10,1.0,1.2;kb:0.6"),
             new HeroDef("california_smash", SpellRarity.RARE, 12, "particle:BODY;leap:0.9;wait:6;aoe:4,2.0,s;kb:1.0"),
             new HeroDef("delaware_detroit_smash", SpellRarity.EPIC, 18, "particle:WIND;cone:12,1.0;kb:0.8;wait:3;cone:12,1.0;kb:0.8;wait:3;cone:12,1.0;kb:0.8"),
-            new HeroDef("sad_mans_parade", SpellRarity.EPIC, 50, "particle:MAGIC;double:20;double:20;double:20")
+            new HeroDef("sad_mans_parade", SpellRarity.EPIC, 50, "particle:MAGIC;double:20;double:20;double:20"),
+            new HeroDef("hawk_eye", SpellRarity.COMMON, 20, "particle:LIGHT;detect:60,15;self:night,0,30"),
+            new HeroDef("golden_sword", SpellRarity.UNCOMMON, 8, "particle:LIGHT;beam:8,1.6,1.4"),
+            new HeroDef("cord_edge", SpellRarity.RARE, 14, "particle:LIGHT;target:20;stun:4;pull:0.5;dmg:1.8"),
+            new HeroDef("titans_blade", SpellRarity.EPIC, 25, "particle:LIGHT;beam:16,3.2,2.6;kb:1.4"),
+            new HeroDef("etoile", SpellRarity.EPIC, 40, "particle:LIGHT;self:strength,2,15;self:speed,2,15;self:resist,1,15;dash:1.4;beam:6,2.0,1.4"),
+            new HeroDef("walk_in_sun", SpellRarity.LEGENDARY, 90, "particle:BLOOD;self:strength,5,12;self:speed,3,12;self:resist,2,12;self:regen,1,12;wait:260;self:weak,1,10;self:slow,1,10"),
+            new HeroDef("hero_species", SpellRarity.LEGENDARY, 90, "particle:LIGHT;self:strength,5,12;self:speed,2,12;self:resist,2,12"),
+            new HeroDef("soul_swap", SpellRarity.RARE, 25, "particle:MAGIC;swapally:20"),
+            new HeroDef("blood_baptism", SpellRarity.EPIC, 60, "particle:BLOOD;allyfx:8,strength,1,30;allyfx:8,regen,0,30;allyfx:8,speed,1,30"),
+            new HeroDef("blood_bloom", SpellRarity.EPIC, 45, "particle:BLOOD;aoe:8,1.4,s;strip;fx:weak,1,8;self:strength,1,15;self:speed,1,15"),
+            new HeroDef("delete_skill", SpellRarity.LEGENDARY, 60, "particle:LIGHT;target:48;dmg:4.0;stun:3"),
+            new HeroDef("amnesia", SpellRarity.LEGENDARY, 40, "particle:DARK;target:24;execute:0.25;dmg:1.2"),
+            new HeroDef("reject", SpellRarity.EPIC, 30, "particle:LIGHT;target:20;strip;fx:weak,1,8;cleanse"),
+            new HeroDef("eight_color_thunder", SpellRarity.EPIC, 35, "particle:ELEC;self:speed,5,12;self:strength,1,12;self:haste,2,12;dash:2.0;aoe:3,1.6,s;fx:slow,1,3"),
+            new HeroDef("golden_chain", SpellRarity.RARE, 16, "particle:LIGHT;target:18;stun:6"),
+            new HeroDef("dimension_cut", SpellRarity.EPIC, 30, "particle:BLOOD;beam:32,3.0,1.2"),
+            new HeroDef("immortal_inverness", SpellRarity.RARE, 40, "particle:BLOOD;cone:5,1.0;wait:3;cone:5,1.0;wait:3;cone:5,1.0;wait:3;cone:5,1.0;self:speed,1,10"),
+            new HeroDef("curse_blow", SpellRarity.RARE, 14, "particle:BLOOD;cone:6,1.6;fx:wither,1,6;fx:weak,0,6")
     );
 
     private HeroTable() {}
