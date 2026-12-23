@@ -173,11 +173,11 @@ public class TraitHandler {
         for (int i = 0; i < list.size(); i++) {
             CompoundTag c = list.getCompound(i);
             int buff = c.getInt("buff");
-            if (buff == SIZE_STAT) buff = -1;
             int debuff = c.getInt("debuff");
             int percent = Math.max(5, Math.min(MAX_PERCENT, c.getInt("percent")));
             int allergy = c.getInt("allergy");
             if (allergy < 0 || allergy >= ALLERGY_TEXT.length) continue;
+            buff = fixBuff(buff, allergy);
             boolean buffOk = buff >= 0 && buff < ALL.length && buff != REMOVED_SPELL_POWER;
             boolean debuffOk = debuff >= 0 && debuff < ALL.length && debuff != REMOVED_SPELL_POWER;
             boolean first = c.getBoolean("debuff_first");
@@ -235,7 +235,7 @@ public class TraitHandler {
 
     private static Trait readTrait(CompoundTag c) {
         int buff = c.getInt("buff"), debuff = c.getInt("debuff"), allergy = c.getInt("allergy");
-        if (buff == SIZE_STAT) buff = -1;
+        buff = fixBuff(buff, allergy);
         if (buff < -1 || buff >= ALL.length || debuff < -1 || debuff >= ALL.length || buff == REMOVED_SPELL_POWER
                 || debuff == REMOVED_SPELL_POWER || allergy < 0 || allergy >= ALLERGY_TEXT.length) return null;
         if (buff == -1 && debuff == -1 && allergy == 0) return null;
@@ -291,6 +291,17 @@ public class TraitHandler {
 
     // ---- rolling ----
 
+    /**
+     * The raised side of a trait: the height can never be raised (that side is dropped), and a trait that allows only
+     * one school of magic always raises the spell power of that same school (-1, a removed side, stays removed).
+     */
+    private static int fixBuff(int buff, int allergy) {
+        if (allergy >= ALLERGY_SCHOOL_BASE && allergy < ALLERGY_RARITY_BASE && buff != -1) {
+            return STATS.length + (allergy - ALLERGY_SCHOOL_BASE);
+        }
+        return buff == SIZE_STAT ? -1 : buff;
+    }
+
     private static Trait randomTrait(ServerPlayer p) {
         int buff, debuff;
         do {
@@ -298,13 +309,14 @@ public class TraitHandler {
         } while (buff == REMOVED_SPELL_POWER || buff == SIZE_STAT);
         if (p.getRandom().nextFloat() < ALLERGY_CHANCE) {
             // an allergy instead of a lowered stat
-            int maxUp = Math.max(MIN_PERCENT, Math.min(MAX_PERCENT, ALL[buff].buffMax()));
-            int upA = MIN_PERCENT + p.getRandom().nextInt((maxUp - MIN_PERCENT) / 5 + 1) * 5;
             // six equal parts: iron, meat, fish, vegetables, one school only, one rarity only
             int kind = p.getRandom().nextInt(6);
             int allergy = kind < 4 ? 1 + kind
                     : kind == 4 ? ALLERGY_SCHOOL_BASE + p.getRandom().nextInt(SCHOOLS.length)
                     : ALLERGY_RARITY_BASE + p.getRandom().nextInt(5);
+            buff = fixBuff(buff, allergy); // one school only: the spell power of that school is the raised stat
+            int maxUp = Math.max(MIN_PERCENT, Math.min(MAX_PERCENT, ALL[buff].buffMax()));
+            int upA = MIN_PERCENT + p.getRandom().nextInt((maxUp - MIN_PERCENT) / 5 + 1) * 5;
             return new Trait(buff, -1, upA, 0, allergy, p.getRandom().nextBoolean());
         }
         do {
