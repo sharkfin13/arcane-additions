@@ -43,7 +43,7 @@ public class WagerScreen extends Screen {
         g.drawCenteredString(this.font, this.title, cx, cy - 60, 0xFFD966);
         g.drawCenteredString(this.font, Component.translatable("ui.arcane_additions.wager.hint"), cx, cy - 44, 0xB0B0B0);
         g.drawCenteredString(this.font, Component.translatable("ui.arcane_additions.wager.preview",
-                seconds, WagerHandler.show(WagerHandler.multiplier(seconds))), cx, cy - 28, 0x7CFC9A);
+                seconds, WagerHandler.multiplier(seconds)), cx, cy - 28, 0x7CFC9A);
         super.render(g, mx, my, partial);
     }
 

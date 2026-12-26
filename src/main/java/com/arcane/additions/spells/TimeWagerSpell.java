@@ -20,7 +20,7 @@ import java.util.List;
 public class TimeWagerSpell extends AddonSpell {
     public TimeWagerSpell() {
         super("time_wager", SpellRarity.EPIC, SchoolRegistry.ENDER_RESOURCE, 1, 90,
-                CastType.INSTANT, 0, 120, 0, 1, 0);
+                CastType.INSTANT, 0, 150, 0, 1, 0);
     }
 
     @Override
