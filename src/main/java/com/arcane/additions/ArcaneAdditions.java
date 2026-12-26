@@ -27,6 +27,7 @@ public class ArcaneAdditions {
         AddonTabs.register(bus);
         FormNet.init();
         SoundlessVeilNet.init();
+        com.arcane.additions.spells.WagerNet.init();
         if (EpicFightHooks.loaded()) { // finer skeleton and keyframe animations for the Minotaur
             EfCommon.init(bus);
             if (FMLEnvironment.dist == Dist.CLIENT) EfClient.init(bus);
