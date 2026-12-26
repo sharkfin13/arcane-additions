@@ -143,5 +143,20 @@
   "ui.arcane_additions.replicate.no_single": "Items that do not stack cannot be copied",
   "ui.arcane_additions.replicate.no_enchanted": "Enchanted items cannot be copied",
   "ui.arcane_additions.replicate.no_potion": "Potions cannot be copied",
-  "ui.arcane_additions.replicate.no_magic": "Scrolls, spell books and inks cannot be copied"
+  "ui.arcane_additions.replicate.no_magic": "Scrolls, spell books and inks cannot be copied",
+  "spell.arcane_additions.time_wager": "Time Wager",
+  "spell.arcane_additions.time_wager.desc": "Choose a time and bet on it. For that long, the enemies you kill drop more; the shorter the time, the bigger the multiplier (up to x10). The time keeps running through death.",
+  "spell.arcane_additions.time_wager.guide": "Casting opens a screen where you choose a time (10 to 300 seconds). For that long, the drops and experience of the enemies you kill are multiplied: x2 for 300 seconds up to x10 for 10 seconds. The time is not reset by death and keeps running. You cannot cast it again during a wager. If you close the screen without pressing OK, the mana is not given back.",
+  "ui.arcane_additions.wager.effect": "Choose a time: the drops of the enemies you kill are multiplied",
+  "ui.arcane_additions.wager.range": "10 to 300 s. The shorter, the bigger (x2 to x10). Keeps running through death",
+  "ui.arcane_additions.wager.title": "Time Wager",
+  "ui.arcane_additions.wager.hint": "The shorter the time, the bigger the multiplier",
+  "ui.arcane_additions.wager.time": "Time limit: %s s",
+  "ui.arcane_additions.wager.preview": "%s s -> drops x%s",
+  "ui.arcane_additions.wager.ok": "OK",
+  "ui.arcane_additions.wager.cancel": "Cancel",
+  "ui.arcane_additions.wager.start": "Time Wager started: drops x%2$s for %1$s s",
+  "ui.arcane_additions.wager.left": "Time Wager x%s: %s s left",
+  "ui.arcane_additions.wager.end": "The Time Wager is over",
+  "ui.arcane_additions.wager.already": "A wager is already running"
 }
