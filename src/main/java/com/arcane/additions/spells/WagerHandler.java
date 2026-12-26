@@ -22,7 +22,7 @@ import java.util.List;
 
 /**
  * Time Wager: you choose a time limit. For that long, every enemy you kill drops more: the shorter the time you chose,
- * the bigger the multiplier (x2 for 300 s, up to x10 for 10 s). The time keeps running through death.
+ * the bigger the multiplier (x1.2 for 300 s, up to x10 for 10 s). The time keeps running through death.
  */
 @Mod.EventBusSubscriber(modid = ArcaneAdditions.MODID)
 public class WagerHandler {
@@ -30,10 +30,15 @@ public class WagerHandler {
     private static final String LEFT = "aa_wager_left", MULT = "aa_wager_mult", PENDING = "aa_wager_pending";
     private static final int MAX_EXTRA_STACKS = 300;
 
-    /** The drop multiplier for a time limit (2 to 10, whole numbers). */
-    public static int multiplier(int seconds) {
+    /** The drop multiplier for a time limit: 1.2 for 300 s up to 10 for 10 s, in steps of 0.1. */
+    public static float multiplier(int seconds) {
         int s = Math.max(MIN_SECONDS, Math.min(MAX_SECONDS, seconds));
-        return 2 + (int) Math.round((MAX_SECONDS - s) * 8.0 / (MAX_SECONDS - MIN_SECONDS));
+        double m = 1.2 + (MAX_SECONDS - s) * 8.8 / (MAX_SECONDS - MIN_SECONDS);
+        return Math.round(m * 10.0) / 10.0F;
+    }
+
+    public static String show(float m) {
+        return String.format(java.util.Locale.ROOT, "%.1f", m);
     }
 
     public static boolean active(ServerPlayer p) {
@@ -55,8 +60,8 @@ public class WagerHandler {
         int s = Math.max(MIN_SECONDS, Math.min(MAX_SECONDS, seconds));
         s = MIN_SECONDS + Math.round((s - MIN_SECONDS) / 5.0F) * 5;
         root.putInt(LEFT, s * 20);
-        root.putInt(MULT, multiplier(s));
-        p.sendSystemMessage(Component.translatable("ui.arcane_additions.wager.start", s, multiplier(s)).withStyle(ChatFormatting.GOLD));
+        root.putFloat(MULT, multiplier(s));
+        p.sendSystemMessage(Component.translatable("ui.arcane_additions.wager.start", s, show(multiplier(s))).withStyle(ChatFormatting.GOLD));
     }
 
     @SubscribeEvent
@@ -68,7 +73,7 @@ public class WagerHandler {
         left--;
         root.putInt(LEFT, left);
         if (left % 20 == 0 && left > 0) {
-            p.displayClientMessage(Component.translatable("ui.arcane_additions.wager.left", root.getInt(MULT), left / 20).withStyle(ChatFormatting.GOLD), true);
+            p.displayClientMessage(Component.translatable("ui.arcane_additions.wager.left", show(root.getFloat(MULT)), left / 20).withStyle(ChatFormatting.GOLD), true);
         }
         if (left == 0) {
             root.remove(MULT);
@@ -83,7 +88,7 @@ public class WagerHandler {
         CompoundTag now = e.getEntity().getPersistentData();
         if (old.getInt(LEFT) > 0) {
             now.putInt(LEFT, old.getInt(LEFT));
-            now.putInt(MULT, old.getInt(MULT));
+            now.putFloat(MULT, old.getFloat(MULT));
         }
     }
 
@@ -96,14 +101,16 @@ public class WagerHandler {
     public static void onDrops(LivingDropsEvent e) {
         ServerPlayer p = killer(e.getSource(), e.getEntity());
         if (p == null || !(e.getEntity().level() instanceof ServerLevel level)) return;
-        int m = p.getPersistentData().getInt(MULT);
-        if (m <= 1) return;
+        float m = p.getPersistentData().getFloat(MULT);
+        if (m <= 1.0F) return;
         List<ItemEntity> extra = new ArrayList<>();
         for (ItemEntity ie : e.getDrops()) {
             ItemStack s = ie.getItem();
             if (s.isEmpty()) continue;
             int max = Math.max(1, s.getMaxStackSize());
-            long total = (long) s.getCount() * m;
+            // a fraction counts as a chance: 3 items x1.2 = 3 items, plus a 60% chance of a fourth
+            double exact = s.getCount() * (double) m;
+            long total = (long) exact + (level.random.nextDouble() < exact - Math.floor(exact) ? 1 : 0);
             int first = (int) Math.min(total, max);
             ItemStack f = s.copy();
             f.setCount(first);
@@ -124,7 +131,7 @@ public class WagerHandler {
     public static void onXp(LivingExperienceDropEvent e) {
         ServerPlayer p = e.getAttackingPlayer() instanceof ServerPlayer sp ? sp : null;
         if (p == null || !(e.getEntity() instanceof Enemy) || !active(p)) return;
-        int m = p.getPersistentData().getInt(MULT);
-        if (m > 1) e.setDroppedExperience(e.getDroppedExperience() * m);
+        float m = p.getPersistentData().getFloat(MULT);
+        if (m > 1.0F) e.setDroppedExperience(Math.round(e.getDroppedExperience() * m));
     }
 }
