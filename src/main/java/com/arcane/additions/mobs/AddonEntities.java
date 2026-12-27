@@ -48,6 +48,11 @@ public class AddonEntities {
                     .sized(0.6F, 1.8F).clientTrackingRange(8).noSave()
                     .build(ArcaneAdditions.MODID + ":double"));
 
+    public static final RegistryObject<EntityType<com.arcane.additions.anime.FxEntity>> FX = ENTITIES.register("fx",
+            () -> EntityType.Builder.<com.arcane.additions.anime.FxEntity>of(com.arcane.additions.anime.FxEntity::new, MobCategory.MISC)
+                    .sized(0.2F, 0.2F).clientTrackingRange(8).updateInterval(1).noSave().noSummon().fireImmune()
+                    .build(ArcaneAdditions.MODID + ":fx"));
+
     public static final RegistryObject<Item> MOSS_GUARDIAN_EGG = EGGS.register("moss_guardian_spawn_egg",
             () -> new ForgeSpawnEggItem(MOSS_GUARDIAN, 0x6B7F4A, 0x3A4A2E, new Item.Properties()));
 
