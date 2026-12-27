@@ -40,6 +40,8 @@ public final class SelfUpdater {
             "https://github.com/sharkfin13/arcane-additions/releases/download/private-latest/update.json";
     private static volatile String pendingVersion = null;
     private static volatile boolean hookSet = false;
+    /** Shown on the title screen; null while the updater does nothing. */
+    static volatile String status = null;
 
     private SelfUpdater() {}
 
@@ -62,6 +64,7 @@ public final class SelfUpdater {
             if (!"true".equalsIgnoreCase(props.getProperty("enabled", "true"))) return;
             String manifest = props.getProperty("manifest", DEFAULT_MANIFEST).trim();
             if (!manifest.startsWith("https://")) return;
+            status = "Arcane Additions: 更新を確認中...";
             Thread t = new Thread(() -> check(manifest), "ArcaneAdditions-update");
             t.setDaemon(true);
             t.start();
@@ -80,6 +83,7 @@ public final class SelfUpdater {
                     HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             if (res.statusCode() != 200) {
                 LOG.info("No update manifest (HTTP {}).", res.statusCode());
+                status = "Arcane Additions: 更新を確認できませんでした";
                 return;
             }
             JsonObject m = JsonParser.parseString(res.body()).getAsJsonObject();
@@ -93,6 +97,7 @@ public final class SelfUpdater {
             }
             if (compare(version, have) <= 0) {
                 LOG.info("Arcane Additions {} is up to date.", have);
+                status = "Arcane Additions " + have + " は最新です";
                 return;
             }
             Path dir = FMLPaths.CONFIGDIR.get().resolve("arcane_additions_update");
@@ -105,6 +110,7 @@ public final class SelfUpdater {
                 if (dl.statusCode() != 200 || !sha.equals(sha256(part))) {
                     Files.deleteIfExists(part);
                     LOG.warn("The downloaded update did not match; discarded.");
+                    status = "Arcane Additions: 更新のダウンロードに失敗しました";
                     return;
                 }
                 Files.move(part, ready, StandardCopyOption.REPLACE_EXISTING);
@@ -112,9 +118,11 @@ public final class SelfUpdater {
             Path mods = current.toAbsolutePath().getParent();
             schedule(current.toAbsolutePath(), ready.toAbsolutePath(), mods.resolve(file));
             pendingVersion = version;
+            status = "Arcane Additions " + version + " を用意しました。ゲームを終了すると入れ替わります";
             LOG.info("Arcane Additions {} is ready. It will replace {} when the game closes.", version, have);
         } catch (Throwable e) {
             LOG.warn("Update check failed: {}", e.toString());
+            status = "Arcane Additions: 更新を確認できませんでした";
         }
     }
 
@@ -192,7 +200,7 @@ public final class SelfUpdater {
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         String v = pendingVersion;
-        if (v != null && event.getEntity() instanceof ServerPlayer p && p.hasPermissions(2)) {
+        if (v != null && event.getEntity() instanceof ServerPlayer p && (p.server.isSingleplayer() || p.hasPermissions(2))) {
             p.sendSystemMessage(Component.literal("[Arcane Additions] 新しいバージョン " + v + " を用意しました。ゲームを終了すると自動で入れ替わります。"));
         }
     }
