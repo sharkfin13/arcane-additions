@@ -40,7 +40,7 @@ public class FxRenderer extends EntityRenderer<FxEntity> {
         ps.pushPose();
         Entity host = e.host() < 0 ? null : e.level().getEntity(e.host());
         boolean attached = host != null && !e.kind().equals("sphere") && !e.kind().equals("rasen") && !e.kind().equals("orb")
-                && !e.kind().equals("arc") && !e.kind().equals("shuriken");
+                && !e.kind().equals("arc") && !e.kind().equals("chidori") && !e.kind().equals("shuriken");
         if (attached) { // stick smoothly to the body it surrounds
             Vec3 h = host.getPosition(pt), me = e.getPosition(pt);
             double up = e.kind().equals("sharingan") ? host.getBbHeight() + 0.5 : e.kind().equals("rock") ? host.getBbHeight() * 0.5 : 0;
@@ -55,17 +55,7 @@ public class FxRenderer extends EntityRenderer<FxEntity> {
         vc = buffers.getBuffer(RenderType.entityTranslucent(WHITE));
         ps.mulPose(Axis.YP.rotationDegrees(-yaw));
         switch (e.kind()) {
-            case "rasen" -> {
-                sphere(ps, s * 0.55F, 0xFFFFFF, 0.9F);
-                sphere(ps, s * 0.95F, c, 0.45F * fade);
-                for (int i = 0; i < 3; i++) {
-                    ps.pushPose();
-                    ps.mulPose(Axis.YP.rotationDegrees(age * 40 + i * 60));
-                    ps.mulPose(Axis.XP.rotationDegrees(i * 60 + age * 23));
-                    ring(ps, s * 1.15F, s * 0.09F, 0xE8FBFF, 0.8F);
-                    ps.popPose();
-                }
-            }
+            case "rasen" -> rasen(ps, age, s, c, fade);
             case "shuriken" -> {
                 sphere(ps, s * 0.45F, 0xFFFFFF, 0.95F);
                 sphere(ps, s * 0.75F, c, 0.5F);
@@ -84,7 +74,7 @@ public class FxRenderer extends EntityRenderer<FxEntity> {
                 sphere(ps, s * 0.6F, c, 0.95F);
                 sphere(ps, s * (0.85F + 0.05F * Mth.sin(age)), c, 0.4F * core);
             }
-            case "arc" -> {
+            case "arc", "chidori" -> {
                 if (e.host() >= 0) ps.translate(0, 1, 0);
                 java.util.Random r = new java.util.Random(e.getId() * 31L + e.tickCount);
                 for (int b = 0; b < 7; b++) {
@@ -110,6 +100,99 @@ public class FxRenderer extends EntityRenderer<FxEntity> {
             case "human_rib" -> susanoo(ps, age, s / 3.6F, c, 0.55F * fade, 1);
             case "human_skel" -> susanoo(ps, age, s / 3.8F, c, 0.5F * fade, 2);
             case "human_full" -> susanoo(ps, age, s / 4.2F, c, 0.55F * fade, 3);
+            case "human_perfect" -> susanoo(ps, age, s / 4.2F, c, 0.6F * fade, 4);
+            case "itachi" -> {
+                susanoo(ps, age, s / 4.2F, c, 0.55F * fade, 3);
+                totsukaAndYata(ps, s / 4.2F, 0.65F * fade);
+            }
+            case "wakusei" -> { // one Rasengan with three small ones turning the other way around it
+                rasen(ps, age, s, c, fade);
+                for (int i = 0; i < 3; i++) {
+                    float ang = -age * 0.7F + i * Mth.TWO_PI / 3;
+                    ps.pushPose();
+                    ps.translate(Mth.cos(ang) * s * 2.0F, 0, Mth.sin(ang) * s * 2.0F);
+                    rasen(ps, -age, s * 0.4F, c, fade);
+                    ps.popPose();
+                }
+            }
+            case "vanish" -> { // Boruto's vanishing Rasengan: seen for a moment, then gone
+                if (age < 6) rasen(ps, age, s, c, fade);
+            }
+            case "vortex" -> {
+                float r = s * Math.min(1F, 0.3F + age / 10F);
+                sphere(ps, r, c, 0.22F);
+                sphere(ps, r * 0.5F, 0xFFFFFF, 0.45F);
+                for (int i = 0; i < 24; i++) {
+                    ps.pushPose();
+                    ps.mulPose(Axis.YP.rotationDegrees(i * 137.5F + age * 31));
+                    ps.mulPose(Axis.XP.rotationDegrees(i * 53F + age * 17));
+                    beam(ps, r * 0.35F, 0, 0, r * 0.95F, 0, r * 0.45F, 0.05F, 0xFFFFFF, 0.9F);
+                    ps.popPose();
+                }
+            }
+            case "gather" -> { // the Tailed Beast Ball: black and white chakra drawn in and pressed into a ball
+                float grow = Math.min(1F, age / 30F);
+                sphere(ps, s * (0.2F + 0.8F * grow), c, 0.97F);
+                sphere(ps, s * (0.3F + 0.9F * grow), 0xC0203A, 0.25F);
+                for (int i = 0; i < 26; i++) {
+                    float t = (age * 0.07F + i * 0.137F) % 1F, d = s * 3.5F * (1 - t);
+                    float a1 = i * 2.4F + age * 0.1F, a2 = i * 1.3F;
+                    ps.pushPose();
+                    ps.translate(Mth.cos(a1) * Mth.cos(a2) * d, Mth.sin(a2) * d, Mth.sin(a1) * Mth.cos(a2) * d);
+                    sphere(ps, s * 0.12F, i % 3 == 0 ? 0xF0F0FF : 0x14081C, 0.95F);
+                    ps.popPose();
+                }
+            }
+            case "magatama" -> {
+                ps.mulPose(Axis.YP.rotationDegrees(age * 38));
+                sphere(ps, s * 0.6F, c, 0.95F);
+                float px = s * 0.45F, pz = 0;
+                for (int k = 1; k <= 7; k++) {
+                    float ang = k * 0.4F, rr = s * (0.6F + k * 0.04F);
+                    float nx = Mth.cos(ang) * rr, nz = Mth.sin(ang) * rr;
+                    beam(ps, px, 0, pz, nx, 0, nz, s * 0.28F * (1 - k / 8F), c, 0.9F);
+                    px = nx; pz = nz;
+                }
+            }
+            case "cloud" -> {
+                float grow = Math.min(1F, age / 30F);
+                for (int i = 0; i < 22; i++) {
+                    float ang = i * 2.4F + age * 0.01F, d = s * Mth.sqrt(i / 22F) * grow;
+                    ps.pushPose();
+                    ps.translate(Mth.cos(ang) * d, Mth.sin(i * 1.7F) * s * 0.08F, Mth.sin(ang) * d);
+                    sphere(ps, s * 0.34F * grow, i % 2 == 0 ? c : 0x464C5C, 0.8F);
+                    ps.popPose();
+                }
+            }
+            case "kirin" -> {
+                ps.mulPose(Axis.XP.rotationDegrees(e.getXRot()));
+                dragon(ps, age, s, c);
+                for (int sd = -1; sd <= 1; sd += 2) { // antlers and forelegs make it a kirin rather than a dragon
+                    beam(ps, sd * 0.3F * s, 0.5F * s, 0, sd * 0.9F * s, 1.9F * s, -0.4F * s, 0.09F * s, 0xFFFFFF, 1F);
+                    beam(ps, sd * 0.7F * s, 1.4F * s, -0.25F * s, sd * 1.6F * s, 1.8F * s, 0.2F * s, 0.07F * s, 0xFFFFFF, 1F);
+                    beam(ps, sd * 0.3F * s, 0, -1.4F * s, sd * 0.9F * s, -1.1F * s, -0.4F * s, 0.17F * s, c, 0.9F);
+                }
+                java.util.Random r = new java.util.Random(e.getId() * 31L + e.tickCount);
+                for (int i = 0; i < 16; i++) {
+                    float z = -r.nextFloat() * 8 * s, x = (r.nextFloat() - 0.5F) * s, y = (r.nextFloat() - 0.5F) * s;
+                    beam(ps, x, y, z, x + (r.nextFloat() - 0.5F) * 2.5F * s, y + (r.nextFloat() - 0.5F) * 2.5F * s, z - r.nextFloat() * s, 0.04F * s, 0xFFFFFF, 0.9F);
+                }
+            }
+            case "chibaku" -> {
+                float grow = Mth.clamp((age - 15) / 80F, 0F, 1F);
+                sphere(ps, 0.5F, 0x08040C, 1F);
+                if (grow > 0) sphere(ps, s * grow, c, 1F);
+                for (int i = 0; i < 40; i++) {
+                    float t = (age * 0.02F + i * 0.091F) % 1F;
+                    float d = i < 20 ? s * grow : s * grow + 9F * (1 - t);
+                    ps.pushPose();
+                    ps.mulPose(Axis.YP.rotationDegrees(i * 137.5F + age * 2));
+                    ps.mulPose(Axis.XP.rotationDegrees(i * 71F));
+                    float b = i < 20 ? s * 0.34F * grow : 0.55F;
+                    box(ps, -b / 2, d, -b / 2, b, b * 0.8F, b, i % 2 == 0 ? 0x57483A : 0x7C6A55, 1F);
+                    ps.popPose();
+                }
+            }
             case "kurama" -> kurama(ps, age, s, c, 0.6F * fade);
             case "toad" -> toad(ps, age, s);
             case "dragon" -> {
@@ -157,6 +240,38 @@ public class FxRenderer extends EntityRenderer<FxEntity> {
             }
             default -> { }
         }
+        ps.popPose();
+    }
+
+    private void rasen(PoseStack ps, float age, float s, int c, float fade) {
+        sphere(ps, s * 0.55F, 0xFFFFFF, 0.9F);
+        sphere(ps, s * 0.95F, c, 0.45F * fade);
+        for (int i = 0; i < 3; i++) {
+            ps.pushPose();
+            ps.mulPose(Axis.YP.rotationDegrees(age * 40 + i * 60));
+            ps.mulPose(Axis.XP.rotationDegrees(i * 60 + age * 23));
+            ring(ps, s * 1.15F, s * 0.09F, 0xE8FBFF, 0.8F);
+            ps.popPose();
+        }
+    }
+
+    /** Itachi's weapons: the Sword of Totsuka (drawn from a gourd) and the Yata Mirror. */
+    private void totsukaAndYata(PoseStack ps, float s, float a) {
+        ps.pushPose();
+        ps.scale(s * 2.2F, s * 2.2F, s * 2.2F);
+        ps.translate(0, -0.5, 0);
+        ps.pushPose();
+        ps.translate(1.35, 1.7, 0.9);
+        sphere(ps, 0.3F, 0xC8782A, 0.95F);
+        ps.translate(0, 0.38, 0);
+        sphere(ps, 0.18F, 0xC8782A, 0.95F);
+        ps.popPose();
+        beam(ps, 1.35F, 2.2F, 0.9F, 1.6F, 3.4F, 1.05F, 0.14F, 0xFFD060, 0.9F);
+        beam(ps, 1.6F, 3.4F, 1.05F, 1.9F, 4.8F, 1.15F, 0.08F, 0xFFF0B0, 0.9F);
+        ps.translate(-1.35, 1.9, 1.15);
+        ps.mulPose(Axis.XP.rotationDegrees(90));
+        ring(ps, 0.7F, 0.1F, 0xFFC04A, a);
+        ring(ps, 0.35F, 0.35F, 0xFFF0B0, a * 0.7F);
         ps.popPose();
     }
 
@@ -244,13 +359,16 @@ public class FxRenderer extends EntityRenderer<FxEntity> {
                 box(ps, sd * 1.05F - 0.4F, 2.05F, -0.7F, 0.8F, 0.3F, 0.75F, dark, a); // shoulder guards
                 box(ps, sd * 0.5F - 0.28F, 0.0F, -0.45F, 0.56F, 0.9F, 0.45F, dark, a * 0.7F); // skirt armour
             }
-            beam(ps, 1.35F, 1.9F, 0.9F, 1.9F, 4.4F, 1.1F, 0.1F, 0xFFC04A, 0.9F); // Totsuka blade
-            ps.pushPose(); // Yata mirror
-            ps.translate(-1.35, 1.9, 1.15);
-            ps.mulPose(Axis.XP.rotationDegrees(90));
-            ring(ps, 0.55F, 0.09F, bright, a);
-            ring(ps, 0.3F, 0.3F, dark, a * 0.6F);
-            ps.popPose();
+        }
+        if (stage >= 4) { // complete body: tengu nose, wings, a katana in each hand
+            beam(ps, 0, hy + 0.2F, 0, 0, hy + 0.1F, 0.75F, 0.08F, bright, a);
+            float flap = Mth.sin(age * 0.1F) * 0.25F;
+            for (int sd = -1; sd <= 1; sd += 2) {
+                for (int k = 0; k < 5; k++) {
+                    beam(ps, sd * 0.5F, 2.3F, -0.65F, sd * (2.0F + k * 0.45F), 3.9F - k * 0.55F + flap, -1.0F, 0.11F - k * 0.012F, k % 2 == 0 ? c : dark, a);
+                }
+                beam(ps, sd * 1.35F, 1.9F, 0.85F, sd * 2.0F, 4.6F, 1.2F, 0.07F, 0xE8E0FF, 0.9F);
+            }
         }
     }
 

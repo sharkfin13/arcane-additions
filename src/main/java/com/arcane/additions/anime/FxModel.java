@@ -2,6 +2,8 @@ package com.arcane.additions.anime;
 
 import com.arcane.additions.mobs.AddonEntities;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
@@ -10,7 +12,9 @@ import java.util.Set;
 /** Server side handle of one 3D jutsu shape. */
 final class FxModel {
     private static final Set<String> KINDS = Set.of("rasen", "shuriken", "sphere", "orb", "arc", "chakra", "human_rib", "human_skel",
-            "human_full", "kurama", "cloak1", "cloak2", "cloak3", "toad", "dragon", "dome", "rock", "blackflame", "arrow", "sharingan");
+            "human_full", "kurama", "cloak1", "cloak2", "cloak3", "toad", "dragon", "dome", "rock", "blackflame", "arrow", "sharingan",
+            "vortex", "kirin", "cloud", "chibaku", "gather", "magatama", "chidori", "itachi", "human_perfect", "wakusei", "vanish");
+    private int ticks;
     private FxEntity entity;
 
     static boolean has(String kind) {
@@ -19,7 +23,14 @@ final class FxModel {
 
     static int color(HeroDef.Elem e, String kind) {
         switch (kind) {
-            case "rasen", "shuriken" -> { return 0x6FD6FF; }
+            case "rasen", "shuriken", "wakusei", "vanish" -> { return 0x6FD6FF; }
+            case "chidori", "kirin" -> { return 0x7FC8FF; }
+            case "itachi", "magatama" -> { return 0xFF5A1E; }
+            case "human_perfect" -> { return 0x8A3CF0; }
+            case "cloud" -> { return 0x2B2F3A; }
+            case "vortex" -> { return 0xD8FFF0; }
+            case "gather" -> { return 0x140818; }
+            case "chibaku" -> { return 0x6B5A48; }
             case "arc" -> { return 0x9FE4FF; }
             case "human_rib", "human_skel", "human_full" -> { return 0x8A3CF0; }
             case "kurama", "cloak1", "cloak2", "cloak3" -> { return 0xFF8A14; }
@@ -54,6 +65,9 @@ final class FxModel {
         } else {
             entity.moveTo(at.x, at.y, at.z, yaw(dir, host), pitch(dir));
         }
+        // Chidori is named for its sound: a thousand birds chirping
+        if (kind.equals("chidori") && ticks++ % 2 == 0)
+            sl.playSound(null, at.x, at.y, at.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.2F, 1.6F + sl.random.nextFloat() * 0.4F);
         entity.touch();
     }
 
