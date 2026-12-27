@@ -468,9 +468,12 @@ public class HeroHandler {
                 int[] age = {0};
                 LivingEntity cc = c;
                 ParticleOptions p = pt;
+                FxModel fx = new FxModel();
+                Ctx cx0 = x;
                 ANIMS.add(new Anim(sl.dimension(), s2 -> {
                     if (!cc.isAlive() || age[0] >= n) return true;
-                    shape(s2, shape, handPos(cc), size, age[0]++, cc.getLookAngle(), p, cc);
+                    if (FxModel.has(shape)) { fx.draw(s2, shape, handPos(cc), size, cc.getLookAngle(), cx0.e, null); age[0]++; }
+                    else shape(s2, shape, handPos(cc), size, age[0]++, cc.getLookAngle(), p, cc);
                     return false;
                 }));
             }
@@ -487,13 +490,15 @@ public class HeroHandler {
                 HeroDef.Elem el = x.e;
                 ParticleOptions p = pt;
                 sound(sl, pos[0], el);
+                FxModel fx = new FxModel();
                 ANIMS.add(new Anim(sl.dimension(), s2 -> {
                     if (!cx.c.isAlive()) return true;
                     Vec3 next = pos[0].add(dir.scale(speed));
                     BlockHitResult bh = s2.clip(new ClipContext(pos[0], next, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, cx.c));
                     boolean blocked = bh.getType() == HitResult.Type.BLOCK;
                     if (blocked) next = bh.getLocation();
-                    shape(s2, shape, next, size, age[0]++, dir, p, cx.c);
+                    if (FxModel.has(shape)) { fx.draw(s2, shape, next, size, dir, el, null); age[0]++; }
+                    else shape(s2, shape, next, size, age[0]++, dir, p, cx.c);
                     travelled[0] += speed;
                     if (blocked || !enemies(s2, cx.c, next, hitR + 0.6).isEmpty() || travelled[0] >= range) {
                         explode(cx, s2, next, boom, mult, p, el, ign, slowSecs);
@@ -514,12 +519,14 @@ public class HeroHandler {
                 Set<UUID> done = new HashSet<>();
                 Ctx cx = x;
                 ParticleOptions p = pt;
+                FxModel fx = new FxModel();
                 ANIMS.add(new Anim(sl.dimension(), s2 -> {
                     LivingEntity cc = cx.c;
                     if (!cc.isAlive() || age[0] >= steps) return true;
                     push(cc, new Vec3(dir.x * speed, 0.04, dir.z * speed));
                     cc.fallDistance = 0;
-                    shape(s2, shape, handPos(cc), shapeSize, age[0]++, dir, p, cc);
+                    if (FxModel.has(shape)) { fx.draw(s2, shape, handPos(cc), shapeSize, dir, cx.e, null); age[0]++; }
+                    else shape(s2, shape, handPos(cc), shapeSize, age[0]++, dir, p, cc);
                     for (LivingEntity t : enemies(s2, cc, cc.getBoundingBox().getCenter(), 1.8)) {
                         if (!done.add(t.getUUID())) continue;
                         damage(cx, t, mult);
@@ -556,9 +563,12 @@ public class HeroHandler {
                 int[] age = {0};
                 LivingEntity cc = c;
                 ParticleOptions p = pt;
+                FxModel fx = new FxModel();
+                Ctx cx0 = x;
                 ANIMS.add(new Anim(sl.dimension(), s2 -> {
                     if (!cc.isAlive() || age[0] >= n) return true;
-                    shape(s2, shape, cc.position(), size, age[0]++, cc.getLookAngle(), p, cc);
+                    if (FxModel.has(shape)) { fx.draw(s2, shape, cc.position(), size, cc.getLookAngle(), cx0.e, cc); age[0]++; }
+                    else shape(s2, shape, cc.position(), size, age[0]++, cc.getLookAngle(), p, cc);
                     return false;
                 }));
             }
@@ -570,9 +580,12 @@ public class HeroHandler {
                     int[] age = {0};
                     ParticleOptions p = pt;
                     LivingEntity cc = c;
+                    FxModel fx = new FxModel();
+                    Ctx cx0 = x;
                     ANIMS.add(new Anim(sl.dimension(), s2 -> {
                         if (!t.isAlive() || age[0] >= n) return true;
-                        shape(s2, shape, t.getEyePosition().add(0, 0.2, 0), size, age[0]++, cc.getLookAngle().scale(-1), p, cc);
+                        if (FxModel.has(shape)) { fx.draw(s2, shape, t.position(), size, cc.getLookAngle().scale(-1), cx0.e, t); age[0]++; }
+                        else shape(s2, shape, t.getEyePosition().add(0, 0.2, 0), size, age[0]++, cc.getLookAngle().scale(-1), p, cc);
                         return false;
                     }));
                 }
