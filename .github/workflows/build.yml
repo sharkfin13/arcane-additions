@@ -29,8 +29,8 @@ jobs:
         with:
           name: arcane-anime-private-jar
           path: build/libs/*.jar
-      - name: Publish the update files (only when the repository variable PUBLISH_UPDATES is true)
-        if: ${{ vars.PUBLISH_UPDATES == 'true' }}
+      - name: Publish the update files (release private-latest, read by the game at start)
+        if: success()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
