@@ -74,6 +74,34 @@ public class AddonSpells {
         return all;
     }
 
+    private static final java.util.Set<String> RAILGUN_IDS = java.util.Set.of("railgun", "spark_spear", "iron_sand_sword", "thunderfall", "em_radar");
+    private static final java.util.Set<String> HERO_IDS = java.util.Set.of("blast", "half_hot_cold", "black_whip", "zero_gravity", "erasure", "decay", "warp_gate",
+            "permeation", "rewind", "double_self");
+    private static final java.util.Set<String> KAMICHI_IDS = java.util.Set.of("blood_mold", "blood_fist", "blood_armor", "blood_lance", "flower_shield", "curse_blood",
+            "hate_light", "blood_slash");
+
+    /** Which creative tab a spell belongs to: hero, railgun, kamichi, naruto or scrolls (the addon's own spells). */
+    public static String group(AbstractSpell spell) {
+        String id = spell.getSpellId();
+        int colon = id.indexOf(':');
+        if (colon >= 0) id = id.substring(colon + 1);
+        if (RAILGUN_IDS.contains(id)) return "railgun";
+        if (HERO_IDS.contains(id)) return "hero";
+        if (KAMICHI_IDS.contains(id)) return "kamichi";
+        String g = com.arcane.additions.anime.HeroGroups.GROUP.get(id);
+        return g != null ? g : "scrolls";
+    }
+
+    /** A spell of this addon by its short id (without the namespace), or null. */
+    public static AbstractSpell byId(String shortId) {
+        for (RegistryObject<AbstractSpell> entry : all()) {
+            AbstractSpell spell = entry.get();
+            String id = spell.getSpellId();
+            if (id.equals(shortId) || id.endsWith(":" + shortId)) return spell;
+        }
+        return null;
+    }
+
     public static void register(IEventBus bus) {
         SPELLS.register(bus);
     }

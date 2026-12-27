@@ -26,7 +26,12 @@ def expand(s):
 
 
 rows = []
+GROUPS = {}
+grp = 'hero'
 for l in open('tools/hero_table.txt', encoding='utf-8'):
+    if l.startswith('# @group '):
+        grp = l.split()[2]
+        continue
     if not l.strip() or l.startswith('#'):
         continue
     f = l.rstrip('\n').split('|')
@@ -44,6 +49,7 @@ for l in open('tools/hero_table.txt', encoding='utf-8'):
         if nm == 'particle':
             assert a[0] in ELEMS, (i, o)
     rows.append((i, n, r, int(cd), d, ops))
+    GROUPS[i] = grp
 ids = [r[0] for r in rows]
 assert len(set(ids)) == len(ids)
 java = ''.join(f'            new HeroDef("{i}", SpellRarity.{RA[r]}, {cd}, "{ops}"),\n' for i, n, r, cd, d, ops in rows).rstrip(',\n') + '\n'
@@ -61,7 +67,17 @@ public final class HeroTable {
     private HeroTable() {}
 }
 ''')
-mine = {}
+GRP = '''    /** The creative tab (anime) of every spell: hero, kamichi or naruto. */
+    public static final java.util.Map<String, String> GROUP = java.util.Map.ofEntries(
+''' + ',\n'.join(f'            java.util.Map.entry("{k}", "{v}")' for k, v in GROUPS.items()) + '''
+    );
+'''
+mine = {
+    'itemGroup.arcane_additions.hero': '僕のヒーローアカデミア',
+    'itemGroup.arcane_additions.railgun': 'とある科学の超電磁砲',
+    'itemGroup.arcane_additions.kamichi': '神血の救世主',
+    'itemGroup.arcane_additions.naruto': 'NARUTO・BORUTO',
+}
 for i, n, r, cd, desc, ops in rows:
     mine[f'spell.arcane_additions.{i}'] = n
     mine[f'spell.arcane_additions.{i}.desc'] = desc
@@ -74,5 +90,17 @@ for lang in ('ja_jp', 'en_us'):
         if k in mine:
             del d[k]
     open(p, 'w', encoding='utf-8').write(json.dumps(d, ensure_ascii=False, indent=2) + '\n')
-    open(f'{base}arcane_extra/lang/{lang}.json', 'w', encoding='utf-8').write(json.dumps(mine, ensure_ascii=False, separators=(',', ':')) + '\n')
+    nar = {k: v for k, v in mine.items() if GROUPS.get(k.split('.')[2], '') == 'naruto'}
+    rest = {k: v for k, v in mine.items() if k not in nar}
+    os.makedirs(base + 'arcane_naruto/lang', exist_ok=True)
+    open(f'{base}arcane_extra/lang/{lang}.json', 'w', encoding='utf-8').write(json.dumps(rest, ensure_ascii=False, separators=(',', ':')) + '\n')
+    open(f'{base}arcane_naruto/lang/{lang}.json', 'w', encoding='utf-8').write(json.dumps(nar, ensure_ascii=False, separators=(',', ':')) + '\n')
+open(B + 'anime/HeroGroups.java', 'w', encoding='utf-8').write('''package com.arcane.additions.anime;
+
+/** The creative tab (anime) of every table spell (generated). */
+public final class HeroGroups {
+''' + GRP + '''
+    private HeroGroups() {}
+}
+''')
 print(len(rows))
