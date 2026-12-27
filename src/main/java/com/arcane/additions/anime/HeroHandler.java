@@ -4,7 +4,10 @@ import com.arcane.additions.mobs.AddonEntities;
 import com.arcane.additions.spells.HeroSpell;
 import io.redspace.ironsspellbooks.damage.DamageSources;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import org.joml.Vector3f;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -35,6 +38,8 @@ import net.minecraftforge.fml.common.Mod;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -88,6 +93,15 @@ public class HeroHandler {
     }
 
     private record Pending(long at, UUID caster, ResourceKey<Level> dim, HeroSpell spell, HeroDef def, int from, int level, float power, HeroDef.Elem e) {}
+
+    /** Something that runs once every tick until it says it is done (a held ball, a flying ball, a burn, an aura). */
+    private interface Task {
+        boolean tick(ServerLevel sl);
+    }
+
+    private record Anim(ResourceKey<Level> dim, Task task) {}
+
+    private static final List<Anim> ANIMS = new ArrayList<>();
 
     private static final List<Pending> PENDING = new ArrayList<>();
     private static final Map<UUID, Long> FLY = new HashMap<>();
@@ -447,6 +461,122 @@ public class HeroHandler {
                 float amt = (float) o.d(0, 2);
                 if (c.getHealth() > amt + 1) c.hurt(sl.damageSources().magic(), amt);
             }
+            case "hand" -> {
+                int n = (int) o.d(0, 10);
+                String shape = o.s(1).isEmpty() ? "orb" : o.s(1);
+                double size = o.d(2, 0.35);
+                int[] age = {0};
+                LivingEntity cc = c;
+                ParticleOptions p = pt;
+                ANIMS.add(new Anim(sl.dimension(), s2 -> {
+                    if (!cc.isAlive() || age[0] >= n) return true;
+                    shape(s2, shape, handPos(cc), size, age[0]++, cc.getLookAngle(), p, cc);
+                    return false;
+                }));
+            }
+            case "ball" -> {
+                double speed = o.d(0, 1.0), hitR = o.d(1, 0.4), range = o.d(2, 20), mult = o.d(3, 2.0), boom = o.d(4, 3.0), size = o.d(6, 0.4);
+                String shape = o.s(5).isEmpty() ? "orb" : o.s(5);
+                int ign = (int) o.d(7, 0);
+                int slowSecs = (int) o.d(8, 0);
+                Vec3 dir = look;
+                Vec3[] pos = {handPos(c)};
+                double[] travelled = {0};
+                int[] age = {0};
+                Ctx cx = x;
+                HeroDef.Elem el = x.e;
+                ParticleOptions p = pt;
+                sound(sl, pos[0], el);
+                ANIMS.add(new Anim(sl.dimension(), s2 -> {
+                    if (!cx.c.isAlive()) return true;
+                    Vec3 next = pos[0].add(dir.scale(speed));
+                    BlockHitResult bh = s2.clip(new ClipContext(pos[0], next, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, cx.c));
+                    boolean blocked = bh.getType() == HitResult.Type.BLOCK;
+                    if (blocked) next = bh.getLocation();
+                    shape(s2, shape, next, size, age[0]++, dir, p, cx.c);
+                    travelled[0] += speed;
+                    if (blocked || !enemies(s2, cx.c, next, hitR + 0.6).isEmpty() || travelled[0] >= range) {
+                        explode(cx, s2, next, boom, mult, p, el, ign, slowSecs);
+                        return true;
+                    }
+                    pos[0] = next;
+                    return false;
+                }));
+            }
+            case "dashhit" -> {
+                double dist = o.d(0, 6), mult = o.d(1, 2.0), kbv = o.d(2, 0.8);
+                String shape = o.s(3).isEmpty() ? "arc" : o.s(3);
+                double shapeSize = o.d(4, 0.5);
+                Vec3 dir = new Vec3(look.x, 0, look.z).normalize();
+                double speed = 1.2;
+                int steps = (int) Math.ceil(dist / speed);
+                int[] age = {0};
+                Set<UUID> done = new HashSet<>();
+                Ctx cx = x;
+                ParticleOptions p = pt;
+                ANIMS.add(new Anim(sl.dimension(), s2 -> {
+                    LivingEntity cc = cx.c;
+                    if (!cc.isAlive() || age[0] >= steps) return true;
+                    push(cc, new Vec3(dir.x * speed, 0.04, dir.z * speed));
+                    cc.fallDistance = 0;
+                    shape(s2, shape, handPos(cc), shapeSize, age[0]++, dir, p, cc);
+                    for (LivingEntity t : enemies(s2, cc, cc.getBoundingBox().getCenter(), 1.8)) {
+                        if (!done.add(t.getUUID())) continue;
+                        damage(cx, t, mult);
+                        Vec3 away = t.position().subtract(cc.position()).multiply(1, 0, 1);
+                        if (away.lengthSqr() < 0.01) away = dir;
+                        push(t, away.normalize().scale(kbv).add(0, 0.25, 0));
+                    }
+                    return false;
+                }));
+            }
+            case "burn" -> {
+                int total = (int) secs(x, o.d(0, 10));
+                double m = o.d(1, 0.5);
+                boolean black = o.s(2).equals("black");
+                Ctx cx = x;
+                for (LivingEntity t : new ArrayList<>(x.hit)) {
+                    int[] age = {0};
+                    ParticleOptions p = black ? ParticleTypes.SOUL_FIRE_FLAME : pt;
+                    ANIMS.add(new Anim(sl.dimension(), s2 -> {
+                        if (!t.isAlive() || age[0] >= total) return true;
+                        age[0]++;
+                        t.clearFire();
+                        s2.sendParticles(p, t.getX(), t.getY() + t.getBbHeight() * 0.5, t.getZ(), 4, t.getBbWidth() * 0.3, t.getBbHeight() * 0.35, t.getBbWidth() * 0.3, 0.02);
+                        if (black) s2.sendParticles(ParticleTypes.SMOKE, t.getX(), t.getY() + t.getBbHeight() * 0.8, t.getZ(), 1, 0.2, 0.2, 0.2, 0.01);
+                        if (age[0] % 10 == 0) damage(cx, t, m);
+                        return false;
+                    }));
+                }
+            }
+            case "aura" -> {
+                int n = (int) secs(x, o.d(0, 10));
+                String shape = o.s(1).isEmpty() ? "chakra" : o.s(1);
+                double size = o.d(2, 1.0);
+                int[] age = {0};
+                LivingEntity cc = c;
+                ParticleOptions p = pt;
+                ANIMS.add(new Anim(sl.dimension(), s2 -> {
+                    if (!cc.isAlive() || age[0] >= n) return true;
+                    shape(s2, shape, cc.position(), size, age[0]++, cc.getLookAngle(), p, cc);
+                    return false;
+                }));
+            }
+            case "mark" -> {
+                int n = (int) secs(x, o.d(0, 5));
+                String shape = o.s(1).isEmpty() ? "ring" : o.s(1);
+                double size = o.d(2, 0.6);
+                for (LivingEntity t : new ArrayList<>(x.hit)) {
+                    int[] age = {0};
+                    ParticleOptions p = pt;
+                    LivingEntity cc = c;
+                    ANIMS.add(new Anim(sl.dimension(), s2 -> {
+                        if (!t.isAlive() || age[0] >= n) return true;
+                        shape(s2, shape, t.getEyePosition().add(0, 0.2, 0), size, age[0]++, cc.getLookAngle().scale(-1), p, cc);
+                        return false;
+                    }));
+                }
+            }
             default -> { }
         }
     }
@@ -549,12 +679,183 @@ public class HeroHandler {
         sl.playSound(null, at.x, at.y, at.z, e.sound, SoundSource.PLAYERS, 0.8F, 1.0F);
     }
 
+    // ---------------------------------------------------------------- shapes and effects of the longer spells
+
+    private static Vec3 handPos(LivingEntity c) {
+        Vec3 f = c.getLookAngle();
+        Vec3 right = new Vec3(-f.z, 0, f.x).normalize();
+        return c.getEyePosition().add(f.scale(0.9)).add(right.scale(0.35)).add(0, -0.4, 0);
+    }
+
+    private static void explode(Ctx cx, ServerLevel sl, Vec3 at, double radius, double mult, ParticleOptions p, HeroDef.Elem el, int ign, int slowSecs) {
+        sl.sendParticles(p, at.x, at.y, at.z, (int) (40 + radius * 25), radius * 0.4, radius * 0.4, radius * 0.4, 0.08);
+        sl.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y, at.z, 1, 0, 0, 0, 0);
+        for (int k = 0; k < 28; k++) {
+            double a = Math.PI * 2 * k / 28;
+            sl.sendParticles(p, at.x + Math.cos(a) * radius, at.y + 0.2, at.z + Math.sin(a) * radius, 1, 0.05, 0.05, 0.05, 0.02);
+        }
+        sound(sl, at, el);
+        for (LivingEntity t : enemies(sl, cx.c, at, radius)) {
+            damage(cx, t, mult);
+            Vec3 away = t.getBoundingBox().getCenter().subtract(at).multiply(1, 0, 1);
+            if (away.lengthSqr() < 0.01) away = cx.c.getLookAngle().multiply(1, 0, 1);
+            push(t, away.normalize().scale(0.9).add(0, 0.3, 0));
+            if (ign > 0) t.setSecondsOnFire(ign);
+            if (slowSecs > 0) t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, slowSecs * 20, 2), cx.c);
+        }
+    }
+
+    /** Draws one frame of a named shape (particles only; nothing in the world changes). */
+    private static void shape(ServerLevel sl, String name, Vec3 c, double size, int age, Vec3 dir, ParticleOptions pt, LivingEntity owner) {
+        Vec3 d = dir.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : dir.normalize();
+        Vec3 u = d.cross(new Vec3(0, 1, 0));
+        if (u.lengthSqr() < 1e-4) u = new Vec3(1, 0, 0);
+        u = u.normalize();
+        Vec3 v = d.cross(u).normalize();
+        switch (name) {
+            case "spiral", "rasen" -> {
+                for (int arm = 0; arm < 2; arm++) {
+                    for (int k = 0; k < 10; k++) {
+                        double t = k / 10.0;
+                        double ang = age * 0.9 + t * 5.0 + arm * Math.PI;
+                        double r = size * (0.35 + 0.65 * Math.sin(t * Math.PI));
+                        Vec3 p = c.add(d.scale((t - 0.5) * size * 1.6)).add(u.scale(Math.cos(ang) * r)).add(v.scale(Math.sin(ang) * r));
+                        sl.sendParticles(pt, p.x, p.y, p.z, 1, 0, 0, 0, 0);
+                    }
+                }
+                sl.sendParticles(ParticleTypes.END_ROD, c.x, c.y, c.z, 2, size * 0.15, size * 0.15, size * 0.15, 0.01);
+            }
+            case "sphere" -> {
+                for (int k = 0; k < 18; k++) {
+                    double y = 1 - 2.0 * (k + 0.5) / 18, rr = Math.sqrt(1 - y * y), ang = k * 2.399963 + age * 0.35;
+                    Vec3 p = c.add(u.scale(Math.cos(ang) * rr * size)).add(v.scale(y * size)).add(d.scale(Math.sin(ang) * rr * size));
+                    sl.sendParticles(pt, p.x, p.y, p.z, 1, 0.02, 0.02, 0.02, 0);
+                }
+                sl.sendParticles(ParticleTypes.FLAME.equals(pt) ? ParticleTypes.LAVA : pt, c.x, c.y, c.z, 3, size * 0.2, size * 0.2, size * 0.2, 0.01);
+            }
+            case "shuriken" -> {
+                for (int arm = 0; arm < 4; arm++) {
+                    double ang = age * 0.6 + arm * Math.PI / 2;
+                    for (int k = 1; k <= 8; k++) {
+                        double r = size * k / 8.0, bend = ang + k * 0.12;
+                        Vec3 p = c.add(u.scale(Math.cos(bend) * r)).add(v.scale(Math.sin(bend) * r));
+                        sl.sendParticles(pt, p.x, p.y, p.z, 1, 0, 0, 0, 0);
+                    }
+                }
+                sl.sendParticles(ParticleTypes.END_ROD, c.x, c.y, c.z, 2, 0.05, 0.05, 0.05, 0.01);
+            }
+            case "ring" -> {
+                for (int k = 0; k < 20; k++) {
+                    double ang = Math.PI * 2 * k / 20 + age * 0.3;
+                    Vec3 p = c.add(u.scale(Math.cos(ang) * size)).add(v.scale(Math.sin(ang) * size));
+                    sl.sendParticles(pt, p.x, p.y, p.z, 1, 0, 0, 0, 0);
+                }
+            }
+            case "sharingan" -> {
+                DustParticleOptions red = new DustParticleOptions(new Vector3f(0.85F, 0.05F, 0.05F), 1.1F);
+                for (int k = 0; k < 18; k++) {
+                    double ang = Math.PI * 2 * k / 18;
+                    Vec3 p = c.add(u.scale(Math.cos(ang) * size)).add(v.scale(Math.sin(ang) * size));
+                    sl.sendParticles(red, p.x, p.y, p.z, 1, 0, 0, 0, 0);
+                }
+                for (int k = 0; k < 3; k++) {
+                    double ang = age * 0.25 + k * Math.PI * 2 / 3;
+                    Vec3 p = c.add(u.scale(Math.cos(ang) * size * 0.55)).add(v.scale(Math.sin(ang) * size * 0.55));
+                    sl.sendParticles(ParticleTypes.CRIT, p.x, p.y, p.z, 2, 0.02, 0.02, 0.02, 0);
+                    sl.sendParticles(red, p.x, p.y, p.z, 2, 0.04, 0.04, 0.04, 0);
+                }
+            }
+            case "arc" -> {
+                RandomSourceHolder.arc(sl, c, size);
+            }
+            case "chakra" -> {
+                for (int k = 0; k < 6; k++) {
+                    double ang = sl.random.nextDouble() * Math.PI * 2;
+                    sl.sendParticles(pt, c.x + Math.cos(ang) * 0.6 * size, c.y + sl.random.nextDouble() * 2.0 * size, c.z + Math.sin(ang) * 0.6 * size, 1, 0.05, 0.1, 0.05, 0.02);
+                }
+            }
+            case "gate" -> {
+                for (int k = 0; k < 4; k++) {
+                    double ang = sl.random.nextDouble() * Math.PI * 2;
+                    sl.sendParticles(ParticleTypes.CLOUD, c.x + Math.cos(ang) * 0.5, c.y + sl.random.nextDouble() * 1.8, c.z + Math.sin(ang) * 0.5, 1, 0.05, 0.2, 0.05, 0.03);
+                }
+                DustParticleOptions glow = new DustParticleOptions(new Vector3f(0.9F, 0.15F, 0.1F), 1.0F);
+                sl.sendParticles(glow, c.x, c.y + 1.0, c.z, 5, 0.4, 0.8, 0.4, 0);
+            }
+            case "human_rib", "human_skel", "human_full" -> humanoid(sl, name, c, size, age, owner, pt);
+            default -> sl.sendParticles(pt, c.x, c.y, c.z, 6, size * 0.3, size * 0.3, size * 0.3, 0.01);
+        }
+    }
+
+    /** A giant figure around the caster, drawn with lines of particles (rib cage, skeleton or armoured warrior). */
+    private static void humanoid(ServerLevel sl, String kind, Vec3 base, double S, int age, LivingEntity owner, ParticleOptions pt) {
+        if (age % 2 != 0) return;
+        Vec3 f = Vec3.directionFromRotation(0, owner.getYRot());
+        Vec3 r = new Vec3(-f.z, 0, f.x);
+        java.util.function.Function<double[], Vec3> w = q -> base.add(r.scale(q[0] * S)).add(0, q[1] * S, 0).add(f.scale(q[2] * S));
+        ParticleOptions p = pt;
+        // spine and ribs
+        line(sl, w.apply(new double[]{0, 0.95, 0}), w.apply(new double[]{0, 1.55, 0}), p, 3, 0.02);
+        for (double y = 1.1; y <= 1.5; y += 0.1) {
+            line(sl, w.apply(new double[]{-0.33, y, 0.1}), w.apply(new double[]{0, y + 0.05, 0.2}), p, 3, 0.02);
+            line(sl, w.apply(new double[]{0.33, y, 0.1}), w.apply(new double[]{0, y + 0.05, 0.2}), p, 3, 0.02);
+        }
+        if (kind.equals("human_rib")) return;
+        // shoulders, arms, head
+        line(sl, w.apply(new double[]{-0.42, 1.52, 0}), w.apply(new double[]{0.42, 1.52, 0}), p, 3, 0.02);
+        for (int side = -1; side <= 1; side += 2) {
+            line(sl, w.apply(new double[]{side * 0.42, 1.52, 0}), w.apply(new double[]{side * 0.55, 1.1, 0.3}), p, 3, 0.02);
+            line(sl, w.apply(new double[]{side * 0.55, 1.1, 0.3}), w.apply(new double[]{side * 0.45, 0.85, 0.75}), p, 3, 0.02);
+            line(sl, w.apply(new double[]{side * 0.2, 0.95, 0}), w.apply(new double[]{side * 0.2, 0.5, 0.05}), p, 3, 0.02);
+            line(sl, w.apply(new double[]{side * 0.2, 0.5, 0.05}), w.apply(new double[]{side * 0.25, 0, 0}), p, 3, 0.02);
+        }
+        for (int k = 0; k < 12; k++) {
+            double ang = Math.PI * 2 * k / 12;
+            Vec3 q = w.apply(new double[]{Math.cos(ang) * 0.2, 1.78 + Math.sin(ang) * 0.2, 0});
+            sl.sendParticles(p, q.x, q.y, q.z, 1, 0.01, 0.01, 0.01, 0);
+        }
+        if (kind.equals("human_skel")) return;
+        // armour: helmet crest, shoulder plates and a long blade
+        line(sl, w.apply(new double[]{0, 1.98, 0}), w.apply(new double[]{0, 2.2, -0.25}), p, 3, 0.02);
+        for (int side = -1; side <= 1; side += 2) {
+            line(sl, w.apply(new double[]{side * 0.42, 1.62, 0}), w.apply(new double[]{side * 0.62, 1.55, 0}), p, 3, 0.02);
+            line(sl, w.apply(new double[]{side * 0.62, 1.55, 0}), w.apply(new double[]{side * 0.58, 1.3, 0}), p, 3, 0.02);
+        }
+        line(sl, w.apply(new double[]{0.45, 0.85, 0.75}), w.apply(new double[]{0.45, 1.9, 1.5}), ParticleTypes.END_ROD, 3, 0.01);
+    }
+
+    /** Lightning around a point (the sound of a thousand birds). */
+    private static final class RandomSourceHolder {
+        static void arc(ServerLevel sl, Vec3 c, double size) {
+            for (int a = 0; a < 5; a++) {
+                Vec3 prev = c;
+                for (int k = 0; k < 4; k++) {
+                    Vec3 nxt = prev.add((sl.random.nextDouble() - 0.5) * size, (sl.random.nextDouble() - 0.5) * size, (sl.random.nextDouble() - 0.5) * size);
+                    sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, nxt.x, nxt.y, nxt.z, 1, 0.01, 0.01, 0.01, 0);
+                    prev = nxt;
+                }
+            }
+        }
+    }
+
     // ---------------------------------------------------------------- time
 
     @SubscribeEvent
     public static void onLevelTick(TickEvent.LevelTickEvent e) {
         if (e.phase != TickEvent.Phase.END || !(e.level instanceof ServerLevel sl)) return;
         TempBlocks.get(sl).tick(sl);
+        if (!ANIMS.isEmpty()) {
+            for (Anim an : new ArrayList<>(ANIMS)) {
+                if (an.dim() != sl.dimension()) continue;
+                boolean done;
+                try {
+                    done = an.task().tick(sl);
+                } catch (RuntimeException ex) {
+                    done = true;
+                }
+                if (done) ANIMS.remove(an);
+            }
+        }
         if (PENDING.isEmpty()) return;
         long now = sl.getGameTime();
         List<Pending> due = new ArrayList<>();
@@ -607,6 +908,7 @@ public class HeroHandler {
     @SubscribeEvent
     public static void onStop(ServerStoppedEvent e) {
         PENDING.clear();
+        ANIMS.clear();
         FLY.clear();
     }
 }
