@@ -1,0 +1,1 @@
+1.70.1: apply script loops until the new jar is moved and the old jar is gone.
