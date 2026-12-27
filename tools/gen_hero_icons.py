@@ -8,7 +8,7 @@ COL = {'FIRE': (255, 120, 40), 'ICE': (140, 215, 255), 'ELEC': (255, 235, 80), '
        'MAGIC': (190, 110, 255), 'BODY': (235, 190, 120)}
 SHAPE = {'bolt': 'BO', 'beam': 'BO', 'aoe': 'BU', 'cone': 'CO', 'near': 'AU', 'target': 'DB', 'self': 'SB', 'dash': 'DA', 'leap': 'DA', 'blink': 'DA',
          'fly': 'DA', 'wall': 'BA', 'heal': 'HE', 'healall': 'HE', 'allyfx': 'HE', 'invis': 'SB', 'double': 'SB', 'detect': 'AU'}
-for line in open('tools/hero_table.txt', encoding='utf-8'):
+for line in open('tools/hero_table.txt', encoding='utf-8').readlines() + open('tools/naruto_table.txt', encoding='utf-8').readlines():
     if not line.strip() or line.startswith('#'):
         continue
     i, n, r, cd, desc, ops = line.strip().split('|')

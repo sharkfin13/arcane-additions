@@ -3,7 +3,7 @@ import json, re, os
 B = 'src/main/java/com/arcane/additions/'
 KNOWN = {'particle', 'target', 'bolt', 'beam', 'aoe', 'cone', 'near', 'dmg', 'fx', 'ignite', 'kb', 'pull', 'lift', 'stun', 'freeze', 'calm', 'drain',
          'copyfx', 'stealfx', 'strip', 'execute', 'swapally', 'self', 'heal', 'healall', 'allyfx', 'cleanse', 'dash', 'leap', 'up', 'blink', 'fly', 'invis',
-         'double', 'wall', 'detect', 'hurtself', 'wait', 'hand', 'ball', 'dashhit', 'burn', 'aura', 'mark', 'shock', 'wave', 'tether'}
+         'double', 'wall', 'detect', 'hurtself', 'wait', 'hand', 'ball', 'dashhit', 'burn', 'aura', 'mark', 'shock', 'wave', 'tether', 'kirin', 'chibaku'}
 EFF = {'slow', 'weak', 'blind', 'nausea', 'poison', 'wither', 'glow', 'levitate', 'hunger', 'fatigue', 'darkness', 'strength', 'speed', 'jump', 'resist',
        'absorb', 'regen', 'night', 'haste', 'slowfall', 'dolphin', 'water', 'health', 'saturation', 'invis'}
 ELEMS = {'FIRE', 'ICE', 'ELEC', 'WIND', 'EARTH', 'WATER', 'DARK', 'LIGHT', 'BLOOD', 'POISON', 'SONIC', 'PLANT', 'MAGIC', 'BODY'}
