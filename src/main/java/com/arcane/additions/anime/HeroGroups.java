@@ -414,7 +414,30 @@ public final class HeroGroups {
             java.util.Map.entry("kusabi_karma", "naruto"),
             java.util.Map.entry("mitsuki_sennin", "naruto"),
             java.util.Map.entry("mitsuki_hebi", "naruto"),
-            java.util.Map.entry("momoshiki_absorb", "naruto")
+            java.util.Map.entry("momoshiki_absorb", "naruto"),
+            java.util.Map.entry("kaimon", "naruto"),
+            java.util.Map.entry("kyumon", "naruto"),
+            java.util.Map.entry("seimon", "naruto"),
+            java.util.Map.entry("shomon", "naruto"),
+            java.util.Map.entry("tomon", "naruto"),
+            java.util.Map.entry("keimon", "naruto"),
+            java.util.Map.entry("kyoumon", "naruto"),
+            java.util.Map.entry("shimon", "naruto"),
+            java.util.Map.entry("kyubi_v1", "naruto"),
+            java.util.Map.entry("kyubi_v2", "naruto"),
+            java.util.Map.entry("kyubi_v3", "naruto"),
+            java.util.Map.entry("kyubi_v4", "naruto"),
+            java.util.Map.entry("susanoo_rib", "naruto"),
+            java.util.Map.entry("susanoo_skeleton", "naruto"),
+            java.util.Map.entry("susanoo_armor", "naruto"),
+            java.util.Map.entry("yasaka_magatama", "naruto"),
+            java.util.Map.entry("indra_arrow", "naruto"),
+            java.util.Map.entry("bijuu_rasengan", "naruto"),
+            java.util.Map.entry("sennpo_rasenshuriken", "naruto"),
+            java.util.Map.entry("bijuudama_rasenshuriken", "naruto"),
+            java.util.Map.entry("shiki_fujin", "naruto"),
+            java.util.Map.entry("rasen_tarengan", "naruto"),
+            java.util.Map.entry("konoha_goriki", "naruto")
     );
 
     private HeroGroups() {}
