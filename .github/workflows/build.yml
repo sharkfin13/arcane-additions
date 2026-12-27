@@ -29,6 +29,14 @@ jobs:
         with:
           name: arcane-anime-private-jar
           path: build/libs/*.jar
+      - name: Publish the update files (only when the repository variable PUBLISH_UPDATES is true)
+        if: ${{ vars.PUBLISH_UPDATES == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python tools/make_update_json.py
+          gh release delete private-latest --cleanup-tag -y || true
+          gh release create private-latest build/libs/*.jar update.json --prerelease --title private-latest --notes "Files for the automatic update"
       - name: Write the result back
         if: always()
         env:
