@@ -2,12 +2,7 @@ package com.arcane.additions;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModList;
-import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.loading.FMLLoader;
 import net.minecraftforge.fml.loading.FMLPaths;
 import org.slf4j.Logger;
@@ -26,22 +21,23 @@ import java.security.MessageDigest;
 import java.time.Duration;
 import java.util.Properties;
 import java.util.regex.Pattern;
+import java.util.zip.ZipFile;
 
 /**
- * Checks for a newer version of this mod when the game starts. A newer jar is downloaded in the background, checked
- * against the sha256 of the manifest, and swapped in when the game closes (the running jar is locked on Windows).
+ * Checks for a newer version when the game starts. The title screen then asks whether to update; the new jar is
+ * downloaded next to the old one and {@link Swap}, a separate process, exchanges them after the game has closed.
  * Settings are in config/arcane_additions_update.properties (enabled, manifest).
  */
-@Mod.EventBusSubscriber(modid = ArcaneAdditions.MODID)
 public final class SelfUpdater {
     private static final Logger LOG = LoggerFactory.getLogger("ArcaneAdditions/Update");
     private static final Pattern SAFE_NAME = Pattern.compile("[A-Za-z0-9._-]+\\.jar");
     private static final String DEFAULT_MANIFEST =
             "https://github.com/sharkfin13/arcane-additions/releases/download/private-latest/update.json";
-    private static volatile String pendingVersion = null;
-    private static volatile boolean hookSet = false;
-    /** Shown on the title screen; null while the updater does nothing. */
-    static volatile String status = null;
+
+    record Release(String version, String file, String url, String sha256) {}
+
+    static volatile Release found = null;
+    static volatile String current = "";
 
     private SelfUpdater() {}
 
@@ -64,7 +60,6 @@ public final class SelfUpdater {
             if (!"true".equalsIgnoreCase(props.getProperty("enabled", "true"))) return;
             String manifest = props.getProperty("manifest", DEFAULT_MANIFEST).trim();
             if (!manifest.startsWith("https://")) return;
-            status = "Arcane Additions: 更新を確認中...";
             Thread t = new Thread(() -> check(manifest), "ArcaneAdditions-update");
             t.setDaemon(true);
             t.start();
@@ -75,15 +70,11 @@ public final class SelfUpdater {
 
     private static void check(String manifestUrl) {
         try {
-            Path current = ModList.get().getModFileById(ArcaneAdditions.MODID).getFile().getFilePath();
-            if (!current.getFileName().toString().endsWith(".jar")) return;
             String have = ModList.get().getModContainerById(ArcaneAdditions.MODID).orElseThrow().getModInfo().getVersion().toString();
-            HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).followRedirects(HttpClient.Redirect.NORMAL).build();
-            HttpResponse<String> res = http.send(HttpRequest.newBuilder(URI.create(manifestUrl)).timeout(Duration.ofSeconds(10)).GET().build(),
+            HttpResponse<String> res = client().send(HttpRequest.newBuilder(URI.create(manifestUrl)).timeout(Duration.ofSeconds(10)).GET().build(),
                     HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             if (res.statusCode() != 200) {
                 LOG.info("No update manifest (HTTP {}).", res.statusCode());
-                status = "Arcane Additions: 更新を確認できませんでした";
                 return;
             }
             JsonObject m = JsonParser.parseString(res.body()).getAsJsonObject();
@@ -97,68 +88,48 @@ public final class SelfUpdater {
             }
             if (compare(version, have) <= 0) {
                 LOG.info("Arcane Additions {} is up to date.", have);
-                status = "Arcane Additions " + have + " は最新です";
                 return;
             }
-            Path dir = FMLPaths.CONFIGDIR.get().resolve("arcane_additions_update");
-            Files.createDirectories(dir);
-            Path ready = dir.resolve(file + ".new");
-            if (!Files.exists(ready) || !sha.equals(sha256(ready))) {
-                Path part = dir.resolve(file + ".part");
-                HttpResponse<Path> dl = http.send(HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(5)).GET().build(),
-                        HttpResponse.BodyHandlers.ofFile(part));
-                if (dl.statusCode() != 200 || !sha.equals(sha256(part))) {
-                    Files.deleteIfExists(part);
-                    LOG.warn("The downloaded update did not match; discarded.");
-                    status = "Arcane Additions: 更新のダウンロードに失敗しました";
-                    return;
-                }
-                Files.move(part, ready, StandardCopyOption.REPLACE_EXISTING);
-            }
-            Path mods = current.toAbsolutePath().getParent();
-            schedule(current.toAbsolutePath(), ready.toAbsolutePath(), mods.resolve(file));
-            pendingVersion = version;
-            status = "Arcane Additions " + version + " を用意しました。ゲームを終了すると入れ替わります";
-            LOG.info("Arcane Additions {} is ready. It will replace {} when the game closes.", version, have);
+            current = have;
+            found = new Release(version, file, url, sha);
+            LOG.info("Arcane Additions {} is available (now {}).", version, have);
         } catch (Throwable e) {
             LOG.warn("Update check failed: {}", e.toString());
-            status = "Arcane Additions: 更新を確認できませんでした";
         }
     }
 
-    private static synchronized void schedule(Path old, Path fresh, Path dest) {
-        if (hookSet) return;
-        hookSet = true;
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-            try {
-                boolean win = System.getProperty("os.name", "").toLowerCase().contains("win");
-                Path script = fresh.resolveSibling(win ? "apply.bat" : "apply.sh");
-                String o = old.toString(), n = fresh.toString(), d = dest.toString();
-                boolean same = old.equals(dest);
-                String body;
-                if (win) {
-                    StringBuilder sb = new StringBuilder();
-                    sb.append("@echo off\r\nset /a c=0\r\n:retry\r\nping -n 3 127.0.0.1 >nul\r\n");
-                    sb.append("if exist \"").append(n).append("\" move /y \"").append(n).append("\" \"").append(d).append("\" >nul 2>nul\r\n");
-                    if (!same) sb.append("if exist \"").append(o).append("\" del /f /q \"").append(o).append("\" >nul 2>nul\r\n");
-                    sb.append("set pending=0\r\nif exist \"").append(n).append("\" set pending=1\r\n");
-                    if (!same) sb.append("if exist \"").append(o).append("\" set pending=1\r\n");
-                    sb.append("if %pending%==0 goto done\r\nset /a c+=1\r\nif %c% LSS 120 goto retry\r\n:done\r\ndel \"%~f0\"\r\n");
-                    body = sb.toString();
-                } else {
-                    body = "#!/bin/sh\nsleep 3\n" + (same ? "" : "rm -f '" + o + "'\n") + "mv -f '" + n + "' '" + d + "'\nrm -- \"$0\"\n";
-                }
-                Files.writeString(script, body, StandardCharsets.UTF_8);
-                ProcessBuilder pb = win
-                        ? new ProcessBuilder("cmd", "/c", "start", "\"\"", "/min", "cmd", "/c", script.toString())
-                        : new ProcessBuilder("sh", script.toString());
-                pb.redirectErrorStream(true);
-                pb.redirectOutput(ProcessBuilder.Redirect.DISCARD);
-                pb.start();
-            } catch (Throwable ignored) {
-                // the new jar stays in config/arcane_additions_update and is tried again at the next start
+    private static HttpClient client() {
+        return HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).followRedirects(HttpClient.Redirect.NORMAL).build();
+    }
+
+    /** Downloads the release and starts the helper that swaps the jars once the game has closed. */
+    static void install(Release release) throws Exception {
+        Path old = ModList.get().getModFileById(ArcaneAdditions.MODID).getFile().getFilePath().toAbsolutePath();
+        if (!Files.isRegularFile(old) || !old.toString().endsWith(".jar")) throw new IllegalStateException("not started from a jar");
+        // a name that does not end in .jar, so the game never loads it before the swap
+        Path download = old.resolveSibling(release.file() + ".download");
+        HttpResponse<Path> dl = client().send(HttpRequest.newBuilder(URI.create(release.url())).timeout(Duration.ofMinutes(5)).GET().build(),
+                HttpResponse.BodyHandlers.ofFile(download));
+        boolean ok = dl.statusCode() == 200 && release.sha256().equals(sha256(download));
+        if (ok) {
+            try (ZipFile zip = new ZipFile(download.toFile())) {
+                ok = zip.getEntry("META-INF/mods.toml") != null;
             }
-        }, "ArcaneAdditions-apply"));
+        }
+        if (!ok) {
+            Files.deleteIfExists(download);
+            throw new IllegalStateException("the downloaded file did not match");
+        }
+        Path helper = Files.createTempFile("arcane-updater", ".jar");
+        Files.copy(download, helper, StandardCopyOption.REPLACE_EXISTING);
+        String java = ProcessHandle.current().info().command()
+                .orElse(Path.of(System.getProperty("java.home"), "bin", "java").toString());
+        new ProcessBuilder(java, "-cp", helper.toString(), Swap.class.getName(),
+                String.valueOf(ProcessHandle.current().pid()), old.toString(), download.toString(),
+                old.resolveSibling(release.file()).toString())
+                .redirectOutput(ProcessBuilder.Redirect.DISCARD)
+                .redirectError(ProcessBuilder.Redirect.DISCARD)
+                .start();
     }
 
     private static String sha256(Path p) throws Exception {
@@ -195,13 +166,5 @@ public final class SelfUpdater {
             }
         }
         return out;
-    }
-
-    @SubscribeEvent
-    public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
-        String v = pendingVersion;
-        if (v != null && event.getEntity() instanceof ServerPlayer p && (p.server.isSingleplayer() || p.hasPermissions(2))) {
-            p.sendSystemMessage(Component.literal("[Arcane Additions] 新しいバージョン " + v + " を用意しました。ゲームを終了すると自動で入れ替わります。"));
-        }
     }
 }
