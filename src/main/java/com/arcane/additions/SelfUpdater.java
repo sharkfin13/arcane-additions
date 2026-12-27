@@ -129,12 +129,14 @@ public final class SelfUpdater {
                 boolean same = old.equals(dest);
                 String body;
                 if (win) {
-                    body = "@echo off\r\nset /a c=0\r\n:retry\r\nping -n 2 127.0.0.1 >nul\r\n"
-                            + (same ? "" : "del \"" + o + "\" 2>nul\r\n")
-                            + "move /y \"" + n + "\" \"" + d + "\" >nul 2>nul\r\n"
-                            + "if exist \"" + n + "\" (set /a c+=1 & if %c% LSS 60 goto retry)\r\n"
-                            + (same ? "" : "if exist \"" + o + "\" del \"" + o + "\" 2>nul\r\n")
-                            + "del \"%~f0\"\r\n";
+                    StringBuilder sb = new StringBuilder();
+                    sb.append("@echo off\r\nset /a c=0\r\n:retry\r\nping -n 3 127.0.0.1 >nul\r\n");
+                    sb.append("if exist \"").append(n).append("\" move /y \"").append(n).append("\" \"").append(d).append("\" >nul 2>nul\r\n");
+                    if (!same) sb.append("if exist \"").append(o).append("\" del /f /q \"").append(o).append("\" >nul 2>nul\r\n");
+                    sb.append("set pending=0\r\nif exist \"").append(n).append("\" set pending=1\r\n");
+                    if (!same) sb.append("if exist \"").append(o).append("\" set pending=1\r\n");
+                    sb.append("if %pending%==0 goto done\r\nset /a c+=1\r\nif %c% LSS 120 goto retry\r\n:done\r\ndel \"%~f0\"\r\n");
+                    body = sb.toString();
                 } else {
                     body = "#!/bin/sh\nsleep 3\n" + (same ? "" : "rm -f '" + o + "'\n") + "mv -f '" + n + "' '" + d + "'\nrm -- \"$0\"\n";
                 }
