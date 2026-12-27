@@ -577,6 +577,89 @@ public class HeroHandler {
                     }));
                 }
             }
+            case "shock" -> {
+                // a shock wave that travels forward and widens: range, damage, knock back, final radius
+                double range = o.d(0, 10), mult = o.d(1, 2.0), kbv = o.d(2, 1.2), wide = o.d(3, 2.5);
+                Vec3 dir = look;
+                Vec3 from = handPos(c);
+                double[] dist = {0};
+                int[] age = {0};
+                Set<UUID> done = new HashSet<>();
+                Ctx cx = x;
+                ParticleOptions p = pt;
+                sound(sl, from, x.e);
+                ANIMS.add(new Anim(sl.dimension(), s2 -> {
+                    if (!cx.c.isAlive() || dist[0] >= range) return true;
+                    dist[0] += 1.5;
+                    double radius = 0.5 + wide * Math.min(1.0, dist[0] / range);
+                    Vec3 at = from.add(dir.scale(dist[0]));
+                    shape(s2, "ring", at, radius, age[0]++, dir, p, cx.c);
+                    s2.sendParticles(ParticleTypes.CLOUD, at.x, at.y, at.z, 6, radius * 0.4, radius * 0.4, radius * 0.4, 0.05);
+                    for (LivingEntity t : enemies(s2, cx.c, at, radius + 0.6)) {
+                        if (!done.add(t.getUUID())) continue;
+                        damage(cx, t, mult);
+                        push(t, dir.scale(kbv).add(0, 0.25, 0));
+                    }
+                    return false;
+                }));
+            }
+            case "wave" -> {
+                // something running along the ground (ice, rock, flame): range, width, damage, height, hold seconds
+                double range = o.d(0, 12), width = o.d(1, 3), mult = o.d(2, 2.0), height = o.d(3, 1.5);
+                int hold = (int) o.d(4, 0);
+                Vec3 flat = new Vec3(look.x, 0, look.z);
+                Vec3 dir = flat.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : flat.normalize();
+                Vec3 side = new Vec3(-dir.z, 0, dir.x);
+                Vec3 from = c.position();
+                double[] dist = {0};
+                Set<UUID> done = new HashSet<>();
+                Ctx cx = x;
+                ParticleOptions p = pt;
+                sound(sl, from, x.e);
+                ANIMS.add(new Anim(sl.dimension(), s2 -> {
+                    if (!cx.c.isAlive() || dist[0] >= range) return true;
+                    dist[0] += 1.2;
+                    Vec3 mid = from.add(dir.scale(dist[0]));
+                    for (double w = -width / 2; w <= width / 2; w += 0.7) {
+                        Vec3 b = mid.add(side.scale(w));
+                        double top = height * (0.5 + s2.random.nextDouble() * 0.5);
+                        line(s2, b, b.add(dir.scale(0.4)).add(0, top, 0), p, 4, 0.04);
+                    }
+                    for (LivingEntity t : enemies(s2, cx.c, mid.add(0, 1, 0), width / 2 + 1.0)) {
+                        if (!done.add(t.getUUID())) continue;
+                        damage(cx, t, mult);
+                        push(t, dir.scale(0.4).add(0, 0.35, 0));
+                        if (hold > 0) {
+                            t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, hold * 20, 6), cx.c);
+                            t.setTicksFrozen(t.getTicksRequiredToFreeze() + hold * 20);
+                        }
+                    }
+                    return false;
+                }));
+            }
+            case "tether" -> {
+                // a visible line from the caster to everyone hit: seconds, colour
+                int n = (int) secs(x, o.d(0, 2));
+                Vector3f rgb = switch (o.s(1)) {
+                    case "black" -> new Vector3f(0.05F, 0.02F, 0.08F);
+                    case "green" -> new Vector3f(0.2F, 0.9F, 0.3F);
+                    case "red" -> new Vector3f(0.85F, 0.1F, 0.1F);
+                    case "pink" -> new Vector3f(1.0F, 0.45F, 0.65F);
+                    case "brown" -> new Vector3f(0.45F, 0.28F, 0.12F);
+                    case "purple" -> new Vector3f(0.5F, 0.15F, 0.7F);
+                    default -> new Vector3f(0.9F, 0.9F, 0.85F);
+                };
+                DustParticleOptions dust = new DustParticleOptions(rgb, 1.2F);
+                for (LivingEntity t : new ArrayList<>(x.hit)) {
+                    int[] age = {0};
+                    LivingEntity cc = c;
+                    ANIMS.add(new Anim(sl.dimension(), s2 -> {
+                        if (!t.isAlive() || !cc.isAlive() || age[0] >= n) return true;
+                        if (age[0]++ % 2 == 0) line(s2, handPos(cc), t.getBoundingBox().getCenter(), dust, 4, 0.0);
+                        return false;
+                    }));
+                }
+            }
             default -> { }
         }
     }
@@ -772,6 +855,34 @@ public class HeroHandler {
                 for (int k = 0; k < 6; k++) {
                     double ang = sl.random.nextDouble() * Math.PI * 2;
                     sl.sendParticles(pt, c.x + Math.cos(ang) * 0.6 * size, c.y + sl.random.nextDouble() * 2.0 * size, c.z + Math.sin(ang) * 0.6 * size, 1, 0.05, 0.1, 0.05, 0.02);
+                }
+            }
+            case "ofa" -> {
+                // green lightning running over the body
+                DustParticleOptions green = new DustParticleOptions(new Vector3f(0.25F, 1.0F, 0.45F), 0.8F);
+                for (int k = 0; k < 4; k++) {
+                    Vec3 a = c.add((sl.random.nextDouble() - 0.5) * size, sl.random.nextDouble() * 1.8 * size, (sl.random.nextDouble() - 0.5) * size);
+                    Vec3 b = a.add((sl.random.nextDouble() - 0.5) * 0.7, (sl.random.nextDouble() - 0.5) * 0.7, (sl.random.nextDouble() - 0.5) * 0.7);
+                    line(sl, a, b, green, 8, 0.0);
+                }
+            }
+            case "wings" -> {
+                if (age % 3 != 0) return;
+                DustParticleOptions red = new DustParticleOptions(new Vector3f(0.8F, 0.08F, 0.1F), 1.2F);
+                Vec3 f = Vec3.directionFromRotation(0, owner.getYRot());
+                Vec3 r = new Vec3(-f.z, 0, f.x);
+                for (int sd = -1; sd <= 1; sd += 2) {
+                    for (int k = 1; k <= 9; k++) {
+                        Vec3 p = c.add(r.scale(sd * (0.2 + k * 0.2 * size))).add(f.scale(-0.35)).add(0, 1.3 + Math.sin(k * 0.35) * 0.7 * size, 0);
+                        line(sl, p, p.add(0, -0.25 - k * 0.05 * size, 0), red, 8, 0.0);
+                    }
+                }
+            }
+            case "spikes" -> {
+                for (int k = 0; k < 8; k++) {
+                    double ang = Math.PI * 2 * k / 8;
+                    Vec3 b = c.add(Math.cos(ang) * size, -1.2, Math.sin(ang) * size);
+                    line(sl, b, b.add(-Math.cos(ang) * size * 0.4, 0.6 + (k % 3) * 0.4, -Math.sin(ang) * size * 0.4), pt, 4, 0.02);
                 }
             }
             case "gate" -> {
