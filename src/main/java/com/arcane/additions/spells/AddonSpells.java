@@ -31,6 +31,7 @@ public class AddonSpells {
     public static final RegistryObject<AbstractSpell> MEMORY_BOOKMARK = SPELLS.register("memory_bookmark", MemoryBookmarkSpell::new);
     public static final RegistryObject<AbstractSpell> TRAIT_EATER = SPELLS.register("trait_eater", TraitEaterSpell::new);
     public static final RegistryObject<AbstractSpell> REPLICATE = SPELLS.register("replicate", ReplicateSpell::new);
+    public static final RegistryObject<AbstractSpell> TIME_WAGER = SPELLS.register("time_wager", TimeWagerSpell::new);
 
     public static final RegistryObject<AbstractSpell> BLAST = anime(AnimeSpell.Kind.BLAST);
     public static final RegistryObject<AbstractSpell> HALF_HOT_COLD = anime(AnimeSpell.Kind.HALF_HOT_COLD);
@@ -66,7 +67,7 @@ public class AddonSpells {
     /** Every spell of this addon, in display order (used for the creative tab). */
     public static List<RegistryObject<AbstractSpell>> all() {
         List<RegistryObject<AbstractSpell>> all = new java.util.ArrayList<>(List.of(BORROWED_TIME, OVERCHARGE, RESONANCE_STAKE, LIFE_SWAP,
-                PRICE_OF_SILENCE, MIMIC, CHRONO_ANCHOR, PLAY_DEAD, SOUNDLESS_VEIL, SOUNDLESS_CLOAK, VENOM_CHALICE, REWRITE, AMANOJAKU, TIME_STOP, MEMORY_BOOKMARK, TRAIT_EATER, REPLICATE,
+                PRICE_OF_SILENCE, MIMIC, CHRONO_ANCHOR, PLAY_DEAD, SOUNDLESS_VEIL, SOUNDLESS_CLOAK, VENOM_CHALICE, REWRITE, AMANOJAKU, TIME_STOP, MEMORY_BOOKMARK, TRAIT_EATER, REPLICATE, TIME_WAGER,
                 BLAST, HALF_HOT_COLD, BLACK_WHIP, ZERO_GRAVITY, ERASURE, DECAY, WARP_GATE, PERMEATION, REWIND, DOUBLE,
                 RAILGUN, SPARK_SPEAR, IRON_SAND, THUNDERFALL, EM_RADAR,
                 BLOOD_MOLD, BLOOD_FIST, BLOOD_ARMOR, BLOOD_LANCE, FLOWER_SHIELD, CURSE_BLOOD, HATE_LIGHT, BLOOD_SLASH));
