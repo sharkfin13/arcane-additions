@@ -28,7 +28,7 @@ def expand(s):
 rows = []
 GROUPS = {}
 grp = 'hero'
-for l in open('tools/hero_table.txt', encoding='utf-8'):
+for l in open('tools/hero_table.txt', encoding='utf-8').readlines() + open('tools/naruto_table.txt', encoding='utf-8').readlines():
     if l.startswith('# @group '):
         grp = l.split()[2]
         continue
