@@ -81,7 +81,7 @@ public class HeroHandler {
         });
     }
 
-    private static class Ctx {
+    static class Ctx {
         ServerLevel sl;
         LivingEntity c;
         HeroSpell spell;
@@ -95,13 +95,17 @@ public class HeroHandler {
     private record Pending(long at, UUID caster, ResourceKey<Level> dim, HeroSpell spell, HeroDef def, int from, int level, float power, HeroDef.Elem e) {}
 
     /** Something that runs once every tick until it says it is done (a held ball, a flying ball, a burn, an aura). */
-    private interface Task {
+    interface Task {
         boolean tick(ServerLevel sl);
     }
 
     private record Anim(ResourceKey<Level> dim, Task task) {}
 
     private static final List<Anim> ANIMS = new ArrayList<>();
+
+    static void add(ServerLevel sl, Task task) {
+        ANIMS.add(new Anim(sl.dimension(), task));
+    }
 
     private static final List<Pending> PENDING = new ArrayList<>();
     private static final Map<UUID, Long> FLY = new HashMap<>();
@@ -482,6 +486,7 @@ public class HeroHandler {
                 String shape = o.s(5).isEmpty() ? "orb" : o.s(5);
                 int ign = (int) o.d(7, 0);
                 int slowSecs = (int) o.d(8, 0);
+                String then = o.s(9);
                 Vec3 dir = look;
                 Vec3[] pos = {handPos(c)};
                 double[] travelled = {0};
@@ -502,6 +507,7 @@ public class HeroHandler {
                     travelled[0] += speed;
                     if (blocked || !enemies(s2, cx.c, next, hitR + 0.6).isEmpty() || travelled[0] >= range) {
                         explode(cx, s2, next, boom, mult, p, el, ign, slowSecs);
+                        HeroArts.after(cx, s2, next, then, boom, mult);
                         return true;
                     }
                     pos[0] = next;
@@ -530,6 +536,7 @@ public class HeroHandler {
                     for (LivingEntity t : enemies(s2, cc, cc.getBoundingBox().getCenter(), 1.8)) {
                         if (!done.add(t.getUUID())) continue;
                         damage(cx, t, mult);
+                        if (shape.equals("rasen") || shape.equals("wakusei") || shape.equals("vanish")) HeroArts.spin(s2, t);
                         Vec3 away = t.position().subtract(cc.position()).multiply(1, 0, 1);
                         if (away.lengthSqr() < 0.01) away = dir;
                         push(t, away.normalize().scale(kbv).add(0, 0.25, 0));
@@ -590,6 +597,8 @@ public class HeroHandler {
                     }));
                 }
             }
+            case "kirin" -> HeroArts.kirin(x, o.d(0, 30), o.d(1, 9.0));
+            case "chibaku" -> HeroArts.chibaku(x, o.d(0, 30), o.d(1, 4.0), o.d(2, 9.0));
             case "shock" -> {
                 // a shock wave that travels forward and widens: range, damage, knock back, final radius
                 double range = o.d(0, 10), mult = o.d(1, 2.0), kbv = o.d(2, 1.2), wide = o.d(3, 2.5);
@@ -677,7 +686,7 @@ public class HeroHandler {
         }
     }
 
-    private static void damage(Ctx x, LivingEntity t, double mult) {
+    static void damage(Ctx x, LivingEntity t, double mult) {
         if (mult <= 0) return;
         float amount = (float) (x.power * mult);
         if (DamageSources.applyDamage(t, amount, x.spell.getDamageSource(x.c))) x.dealt += amount;
@@ -716,7 +725,7 @@ public class HeroHandler {
 
     // ---------------------------------------------------------------- finding things
 
-    private static List<LivingEntity> enemies(ServerLevel sl, LivingEntity c, Vec3 at, double radius) {
+    static List<LivingEntity> enemies(ServerLevel sl, LivingEntity c, Vec3 at, double radius) {
         return sl.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(radius),
                 o -> o.isAlive() && !AnimeHandler.friendly(c, o) && o.getBoundingBox().getCenter().distanceTo(at) <= radius + 1);
     }
@@ -725,7 +734,7 @@ public class HeroHandler {
         return sl.getEntitiesOfClass(LivingEntity.class, c.getBoundingBox().inflate(radius), o -> o.isAlive() && AnimeHandler.friendly(c, o));
     }
 
-    private static LivingEntity aimed(LivingEntity c, double range) {
+    static LivingEntity aimed(LivingEntity c, double range) {
         Vec3 from = c.getEyePosition();
         HitResult wall = c.level().clip(new ClipContext(from, from.add(c.getLookAngle().scale(range)),
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, c));
@@ -755,7 +764,7 @@ public class HeroHandler {
     }
 
     /** Throws something through the air; a player takes no fall damage from the throw itself. */
-    private static void push(LivingEntity t, Vec3 motion) {
+    static void push(LivingEntity t, Vec3 motion) {
         if (t.getBbHeight() > 4.0F) return;
         t.setDeltaMovement(motion);
         t.hurtMarked = true;
