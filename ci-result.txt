@@ -1,4 +1,8 @@
-result: success
-commit: 3879b0e3407ade601b53d17d8d54d2e8e1ea5053
-run: https://github.com/sharkfin13/arcane-additions/actions/runs/52138444689
-BUILD SUCCESSFUL in 5m 18s
+result: failure
+commit: 68c49ff4f07fbb69f948b36e8add66ab8b33bd87
+run: https://github.com/sharkfin13/arcane-additions/actions/runs/52139720927
+/home/runner/work/arcane-additions/arcane-additions/src/main/java/com/arcane/additions/ArcaneAdditions.java:31: error: cannot find symbol
+  symbol:   class WagerNet
+  location: package com.arcane.additions.spells
+> Task :compileJava FAILED
+BUILD FAILED in 5m 34s
