@@ -1,4 +1,8 @@
-result: success
-commit: 37564767a36c8d88238709c42369e902b4e34e96
-run: https://github.com/sharkfin13/arcane-additions/actions/runs/52215225502
-BUILD SUCCESSFUL in 5m 17s
+result: failure
+commit: 7393358b452b4e7022d92622b6a02b0cc8bf4a23
+run: https://github.com/sharkfin13/arcane-additions/actions/runs/52216235671
+/home/runner/work/arcane-additions/arcane-additions/src/main/java/com/arcane/additions/anime/FxRenderer.java:439: error: cannot find symbol
+  symbol:   variable buffers
+  location: class FxRenderer
+> Task :compileJava FAILED
+BUILD FAILED in 5m 2s
