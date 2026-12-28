@@ -20,12 +20,16 @@ public final class FxShake {
         float strength = switch (e.kind()) {
             case "dome" -> Math.min(3F, e.size() * 0.35F);
             case "kirin" -> 2F;
+            case "rasenburst" -> Math.min(2.5F, e.size() * 1.6F);
+            case "shurikenstorm" -> 2.5F;
             case "vortex", "crater" -> Math.min(2F, e.size() * 0.3F);
             case "rashomon", "beasts", "forest" -> 1F;
             default -> 0F;
         };
         var p = Minecraft.getInstance().player;
-        if (strength <= 0 || age > 8 || p == null) return;
+        // the Rasenshuriken shakes again when its dome finally bursts
+        boolean lastBurst = e.kind().equals("shurikenstorm") && age >= 58 && age <= 64;
+        if (strength <= 0 || age > 8 && !lastBurst || p == null) return;
         float near = 1F - Mth.sqrt((float) p.distanceToSqr(e)) / 32F;
         if (near <= 0) return;
         decay();

@@ -1,5 +1,6 @@
 package com.arcane.additions.anime;
 
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.resources.ResourceLocation;
 import com.arcane.additions.ArcaneAdditions;
@@ -27,11 +28,11 @@ final class HeroArts {
                 SoundSource.PLAYERS, 2.0F, 1.0F);
         if (kind.equals("vortex")) {
             // Rasenshuriken: a ball of countless wind blades that keeps cutting and damages the chakra network
-            FxModel fx = new FxModel();
+            carve(x, sl, at, radius / 3);
+            show(x, sl, "shurikenstorm", at, radius, 72);
             int[] age = {0};
             HeroHandler.add(sl, s -> {
                 if (!x.c.isAlive() || age[0] >= 60) return true;
-                fx.draw(s, "vortex", at, radius, new Vec3(0, 0, 1), x.e, null);
                 for (LivingEntity t : HeroHandler.enemies(s, x.c, at, radius)) {
                     Vec3 in = at.subtract(t.position());
                     HeroHandler.push(t, in.scale(0.08));
@@ -58,6 +59,28 @@ final class HeroArts {
                 return false;
             });
         }
+    }
+
+    /** The Rasengan lands: the ball bursts into a spiral and, near the ground, carves it. Looks only. */
+    static void impact(HeroHandler.Ctx x, ServerLevel sl, Vec3 at, double scale) {
+        show(x, sl, "rasenburst", at, scale, 24);
+        carve(x, sl, at, scale);
+    }
+
+    private static void carve(HeroHandler.Ctx x, ServerLevel sl, Vec3 at, double scale) {
+        BlockHitResult floor = sl.clip(new ClipContext(at.add(0, 0.5, 0), at.add(0, -2.5 - scale, 0),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, x.c));
+        if (floor.getType() == HitResult.Type.BLOCK) show(x, sl, "groundspiral", floor.getLocation().add(0, 0.02, 0), scale, 80);
+    }
+
+    private static void show(HeroHandler.Ctx x, ServerLevel sl, String kind, Vec3 at, double size, int ticks) {
+        FxModel fx = new FxModel();
+        int[] age = {0};
+        HeroHandler.add(sl, s -> {
+            if (age[0]++ >= ticks) return true;
+            fx.draw(s, kind, at, size, new Vec3(0, 0, 1), x.e, null);
+            return false;
+        });
     }
 
     /** Something hit by the Rasengan is spun around as it flies. */

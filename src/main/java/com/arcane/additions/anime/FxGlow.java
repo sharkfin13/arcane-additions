@@ -98,7 +98,28 @@ final class FxGlow {
                 ps.translate(0, 1, 0);
                 g.board(GLOW, 1.8F * pulse, 0, col, 0.35F * fade);
             }
-            default -> { }
+            default -> FxImpact.lights(new FxImpact.Pen() {
+                @Override
+                public void face(float[] p, int color) {}
+
+                @Override
+                public void light(String tex, float y, float r, float spin, int color, float a, boolean flat) {
+                    ResourceLocation t = switch (tex) {
+                        case "swirl" -> SWIRL;
+                        case "ring" -> RING;
+                        case "blades" -> BLADES;
+                        default -> GLOW;
+                    };
+                    if (flat) {
+                        g.flat(t, r, y + 0.05F, spin, color, a * fade);
+                    } else {
+                        ps.pushPose();
+                        ps.translate(0, y, 0);
+                        g.board(t, r, spin, color, a * fade);
+                        ps.popPose();
+                    }
+                }
+            }, e.kind(), age, s);
         }
     }
 
