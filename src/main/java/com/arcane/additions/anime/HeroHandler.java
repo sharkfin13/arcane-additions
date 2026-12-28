@@ -322,6 +322,7 @@ public class HeroHandler {
                 t.teleportTo(a.x, a.y, a.z);
                 sound(sl, b, x.e);
             }
+            case "morph" -> Morph.start(c, o.s(0), (int) secs(x, o.d(1, 15)), x.hit.isEmpty() ? null : x.hit.get(0));
             case "copyfx" -> {
                 if (x.hit.isEmpty()) return;
                 for (MobEffectInstance m : new ArrayList<>(x.hit.get(0).getActiveEffects())) {
