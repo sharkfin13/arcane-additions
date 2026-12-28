@@ -24,8 +24,9 @@ final class HeroArts {
 
     /** What stays behind where a ball burst. */
     static void after(HeroHandler.Ctx x, ServerLevel sl, Vec3 at, String kind, double radius, double mult) {
-        sl.playSound(null, at.x, at.y, at.z, SoundEvent.createVariableRangeEvent(new ResourceLocation(ArcaneAdditions.MODID, "shuriken_burst")),
-                SoundSource.PLAYERS, 2.0F, 1.0F);
+        // only the jutsu that leave a blast behind: a plain thrown ball or weapon must not sound like one
+        if (!kind.isEmpty()) sl.playSound(null, at.x, at.y, at.z, SoundEvent.createVariableRangeEvent(new ResourceLocation(ArcaneAdditions.MODID, "shuriken_burst")),
+                SoundSource.PLAYERS, 3.0F, kind.equals("bijuuvortex") ? 0.8F : 1.0F);
         if (kind.equals("vortex") || kind.equals("bijuuvortex")) {
             // Rasenshuriken: a ball of countless wind blades that keeps cutting and damages the chakra network
             carve(x, sl, at, radius / 3);
@@ -64,6 +65,8 @@ final class HeroArts {
     /** The Rasengan lands: the ball bursts into a spiral and, near the ground, carves it. Looks only. */
     static void impact(HeroHandler.Ctx x, ServerLevel sl, Vec3 at, double scale) {
         show(x, sl, "rasenburst", at, scale, 36);
+        sl.playSound(null, at.x, at.y, at.z, SoundEvent.createVariableRangeEvent(new ResourceLocation(ArcaneAdditions.MODID, "rasengan_burst")),
+                SoundSource.PLAYERS, 2.0F, scale > 1.2 ? 0.8F : 1.0F);
         carve(x, sl, at, scale);
     }
 

@@ -42,20 +42,40 @@ def save(name, x):
     sf.write(D + name + '.ogg', x.astype(np.float32), R, format='OGG', subtype='VORBIS')
 
 
+def pulse(x, rate):
+    """A wobble whose speed may change: what makes wind sound like it is turning."""
+    return np.sin(2 * np.pi * np.cumsum(rate) / R)
+
+
 def rasengan_charge():
-    d = 1.0
+    """A tight roaring whirl that winds up: rushing air round a whine near 600 to 900 hertz."""
+    d = 1.3
     x = t(d)
-    spin = 0.6 + 0.4 * np.sin(2 * np.pi * np.cumsum(6 + 16 * x) / R)
-    return env((band(d, 250, 2500) * 0.8 + 0.35 * tone(180 + 260 * x) + 0.2 * tone(362 + 520 * x)) * spin * (0.35 + 0.65 * x), 0.05, 0.12)
+    k = x / d
+    turn = 0.68 + 0.32 * pulse(x, 14 + 30 * k)
+    rush = band(d, 90, 700) * 0.9 + band(d, 700, 5200) * 0.55
+    whine = 0.3 * tone(560 + 340 * k ** 1.5) + 0.16 * tone(1125 + 640 * k ** 1.5)
+    return env((rush + whine) * turn * (0.3 + 0.7 * np.sqrt(k)), 0.04, 0.14)
 
 
 def rasengan_hit():
-    d = 1.1
+    """The ball driven in: grinding, with a low drone under it."""
+    d = 0.9
     x = t(d)
-    grind = band(d, 120, 3500) * (0.55 + 0.45 * np.sign(np.sin(2 * np.pi * 34 * x))) * np.exp(-x * 1.6)
-    boom = tone(120 * np.exp(-x * 2.4) + 35) * np.exp(-x * 3)
-    burst = band(d, 80, 6000) * np.exp(-((x - 0.42) / 0.09) ** 2)
-    return env(grind + boom + burst * 1.3, 0.005, 0.2)
+    grind = (band(d, 150, 900) + 0.7 * band(d, 900, 4500)) * (0.6 + 0.4 * np.sign(pulse(x, np.full(len(x), 38.0))))
+    drone = 0.55 * tone(np.full(len(x), 105.0)) + 0.3 * tone(np.full(len(x), 212.0))
+    return env((grind + drone) * (0.55 + 0.45 * np.minimum(1, x / 0.25)), 0.02, 0.25)
+
+
+def rasengan_burst():
+    """The landing: a deep blast, a long rumble, and the spiral winding away."""
+    d = 2.2
+    x = t(d)
+    boom = tone(135 * np.exp(-x * 2.2) + 42) * np.exp(-x * 2.2)
+    blast = band(d, 70, 2600) * np.exp(-x * 4.0)
+    rumble = band(d, 40, 320) * np.exp(-x * 1.3)
+    wind = band(d, 500, 3800) * (0.6 + 0.4 * pulse(x, 26 - 9 * x)) * np.exp(-x * 2.0)
+    return env(boom * 1.3 + blast + rumble * 0.9 + wind * 0.65, 0.004, 0.45)
 
 
 def chidori():
@@ -74,23 +94,34 @@ def chidori():
 
 
 def shuriken_spin():
+    """The shrill ring of countless tiny blades, chopping as it turns."""
     d = 1.6
     x = t(d)
-    chop = 0.55 + 0.45 * np.sin(2 * np.pi * np.cumsum(18 + 14 * x) / R)
-    whine = tone(900 + 700 * x) * 0.4 + tone(1337 + 1000 * x) * 0.25
-    return env((band(d, 900, 7000) + whine) * chop * (0.4 + 0.6 * np.minimum(1, x * 1.6)), 0.08, 0.15)
+    k = x / d
+    chop = 0.6 + 0.4 * pulse(x, 20 + 16 * k)
+    ring = 0.3 * tone(3100 + 1200 * k) + 0.18 * tone(4150 + 500 * k) + 0.14 * tone(1180 + 600 * k)
+    air = 0.6 * band(d, 1800, 9000) + 0.55 * band(d, 150, 900)
+    return env((ring + air) * chop * (0.45 + 0.55 * np.minimum(1, x * 1.8)), 0.06, 0.15)
 
 
 def shuriken_burst():
-    d = 2.6
+    """A rising ring for the 0.6 seconds before the sphere is born, then the blast and a long tearing storm."""
+    d = 4.0
     x = t(d)
-    boom = tone(90 * np.exp(-x * 1.5) + 28) * np.exp(-x * 1.4)
-    roar = band(d, 60, 1400) * np.exp(-x * 1.1)
-    needles = band(d, 3000, 11000) * (rng.random(int(d * R)) > 0.9) * np.exp(-x * 0.9) * 2
-    return env(boom * 1.4 + roar + needles, 0.004, 0.5)
+    born = 0.6
+    rise = np.minimum(1, x / born)
+    ring = (tone(2600 + 1900 * rise) * 0.55 + tone(3900 + 1500 * rise) * 0.3) * np.where(x < born, rise, np.exp(-(x - born) * 7))
+    y = np.maximum(0, x - born)
+    on = (x >= born).astype(float)
+    boom = tone(120 * np.exp(-y * 1.8) + 34) * np.exp(-y * 1.5) * on
+    blast = band(d, 60, 3000) * np.exp(-y * 3.2) * on
+    hold = np.clip((3.6 - x) / 0.9, 0, 1) * on
+    storm = (band(d, 50, 450) * 0.8 + band(d, 450, 2200) * 0.4) * (0.7 + 0.3 * pulse(x, np.full(len(x), 17.0))) * hold
+    cuts = band(d, 3500, 11000) * (rng.random(len(x)) > 0.86) * hold * 1.3
+    return env(ring + boom * 1.5 + blast + storm + cuts, 0.03, 0.4)
 
 
-ALL = [rasengan_charge, rasengan_hit, chidori, shuriken_spin, shuriken_burst]
+ALL = [rasengan_charge, rasengan_hit, rasengan_burst, chidori, shuriken_spin, shuriken_burst]
 for f in ALL:
     save(f.__name__, f())
 with open('src/main/resources/assets/arcane_additions/sounds.json', 'w') as out:
