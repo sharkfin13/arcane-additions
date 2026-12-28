@@ -1,0 +1,9 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.arcane.additions.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "arcane_additions.refmap.json",
+  "mixins": ["SculkSensorStepMixin", "SculkShriekerStepMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

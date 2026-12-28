@@ -1,7 +1,17 @@
+buildscript {
+    repositories {
+        maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
+        mavenCentral()
+    }
+    dependencies { classpath 'org.spongepowered:mixingradle:0.7.38' }
+}
+
 plugins {
     id 'java'
     id 'net.minecraftforge.gradle' version '[6.0,6.2)'
 }
+
+apply plugin: 'org.spongepowered.mixin'
 
 group = mod_group_id
 version = mod_version
@@ -25,7 +35,13 @@ repositories {
     maven { url = 'https://cursemaven.com'; content { includeGroup 'curse.maven' } }
 }
 
+mixin {
+    add sourceSets.main, 'arcane_additions.refmap.json'
+    config 'arcane_additions.mixins.json'
+}
+
 dependencies {
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
     implementation fg.deobf("maven.modrinth:irons-spells-n-spellbooks:${irons_version}")
     implementation fg.deobf("maven.modrinth:pehkui:3.8.2+1.20.1-forge") // size changes of the traits and the forms
@@ -43,6 +59,7 @@ tasks.named('processResources') {
 }
 
 tasks.named('jar') {
+    manifest { attributes(['MixinConfigs': 'arcane_additions.mixins.json']) }
     finalizedBy 'reobfJar'
 }
 

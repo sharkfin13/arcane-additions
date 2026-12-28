@@ -8,7 +8,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.TraceableEntity;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.VanillaGameEvent;
@@ -231,18 +234,31 @@ public class SoundlessVeilHandler {
         level.sendParticles(ParticleTypes.ASH, z.x, z.y + 0.5, z.z, 6, z.radius * 0.4, 0.8, z.radius * 0.4, 0.0);
     }
 
-    /** A vibration that happens inside a zone is never sent. */
-    @SubscribeEvent
-    public static void onGameEvent(VanillaGameEvent e) {
-        if (ZONES.isEmpty()) return;
-        Vec3 pos = e.getEventPosition();
-        String dim = e.getLevel().dimension().location().toString();
+    /**
+     * Is this sound or touch silenced? Either it happens inside a zone, or a Soundless Cloak wearer is the one causing
+     * it, however far away (a block they break or place, a door or chest they open, something they threw).
+     */
+    public static boolean silenced(Level level, Vec3 pos, Entity cause) {
+        if (ZONES.isEmpty()) return false;
+        String dim = level.dimension().location().toString();
+        Entity actor = cause;
+        if (cause instanceof TraceableEntity t && t.getOwner() != null) actor = t.getOwner();
         for (Zone z : ZONES) {
-            if (z.contains(dim, pos.x, pos.y, pos.z)) {
-                e.setCanceled(true);
-                return;
+            if (z.contains(dim, pos.x, pos.y, pos.z)) return true;
+            if (z.follow == null || actor == null || !z.dim.equals(dim)) continue;
+            if (z.follow.equals(actor.getUUID())) return true;
+            // a boat or mount carrying the wearer
+            for (Entity rider : actor.getPassengers()) {
+                if (z.follow.equals(rider.getUUID())) return true;
             }
         }
+        return false;
+    }
+
+    /** A vibration that happens inside a zone, or is caused by a cloaked wearer, is never sent. */
+    @SubscribeEvent
+    public static void onGameEvent(VanillaGameEvent e) {
+        if (silenced(e.getLevel(), e.getEventPosition(), e.getContext().sourceEntity())) e.setCanceled(true);
     }
 
     @SubscribeEvent
