@@ -1,5 +1,6 @@
 package com.arcane.additions.spells;
 
+import com.arcane.additions.ArcaneAdditions;
 import com.arcane.additions.anime.HeroDef;
 import com.arcane.additions.anime.HeroHandler;
 import io.redspace.ironsspellbooks.api.magic.MagicData;
@@ -8,6 +9,7 @@ import io.redspace.ironsspellbooks.api.spells.AutoSpellConfig;
 import io.redspace.ironsspellbooks.api.spells.CastSource;
 import io.redspace.ironsspellbooks.api.spells.CastType;
 import io.redspace.ironsspellbooks.api.spells.SpellRarity;
+import io.redspace.ironsspellbooks.api.util.AnimationHolder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
@@ -59,6 +61,28 @@ public class HeroSpell extends AddonSpell {
             case EPIC -> 12;
             default -> 16;
         };
+    }
+
+    /** Casting motions made by tools/gen_anims.py; the number is the charge time in ticks. */
+    private String motion() {
+        return switch (def.id()) {
+            case "rasengan", "rasengan_barrage", "kieru_rasengan" -> "rasengan_8";
+            case "bijuu_rasengan" -> "rasengan_10";
+            case "odama_rasengan", "wakusei_rasengan" -> "rasengan_14";
+            case "chidori" -> "chidori_16";
+            case "raikiri" -> "chidori_12";
+            case "rasenshuriken", "sennpo_rasenshuriken" -> "shuriken_14";
+            case "choodama_rasenshuriken" -> "shuriken_24";
+            case "bijuudama_rasenshuriken" -> "shuriken_30";
+            default -> null;
+        };
+    }
+
+    @Override
+    public AnimationHolder getCastFinishAnimation() {
+        String m = motion();
+        return m == null ? super.getCastFinishAnimation()
+                : new AnimationHolder(new ResourceLocation(ArcaneAdditions.MODID, m), true);
     }
 
     @Override

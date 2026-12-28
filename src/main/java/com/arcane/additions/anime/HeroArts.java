@@ -1,5 +1,8 @@
 package com.arcane.additions.anime;
 
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.resources.ResourceLocation;
+import com.arcane.additions.ArcaneAdditions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -20,6 +23,8 @@ final class HeroArts {
 
     /** What stays behind where a ball burst. */
     static void after(HeroHandler.Ctx x, ServerLevel sl, Vec3 at, String kind, double radius, double mult) {
+        sl.playSound(null, at.x, at.y, at.z, SoundEvent.createVariableRangeEvent(new ResourceLocation(ArcaneAdditions.MODID, "shuriken_burst")),
+                SoundSource.PLAYERS, 2.0F, 1.0F);
         if (kind.equals("vortex")) {
             // Rasenshuriken: a ball of countless wind blades that keeps cutting and damages the chakra network
             FxModel fx = new FxModel();
@@ -70,6 +75,12 @@ final class HeroArts {
     }
 
     /** Shadow jutsu: the shadow runs along the ground from the user to everyone already chosen. */
+    /** One of our own sounds (tools/gen_sfx.py), heard from the caster. */
+    static void sfx(HeroHandler.Ctx x, String name, double volume, double pitch) {
+        SoundEvent sound = SoundEvent.createVariableRangeEvent(new ResourceLocation(ArcaneAdditions.MODID, name));
+        x.sl.playSound(null, x.c.getX(), x.c.getY(), x.c.getZ(), sound, SoundSource.PLAYERS, (float) volume, (float) pitch);
+    }
+
     static void stay(HeroHandler.Ctx x, double seconds, String kind, double size) {
         Vec3 at = x.c.position();
         Vec3 look = x.c.getLookAngle().multiply(1, 0, 1);
