@@ -246,7 +246,7 @@ hologram|ホログラム|U|20|【島乃】幻の分身を出して敵をひき�
 big_horn|ビッグホーン|U|14|【宮城】牛のような角で突進する。|particle:BODY;dashhit:8,1.8,0.9,spikes,0.8
 mirage_mist|幻惑|R|24|【現見】口から出す霧で目と耳をだます。周りの敵が混乱して攻撃をやめる。|particle:MAGIC;aura:4,orb,4.0;near:7;calm:6;fx:blind,0,4
 air_solid|空気凝固|U|14|【円場】吐いた息を固めて宙に浮く壁を作る。|particle:WIND;wall:ice,5,3,8;aura:2,ring,1.5
-boomerang|ブーメラン|U|14|【投擲】投げた物の軌道を操り狙いへ当てて戻す。|particle:WIND;rep(2,6){ball:1.4,0.8,20,1.0,0.3,shuriken,0.6,0,0}
+boomerang|ブーメラン|U|14|【投擲】投げた物の軌道を操り狙いへ当てて戻す。|particle:WIND;rep(2,6){ball:1.4,0.8,20,1.0,0.3,boomerang,0.6,0,0}
 hair_stretch|伸毛|U|14|【毛原】全身の毛を伸ばして敵を縛る。|particle:BODY;target:14;tether:3,brown;stun:4;dmg:0.6
 shell_fold|折りたたみ|C|18|【中瓶】体を亀のように折りたたむ。守りが上がるが動けない。|particle:EARTH;aura:5,sphere,0.9;self:resist,4,5;self:slow,3,5
 untouchable|アンタッチャブル|R|22|【恥辱塗】見た生き物同士をくっつけて離れなくする。周りの敵が動けなくなる。|particle:BODY;aura:2,ring,6.0;near:8;stun:4
