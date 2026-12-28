@@ -599,6 +599,7 @@ public class HeroHandler {
             }
             case "shadow" -> HeroArts.shadow(x, o.d(0, 6), o.d(1, 0));
             case "renge" -> HeroArts.renge(x, o.d(0, 4), o.d(1, 4.0), o.d(2, 4.0));
+            case "sfx" -> HeroArts.sfx(x, o.s(0), o.d(1, 1.0), o.d(2, 1.0));
             case "stay" -> HeroArts.stay(x, o.d(0, 3), o.s(1), o.d(2, 1.0));
             case "reach" -> HeroArts.line(x, o.d(0, 3), 0, o.s(1));
             case "kirin" -> HeroArts.kirin(x, o.d(0, 30), o.d(1, 9.0));
