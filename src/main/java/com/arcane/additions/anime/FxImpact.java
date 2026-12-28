@@ -3,10 +3,10 @@ package com.arcane.additions.anime;
 import java.util.Random;
 
 /** What the Rasengan family does when it lands. Plain geometry with no game classes, so it can be previewed outside the game. */
-final class FxImpact {
+public final class FxImpact {
     private FxImpact() {}
 
-    interface Pen {
+    public interface Pen {
         /** A solid four cornered face: x,y,z for each corner. */
         void face(float[] p, int color);
 
