@@ -868,7 +868,7 @@ public class HeroHandler {
                 }
                 sl.sendParticles(ParticleTypes.FLAME.equals(pt) ? ParticleTypes.LAVA : pt, c.x, c.y, c.z, 3, size * 0.2, size * 0.2, size * 0.2, 0.01);
             }
-            case "shuriken", "windshuriken", "bijuushuriken" -> {
+            case "shuriken", "windshuriken", "bijuushuriken", "metalshuriken", "papershuriken", "boomerang", "puppetblades", "weaponrain" -> {
                 for (int arm = 0; arm < 4; arm++) {
                     double ang = age * 0.6 + arm * Math.PI / 2;
                     for (int k = 1; k <= 8; k++) {
