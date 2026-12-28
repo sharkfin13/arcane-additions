@@ -55,6 +55,7 @@ public class FxRenderer extends EntityRenderer<FxEntity> {
         // your own big shapes stay faint in first person so you can still see
         float fade = host != null && host == Minecraft.getInstance().player && Minecraft.getInstance().options.getCameraType().isFirstPerson() ? 0.25F : 1F;
         vc = buffers.getBuffer(RenderType.entityTranslucent(WHITE));
+        ps.pushPose();
         ps.mulPose(Axis.YP.rotationDegrees(-yaw));
         if (e.host() < 0 && FLYING.contains(e.kind())) ps.mulPose(Axis.XP.rotationDegrees(e.getXRot()));
         switch (e.kind()) {
@@ -434,6 +435,9 @@ public class FxRenderer extends EntityRenderer<FxEntity> {
             }
             default -> FxShapes.draw(this, e, ps, age, s, c, fade);
         }
+        ps.popPose();
+        FxGlow.draw(e, ps, buffers, age, fade);
+        FxShake.feel(e, age);
     }
 
     void steam(PoseStack ps, java.util.Random r, float age, float s, int c, float a, int n) {
