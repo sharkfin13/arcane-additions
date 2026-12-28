@@ -69,6 +69,63 @@ final class HeroArts {
         });
     }
 
+    /** Shadow jutsu: the shadow runs along the ground from the user to everyone already chosen. */
+    static void shadow(HeroHandler.Ctx x, double seconds, double dps) {
+        Vec3 from = x.c.position();
+        x.sl.playSound(null, BlockPos.containing(from), SoundEvents.SOUL_ESCAPE, SoundSource.PLAYERS, 2.0F, 0.6F);
+        for (LivingEntity t : x.hit) {
+            Vec3 d = t.position().subtract(from).multiply(1, 0, 1);
+            if (d.length() < 0.5) continue;
+            FxModel fx = new FxModel();
+            int[] age = {0};
+            int n = (int) (seconds * 20);
+            HeroHandler.add(x.sl, s -> {
+                if (!t.isAlive() || age[0]++ >= n) return true;
+                if (dps > 0 && age[0] % 10 == 0) HeroHandler.damage(x, t, dps);
+                fx.draw(s, "shadowline", from, d.length(), d, x.e, null);
+                return false;
+            });
+        }
+    }
+
+    /** The Lotus: kick the target into the air, wrap it in bandages and drive it into the ground. */
+    static void renge(HeroHandler.Ctx x, double range, double mult, double height) {
+        LivingEntity t = HeroHandler.aimed(x.c, range);
+        if (t == null) return;
+        FxModel wrap = new FxModel();
+        int[] age = {0};
+        double up = 0.22 * height;
+        x.sl.playSound(null, BlockPos.containing(t.position()), SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.PLAYERS, 2.0F, 0.6F);
+        HeroHandler.add(x.sl, s -> {
+            if (!t.isAlive() || !x.c.isAlive()) return true;
+            int a = age[0]++;
+            x.c.fallDistance = 0;
+            if (a < 10) {
+                HeroHandler.push(t, new Vec3(0, up, 0));
+                Vec3 to = t.position().subtract(x.c.position());
+                HeroHandler.push(x.c, new Vec3(to.x * 0.3, up * 1.05, to.z * 0.3));
+            } else if (a < 16) {
+                HeroHandler.push(t, new Vec3(0, 0.08, 0));
+                HeroHandler.push(x.c, new Vec3(0, 0.08, 0));
+                t.setYRot(t.getYRot() + 60);
+                t.setYBodyRot(t.getYRot());
+            } else {
+                HeroHandler.push(t, new Vec3(0, -1.8, 0));
+                if (a < 20) HeroHandler.push(x.c, new Vec3(0, -0.9, 0));
+                t.fallDistance = 0;
+            }
+            if (a >= 8) wrap.draw(s, "bandage", t.position(), 1.0, new Vec3(0, 0, 1), x.e, t);
+            if (a >= 18 && (t.onGround() || a >= 40)) {
+                HeroHandler.damage(x, t, mult);
+                s.sendParticles(ParticleTypes.EXPLOSION, t.getX(), t.getY() + 0.5, t.getZ(), 6, 1, 0.3, 1, 0);
+                s.sendParticles(ParticleTypes.CLOUD, t.getX(), t.getY() + 0.2, t.getZ(), 60, 1.5, 0.2, 1.5, 0.2);
+                s.playSound(null, BlockPos.containing(t.position()), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.5F, 1.2F);
+                return true;
+            }
+            return false;
+        });
+    }
+
     private static Vec3 aimPoint(LivingEntity c, double range) {
         Vec3 from = c.getEyePosition();
         HitResult hit = c.level().clip(new ClipContext(from, from.add(c.getLookAngle().scale(range)),

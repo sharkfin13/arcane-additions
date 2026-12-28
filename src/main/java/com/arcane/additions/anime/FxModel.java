@@ -13,7 +13,9 @@ import java.util.Set;
 final class FxModel {
     private static final Set<String> KINDS = Set.of("rasen", "shuriken", "sphere", "orb", "arc", "chakra", "human_rib", "human_skel",
             "human_full", "kurama", "cloak1", "cloak2", "cloak3", "toad", "dragon", "dome", "rock", "blackflame", "arrow", "sharingan",
-            "vortex", "kirin", "cloud", "chibaku", "gather", "magatama", "chidori", "itachi", "human_perfect", "wakusei", "vanish");
+            "vortex", "kirin", "cloud", "chibaku", "gather", "magatama", "chidori", "itachi", "human_perfect", "wakusei", "vanish",
+            "sandwall", "sandarmor", "sandcoffin", "sandburst", "sandshuriken", "sandrain", "shadowline", "shadowhand", "shadowspikes",
+            "kaiten", "hakke", "lion", "air", "tiger", "reddragon", "peacock", "bandage", "gate_low", "gate_red", "gate_blue", "gate_death");
     private int ticks;
     private FxEntity entity;
 
@@ -29,6 +31,16 @@ final class FxModel {
             case "human_perfect" -> { return 0x8A3CF0; }
             case "cloud" -> { return 0x2B2F3A; }
             case "vortex" -> { return 0xD8FFF0; }
+            case "sandwall", "sandarmor", "sandcoffin", "sandburst", "sandshuriken", "sandrain" -> { return 0xD4B06A; }
+            case "shadowline", "shadowhand", "shadowspikes" -> { return 0x08060C; }
+            case "kaiten", "lion" -> { return 0x8FDcFF; }
+            case "hakke" -> { return 0x6FC8FF; }
+            case "air", "tiger", "gate_low" -> { return 0xF0F6FF; }
+            case "gate_red" -> { return 0xE8604A; }
+            case "gate_blue" -> { return 0x3FA8FF; }
+            case "gate_death", "reddragon" -> { return 0xE81818; }
+            case "peacock" -> { return 0xFF7A18; }
+            case "bandage" -> { return 0xEDE6D6; }
             case "gather" -> { return 0x140818; }
             case "chibaku" -> { return 0x6B5A48; }
             case "arc" -> { return 0x9FE4FF; }

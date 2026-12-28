@@ -238,9 +238,226 @@ public class FxRenderer extends EntityRenderer<FxEntity> {
                     ps.popPose();
                 }
             }
-            default -> { }
+            default -> extra(e, ps, age, s, c, fade);
         }
         ps.popPose();
+    }
+
+    /** Sand, shadow, Gentle Fist and Eight Gates shapes. */
+    private void extra(FxEntity e, PoseStack ps, float age, float s, int c, float fade) {
+        java.util.Random r = new java.util.Random(e.getId() * 977L);
+        switch (e.kind()) {
+            case "sandwall" -> { // the Sand Shield rises between the user and the attack
+                float up = Math.min(1F, age / 4F);
+                for (int i = -6; i <= 6; i++) {
+                    float ang = i * 0.17F, h = (2.4F - Math.abs(i) * 0.08F + Mth.sin(age * 0.25F + i) * 0.12F) * up * s;
+                    ps.pushPose();
+                    ps.mulPose(Axis.YP.rotation(ang));
+                    box(ps, -0.13F * s, 0, 1.25F * s, 0.27F * s, h, 0.3F * s, i % 2 == 0 ? c : shade(c, 0.86F), 0.95F * fade);
+                    ps.popPose();
+                }
+                grains(ps, r, age, 1.5F * s, 2.4F * s, c, 30);
+            }
+            case "sandarmor" -> { // a thin crust of sand stuck to the body
+                for (int i = 0; i < 46; i++) {
+                    float a = r.nextFloat() * Mth.TWO_PI, y = r.nextFloat() * 1.8F, d = y > 1.4F ? 0.27F : 0.36F;
+                    box(ps, Mth.cos(a) * d - 0.06F, y, Mth.sin(a) * d - 0.06F, 0.12F, 0.1F, 0.12F, i % 3 == 0 ? shade(c, 0.8F) : c, fade);
+                }
+            }
+            case "sandcoffin" -> { // sand streams up the legs and closes over the whole body
+                float t = Math.min(1F, age / 20F);
+                for (int k = 0; k < 9; k++) {
+                    float y = k * 0.26F * s;
+                    if (k / 9F > t) break;
+                    float w = (0.62F - Math.abs(k - 4) * 0.035F) * s;
+                    ps.pushPose();
+                    ps.mulPose(Axis.YP.rotationDegrees(k * 31F + age * (t < 1 ? 14 : 0)));
+                    box(ps, -w, y, -w, w * 2, 0.27F * s, w * 2, k % 2 == 0 ? c : shade(c, 0.85F), 0.97F);
+                    ps.popPose();
+                }
+                grains(ps, r, age, 1.1F * s, 2.4F * s, c, 36);
+            }
+            case "sandburst" -> { // the Desert Funeral: the coffin is crushed
+                float d = Math.min(2.6F, age * 0.3F) * s;
+                for (int i = 0; i < 60; i++) {
+                    float a = r.nextFloat() * Mth.TWO_PI, y = r.nextFloat(), b = 0.08F + r.nextFloat() * 0.16F;
+                    box(ps, Mth.cos(a) * d * r.nextFloat(), 1 + (y - 0.4F) * d - age * age * 0.004F, Mth.sin(a) * d * r.nextFloat(), b, b, b,
+                            i % 5 == 0 ? 0x9A1010 : c, 1F);
+                }
+            }
+            case "sandshuriken" -> {
+                ps.mulPose(Axis.YP.rotationDegrees(age * 45));
+                bind(ps);
+                for (int i = 0; i < 4; i++) {
+                    ps.pushPose();
+                    ps.mulPose(Axis.YP.rotationDegrees(i * 90));
+                    beam(ps, 0, 0, 0, 0, 0, s * 0.9F, s * 0.14F, c, 1F);
+                    beam(ps, 0, 0, s * 0.9F, 0, 0, s * 1.4F, s * 0.05F, shade(c, 1.2F), 1F);
+                    ps.popPose();
+                }
+            }
+            case "sandrain" -> {
+                for (int i = 0; i < 90; i++) {
+                    float a = r.nextFloat() * Mth.TWO_PI, d = 0.8F + r.nextFloat() * s;
+                    float y = 7F - ((age * 0.55F + r.nextFloat() * 7F) % 7F);
+                    beam(ps, Mth.cos(a) * d, y, Mth.sin(a) * d, Mth.cos(a) * d, y + 0.45F, Mth.sin(a) * d, 0.04F, c, 0.95F);
+                }
+            }
+            case "shadowline" -> { // the shadow stretches over the ground to the target
+                float len = Math.min(s, age * 1.6F), px = 0, pz = 0;
+                bind(ps);
+                int n = Math.max(1, Mth.ceil(len));
+                for (int k = 1; k <= n; k++) {
+                    float z = Math.min(len, k), x = k == n ? 0 : Mth.sin(k * 1.9F + age * 0.3F) * 0.16F;
+                    quad(px - 0.22F, 0.04F, pz, px + 0.22F, 0.04F, pz, x + 0.22F, 0.04F, z, x - 0.22F, 0.04F, z, c, 0.93F);
+                    px = x;
+                    pz = z;
+                }
+                disc(ps, 0, 0.035F, 0, 0.6F, c, 0.9F);
+            }
+            case "shadowhand" -> { // Shadow Neck Binding: a hand of shadow climbs to the throat
+                disc(ps, 0, 0.04F, 0, 0.8F, c, 0.92F);
+                float h = Math.min(1.45F, age * 0.1F);
+                beam(ps, 0, 0.03F, 0.75F, 0, h, 0.36F, 0.09F, c, 0.95F);
+                for (int i = -2; i <= 2; i++) beam(ps, 0, h, 0.36F, i * 0.17F, h + 0.12F - Math.abs(i) * 0.05F, 0.05F + Math.abs(i) * 0.04F, 0.035F, c, 0.95F);
+            }
+            case "shadowspikes" -> { // Shadow Sewing: needles of shadow pierce upward
+                disc(ps, 0, 0.04F, 0, 0.9F, c, 0.92F);
+                float h = Math.min(1F, age / 5F);
+                for (int i = 0; i < 7; i++) {
+                    float a = i * Mth.TWO_PI / 7;
+                    beam(ps, Mth.cos(a) * 0.8F, 0, Mth.sin(a) * 0.8F, Mth.cos(a) * 0.12F, (0.8F + (i % 3) * 0.45F) * h, Mth.sin(a) * 0.12F, 0.05F, c, 0.97F);
+                }
+            }
+            case "kaiten" -> { // Rotation: a spinning dome of chakra that repels everything
+                float rr = s * Math.min(1F, 0.3F + age / 6F);
+                sphere(ps, rr, c, 0.3F * fade);
+                for (int i = 0; i < 9; i++) {
+                    ps.pushPose();
+                    ps.translate(0, (i - 4) * rr * 0.21F, 0);
+                    ps.mulPose(Axis.YP.rotationDegrees(age * 55 + i * 40));
+                    ps.mulPose(Axis.XP.rotationDegrees(8));
+                    ring(ps, rr * Mth.sqrt(Math.max(0.05F, 1 - (i - 4) * (i - 4) / 23F)), 0.07F, 0xFFFFFF, 0.6F * fade);
+                    ps.popPose();
+                }
+            }
+            case "hakke" -> { // the eight trigrams diagram under the user's feet
+                ps.pushPose();
+                ps.mulPose(Axis.YP.rotationDegrees(age * 1.5F));
+                ps.translate(0, 0.06, 0);
+                ring(ps, s, 0.06F, c, 0.95F);
+                ring(ps, s * 0.66F, 0.04F, c, 0.95F);
+                ring(ps, s * 0.3F, 0.04F, 0xFFFFFF, 0.95F);
+                disc(ps, 0, 0.001F, s * 0.15F, s * 0.1F, 0xFFFFFF, 0.95F);
+                disc(ps, 0, 0.001F, -s * 0.15F, s * 0.1F, 0x101820, 0.95F);
+                for (int i = 0; i < 8; i++) {
+                    ps.pushPose();
+                    ps.mulPose(Axis.YP.rotationDegrees(i * 45));
+                    for (int k = 0; k < 3; k++) {
+                        float z = s * (0.73F + k * 0.08F);
+                        if ((i >> k & 1) == 0) box(ps, -s * 0.13F, 0, z, s * 0.26F, 0.02F, s * 0.04F, c, 0.95F);
+                        else for (int sd = -1; sd <= 1; sd += 2) box(ps, sd * s * 0.075F - s * 0.055F, 0, z, s * 0.11F, 0.02F, s * 0.04F, c, 0.95F);
+                    }
+                    ps.popPose();
+                }
+                ps.popPose();
+            }
+            case "lion" -> { // Gentle Step Twin Lion Fists: a lion's head of chakra
+                box(ps, -0.45F * s, -0.35F * s, -0.3F * s, 0.9F * s, 0.75F * s, 0.7F * s, c, 0.6F);
+                box(ps, -0.25F * s, -0.45F * s, 0.4F * s, 0.5F * s, 0.2F * s, 0.35F * s, c, 0.7F);
+                box(ps, -0.25F * s, -0.12F * s, 0.4F * s, 0.5F * s, 0.22F * s, 0.4F * s, c, 0.7F);
+                for (int i = 0; i < 16; i++) {
+                    float a = i * Mth.TWO_PI / 16;
+                    beam(ps, Mth.cos(a) * 0.42F * s, Mth.sin(a) * 0.42F * s, 0, Mth.cos(a) * 0.95F * s, Mth.sin(a) * 0.95F * s, -0.5F * s, 0.09F * s, c, 0.55F);
+                }
+                for (int sd = -1; sd <= 1; sd += 2) box(ps, sd * 0.2F * s - 0.07F * s, 0.12F * s, 0.41F * s, 0.14F * s, 0.08F * s, 0.02F, 0xFFFFFF, 1F);
+            }
+            case "air" -> { // a palm of compressed air
+                sphere(ps, s * 0.45F, c, 0.3F);
+                for (int i = 0; i < 3; i++) {
+                    ps.pushPose();
+                    ps.translate(0, 0, -i * s * 0.45F);
+                    ps.mulPose(Axis.XP.rotationDegrees(90));
+                    ring(ps, s * (0.6F + i * 0.22F), 0.05F, c, 0.8F - i * 0.2F);
+                    ps.popPose();
+                }
+            }
+            case "tiger" -> { // Daytime Tiger: the air itself takes the shape of a tiger
+                sphere(ps, s * 1.3F, c, 0.12F);
+                box(ps, -0.8F * s, -0.5F * s, -0.6F * s, 1.6F * s, 1.3F * s, 1.0F * s, c, 0.6F);
+                box(ps, -0.45F * s, -0.45F * s, 0.4F * s, 0.9F * s, 0.45F * s, 0.45F * s, c, 0.75F);
+                box(ps, -0.5F * s, -0.9F * s, 0.1F * s, 1.0F * s, 0.22F * s, 0.7F * s, c, 0.75F);
+                for (int sd = -1; sd <= 1; sd += 2) {
+                    box(ps, sd * 0.62F * s - 0.18F * s, 0.75F * s, -0.3F * s, 0.36F * s, 0.45F * s, 0.25F * s, c, 0.7F);
+                    box(ps, sd * 0.38F * s - 0.17F * s, 0.2F * s, 0.41F * s, 0.34F * s, 0.14F * s, 0.02F, 0x66CCFF, 1F);
+                    beam(ps, sd * 0.3F * s, -0.05F * s, 0.85F * s, sd * 0.26F * s, -0.45F * s, 0.9F * s, 0.07F * s, 0xFFFFFF, 1F);
+                    for (int k = 0; k < 3; k++) beam(ps, sd * 0.8F * s, (0.5F - k * 0.35F) * s, 0, sd * 0.45F * s, (0.4F - k * 0.32F) * s, 0.42F * s, 0.04F * s, 0x66CCFF, 0.9F);
+                }
+            }
+            case "reddragon" -> { // Night Guy: the red steam becomes a great dragon's head
+                ps.mulPose(Axis.XP.rotationDegrees(e.getXRot()));
+                dragon(ps, age, s, c);
+                flames(ps, age, s, 0xFF4020, 0.4F);
+            }
+            case "peacock" -> { // Morning Peacock: a fan of flames like a peacock's tail
+                for (int ringNo = 1; ringNo <= 3; ringNo++) {
+                    for (int i = 0; i <= 10; i++) {
+                        float a = Mth.PI * i / 10F, d = ringNo * 0.85F * s * Math.min(1F, age / 8F);
+                        ps.pushPose();
+                        ps.translate(Mth.cos(a) * d, 1.1F + Mth.sin(a) * d, -0.5F);
+                        sphere(ps, (0.14F + 0.04F * Mth.sin(age + i)) * s, ringNo == 3 ? 0xFFD040 : c, 0.85F * fade);
+                        ps.popPose();
+                    }
+                }
+            }
+            case "bandage" -> { // Lotus: the bandages unwound around the target
+                for (int k = 0; k < 40; k++) {
+                    float a0 = k * 0.55F - age * 0.5F, a1 = (k + 1) * 0.55F - age * 0.5F;
+                    beam(ps, Mth.cos(a0) * 0.6F, k * 0.05F, Mth.sin(a0) * 0.6F, Mth.cos(a1) * 0.6F, (k + 1) * 0.05F, Mth.sin(a1) * 0.6F, 0.055F, c, 1F);
+                }
+            }
+            case "gate_low" -> steam(ps, r, age, s, c, 0.3F * fade, 14);
+            case "gate_red" -> { // from the third gate the skin turns red
+                sphere(ps, 0.55F * s, c, 0.16F * fade);
+                steam(ps, r, age, s, 0xF4F0EC, 0.35F * fade, 22);
+            }
+            case "gate_blue" -> { // seventh gate: the sweat boils off as blue steam
+                flames(ps, age, s * 0.9F, c, 0.35F * fade);
+                steam(ps, r, age, s * 1.2F, 0x9FD8FF, 0.5F * fade, 30);
+            }
+            case "gate_death" -> { // eighth gate: the blood itself boils off as red steam
+                flames(ps, age, s * 1.3F, c, 0.5F * fade);
+                steam(ps, r, age, s * 1.5F, 0xFF3020, 0.55F * fade, 40);
+            }
+            default -> { }
+        }
+    }
+
+    private void steam(PoseStack ps, java.util.Random r, float age, float s, int c, float a, int n) {
+        for (int i = 0; i < n; i++) {
+            float ang = r.nextFloat() * Mth.TWO_PI, d = (0.25F + r.nextFloat() * 0.35F) * s;
+            float t = (age * 0.05F + r.nextFloat()) % 1F;
+            ps.pushPose();
+            ps.translate(Mth.cos(ang) * d * (1 + t * 0.5F), t * 2.8F * s, Mth.sin(ang) * d * (1 + t * 0.5F));
+            sphere(ps, (0.07F + t * 0.12F) * s, c, a * (1 - t));
+            ps.popPose();
+        }
+    }
+
+    private void grains(PoseStack ps, java.util.Random r, float age, float rad, float high, int c, int n) {
+        for (int i = 0; i < n; i++) {
+            float ang = r.nextFloat() * Mth.TWO_PI + age * 0.2F, t = (age * 0.04F + r.nextFloat()) % 1F;
+            box(ps, Mth.cos(ang) * rad * (1 - t * 0.4F), t * high, Mth.sin(ang) * rad * (1 - t * 0.4F), 0.07F, 0.07F, 0.07F, c, 0.9F);
+        }
+    }
+
+    /** A filled circle lying flat. */
+    private void disc(PoseStack ps, float x, float y, float z, float r, int c, float a) {
+        bind(ps);
+        for (int i = 0; i < 20; i++) {
+            float p0 = Mth.TWO_PI * i / 20, p1 = Mth.TWO_PI * (i + 1) / 20;
+            quad(x, y, z, x + r * Mth.cos(p0), y, z + r * Mth.sin(p0), x + r * Mth.cos(p1), y, z + r * Mth.sin(p1), x, y, z, c, a);
+        }
     }
 
     private void rasen(PoseStack ps, float age, float s, int c, float fade) {
