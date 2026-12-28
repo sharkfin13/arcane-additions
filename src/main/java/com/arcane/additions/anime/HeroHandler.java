@@ -113,7 +113,7 @@ public class HeroHandler {
     /** Why the spell cannot be cast now (the end of a lang key), or null. */
     public static String refusal(HeroDef d, ServerPlayer p) {
         for (Op o : ops(d)) {
-            if (o.name().equals("target") && aimed(p, o.d(0, 16)) == null) return "no_target";
+            if ((o.name().equals("target") || o.name().equals("renge")) && aimed(p, o.d(0, 16)) == null) return "no_target";
             if (o.name().equals("swapally") && aimedFriend(p, o.d(0, 16)) == null) return "no_target";
         }
         return null;
@@ -597,6 +597,8 @@ public class HeroHandler {
                     }));
                 }
             }
+            case "shadow" -> HeroArts.shadow(x, o.d(0, 6), o.d(1, 0));
+            case "renge" -> HeroArts.renge(x, o.d(0, 4), o.d(1, 4.0), o.d(2, 4.0));
             case "kirin" -> HeroArts.kirin(x, o.d(0, 30), o.d(1, 9.0));
             case "chibaku" -> HeroArts.chibaku(x, o.d(0, 30), o.d(1, 4.0), o.d(2, 9.0));
             case "shock" -> {
