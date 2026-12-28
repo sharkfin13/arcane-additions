@@ -28,7 +28,9 @@ final class FxImpact {
         switch (kind) {
             case "rasenburst" -> burst(p, r, age, s);
             case "groundspiral" -> ground(p, r, age, s);
-            case "shurikenstorm" -> storm(p, r, age, s);
+            case "shurikenstorm" -> storm(p, r, age, s, false);
+            case "bijuustorm" -> storm(p, r, age, s, true);
+            case "windshuriken", "bijuushuriken" -> disc(p, r, age, s, kind.startsWith("bijuu"));
             default -> { return false; }
         }
         return true;
@@ -43,18 +45,24 @@ final class FxImpact {
                 p.light("swirl", 0, s * 2.4F * out(age / 6F), age * 61, SKY, 0.4F * live, false);
                 p.light("ring", 0, s * 5F * out(age / 12F), 0, SKY, clamp(1 - age / 12F), true);
             }
-            case "shurikenstorm" -> {
-                if (age < 58) {
-                    float R = s * out((age - 6) / 10F);
-                    if (age < 10) p.light("glow", 0, s * (0.4F + age / 7F), 0, WHITE, age / 10F, false);
-                    p.light("glow", 0, R * 1.35F, 0, TEAL, 0.22F, false);
-                    p.light("glow", 0, R * 0.4F, 0, PALE, 0.55F, false);
-                    p.light("swirl", 0, R * 1.2F, age * 43, TEAL, 0.3F, false);
-                } else {
-                    float t = (age - 58) / 14F;
-                    p.light("glow", 0, s * (1 + 2.5F * out(t)), 0, PALE, 0.55F * clamp(1 - t), false);
-                    p.light("ring", 0, s * 3F * out(t), 0, TEAL, 0.6F * clamp(1 - t), false);
+            case "shurikenstorm", "bijuustorm" -> {
+                int tint = kind.startsWith("bijuu") ? 0xB060C0 : 0x8CC8F0;
+                if (age < 15) {
+                    p.light("glow", 0, s * (0.5F + out(age / 8F)), 0, PALE, 0.7F * clamp((15 - age) / 6F), false);
+                    p.light("swirl", 0, s * 1.5F * out(age / 10F), age * 47, tint, 0.45F * clamp((15 - age) / 6F), false);
                 }
+                // one bright flash as the dome is born
+                if (age >= 9 && age < 17) p.light("glow", 0, s * 3.2F, 0, WHITE, 0.9F * (1 - (age - 9) / 8F), false);
+                if (age >= 17) p.light("glow", s * 0.2F, s * 2.1F, 0, tint, 0.18F * clamp((72 - age) / 18F), false);
+                if (age >= 9 && age < 26) p.light("ring", 0, s * 3.4F * out((age - 9) / 16F), 0, PALE, clamp(1 - (age - 9) / 16F), true);
+            }
+            case "windshuriken" -> {
+                p.light("glow", 0, s * 1.5F, 0, SKY, 0.55F, false);
+                p.light("blades", 0, s * 2.6F, age * 49, PALE, 0.35F, true);
+            }
+            case "bijuushuriken" -> {
+                p.light("glow", 0, s * 1.7F, 0, 0x701858, 0.25F, false);
+                p.light("blades", 0, s * 2.6F, age * 49, 0xE0C0F0, 0.3F, true);
             }
             default -> { }
         }
@@ -201,52 +209,153 @@ final class FxImpact {
         }
     }
 
-    // ---- Rasenshuriken: folds into a point, then a dome of countless blades ----
+    // ---- Rasenshuriken: a thick disc of white wind, then a churning white dome ----
 
-    private static void storm(Pen p, Random r, float age, float s) {
-        if (age < 9) { // the four great blades close in on the impact point
-            float t = age / 9F, R = s * 1.5F * (1 - t * t) + 0.3F;
-            for (int i = 0; i < 4; i++) {
-                arc(p, R, s * 0.3F * (1 - t * 0.6F), i * TAU / 4 + age * 0.9F, 1.5F, 0.05F, 0, 0, WHITE, -0.45F);
-                arc(p, R * 1.08F, s * 0.14F, i * TAU / 4 + age * 0.9F - 0.3F, 1.5F, 0.05F, 0, 0, TEAL, -0.45F);
+    /** A thick tapering stroke of wind that curls outward, with a torn outer edge, like a brush stroke. */
+    private static void stroke(Pen p, float r0, float r1, float start, float sweep, float width, float y0, float rise, int c, int edge) {
+        int n = 16;
+        float[] prev = null;
+        for (int i = 0; i <= n; i++) {
+            float u = (float) i / n, a = start + sweep * u, d = r0 + (r1 - r0) * (float) Math.pow(u, 0.8F);
+            float w = width * sin(3.14159F * (float) Math.pow(u, 0.65F)) * (i % 3 == 0 ? 1.35F : 0.85F);
+            float y = y0 + rise * u * u;
+            float[] now = {cos(a) * (d - w * 0.35F), y, sin(a) * (d - w * 0.35F), cos(a) * d, y + w * 0.3F, sin(a) * d, cos(a) * (d + w), y, sin(a) * (d + w)};
+            if (prev != null) {
+                quad(p, c, prev[0], prev[1], prev[2], prev[3], prev[4], prev[5], now[3], now[4], now[5], now[0], now[1], now[2]);
+                quad(p, edge, prev[3], prev[4], prev[5], prev[6], prev[7], prev[8], now[6], now[7], now[8], now[3], now[4], now[5]);
             }
-            orb(p, s * 0.14F * (1 + t), age, WHITE);
-            return;
+            prev = now;
         }
-        int[] col = {WHITE, MINT, TEAL, PALE, SKY};
-        if (age < 58) {
-            float R = s * out((age - 7) / 10F) * (1 + 0.03F * sin(age * 1.9F)) * (age > 52 ? 1 - (age - 52) / 8F : 1);
-            orb(p, s * 0.12F, age, WHITE);
-            // bands that trace the skin of the sphere
-            for (int i = 0; i < 22; i++) {
-                float tilt = rnd(r, 1.55F), yaw = r.nextFloat() * TAU, spin = (i % 2 == 0 ? 1 : -1) * (0.35F + r.nextFloat() * 0.45F);
-                float y = rnd(r, 0.8F);
-                arc(p, R * (float) Math.sqrt(1 - y * y * 0.6F), s * 0.055F, yaw + age * spin, 1.9F + r.nextFloat() * 1.6F, tilt * 0.45F, yaw + age * spin * 0.15F,
-                        y * R * 0.6F, col[i % col.length], 0.04F);
+    }
+
+    /** A lumpy ball of vapour: white on top, blue grey below. */
+    private static void puff(Pen p, float x, float y, float z, float R, float phase, int lat, int lon, int top, int low) {
+        float[][][] v = new float[lat + 1][lon + 1][];
+        for (int i = 0; i <= lat; i++) {
+            float a = -1.5708F + 3.14159F * i / lat;
+            for (int j = 0; j <= lon; j++) {
+                float b = TAU * (j % lon) / lon;
+                float k = R * (1 + 0.13F * sin(b * 3 + a * 4 + phase) + 0.09F * sin(b * 5 - a * 7 - phase * 1.4F));
+                v[i][j] = new float[]{x + cos(a) * cos(b) * k, y + sin(a) * k, z + cos(a) * sin(b) * k};
             }
-            // countless needle sized blades
-            for (int i = 0; i < 170; i++) {
-                float y = rnd(r, 1F), h = (float) Math.sqrt(Math.max(0, 1 - y * y)), d = R * (0.2F + 0.95F * (float) Math.cbrt(r.nextFloat()));
-                float a = r.nextFloat() * TAU + age * (0.3F + r.nextFloat() * 0.3F) * (i % 4 == 0 ? -1 : 1);
-                float lean = rnd(r, 0.25F), len = s * (0.07F + r.nextFloat() * 0.13F) / Math.max(0.5F, d);
-                needle(p, cos(a) * h * d, y * d, sin(a) * h * d, cos(a + len) * h * d, y * d + lean * s * 0.3F, sin(a + len) * h * d, s * 0.018F, col[i % col.length]);
-            }
-            // the great blades still turning through the middle
-            for (int i = 0; i < 4; i++) arc(p, R * 0.5F, s * 0.17F, i * TAU / 4 + age * 0.75F, 1.6F, 0.1F, 0, 0, WHITE, 0.9F);
-            // the wind scrapes along the floor below
-            for (int i = 0; i < 6; i++) arc(p, R * 1.08F, s * 0.07F, i * TAU / 6 - age * 0.3F, 0.8F, 0, 0, -R * 0.55F, MINT, 0.12F);
-            return;
         }
-        // the last burst
-        float t = (age - 58) / 14F, k = clamp(1 - t);
-        float R = s * (0.3F + 1.9F * out(t));
-        arc(p, R, s * 0.22F * k, 0, TAU * 1.02F, 0, 0, 0, WHITE, 0);
-        arc(p, R * 0.85F, s * 0.14F * k, 0, TAU * 1.02F, 1.57F, 0, 0, TEAL, 0);
-        arc(p, R * 0.85F, s * 0.14F * k, 0, TAU * 1.02F, 1.57F, 1.57F, 0, MINT, 0);
-        for (int i = 0; i < 90; i++) {
-            float y = rnd(r, 1F), a = r.nextFloat() * TAU, h = (float) Math.sqrt(Math.max(0, 1 - y * y));
-            float d = R * (0.6F + r.nextFloat() * 0.6F), len = s * 0.45F * k;
-            if (len > 0.03F) needle(p, cos(a) * h * d, y * d, sin(a) * h * d, cos(a) * h * (d + len), y * (d + len), sin(a) * h * (d + len), s * 0.03F * k, col[i % col.length]);
+        for (int i = 0; i < lat; i++) {
+            float t = clamp((i + 0.5F) / lat * 1.25F);
+            for (int j = 0; j < lon; j++) {
+                float tt = clamp(t * 0.85F + 0.12F * sin(j * 2.1F + i * 1.3F + phase) + 0.1F * sin(j * 0.9F - i * 2.7F));
+                int c = mix(low, top, tt);
+                float[] a = v[i][j], b = v[i][j + 1], d = v[i + 1][j + 1], e = v[i + 1][j];
+                quad(p, c, a[0], a[1], a[2], b[0], b[1], b[2], d[0], d[1], d[2], e[0], e[1], e[2]);
+            }
+        }
+    }
+
+    private static int mix(int a, int b, float t) {
+        int r = (int) (((a >> 16) & 255) * (1 - t) + ((b >> 16) & 255) * t);
+        int g = (int) (((a >> 8) & 255) * (1 - t) + ((b >> 8) & 255) * t);
+        int bl = (int) ((a & 255) * (1 - t) + (b & 255) * t);
+        return r << 16 | g << 8 | bl;
+    }
+
+    /** In the hand and in flight. heavy is the Tailed Beast version with its dark purple heart. */
+    private static void disc(Pen p, Random r, float age, float s, boolean heavy) {
+        float spin = age * 0.85F;
+        if (heavy) {
+            puff(p, 0, 0, 0, s * 0.62F, age * 0.4F, 9, 14, 0x6A2468, 0x240A2C);
+            for (int i = 0; i < 4; i++) arc(p, s * 0.7F, s * 0.09F, i * 1.6F + age * 0.6F, 2.2F, 0.5F + i * 0.5F, i * 1.9F, 0, 0xC02860, 0);
+        } else {
+            puff(p, 0, 0, 0, s * 0.36F, age * 0.8F, 8, 12, 0xF4FFFF, 0x8CDCF0);
+        }
+        // four thick blades of wind, with torn pale edges
+        for (int i = 0; i < 4; i++) {
+            float a = spin + i * TAU / 4;
+            stroke(p, s * 0.4F, s * 2.3F, a, 2.1F, s * 0.62F, 0, s * 0.12F, WHITE, 0xD4E4E4);
+            stroke(p, s * 0.5F, s * 1.7F, a + 0.7F, 1.8F, s * 0.3F, s * 0.14F, 0, 0xE8F4F4, 0xBCD8DC);
+            stroke(p, s * 0.5F, s * 1.6F, a + 0.4F, 1.7F, s * 0.26F, -s * 0.14F, 0, 0xC8E0E4, 0xA4C4CC);
+        }
+        if (heavy) for (int k = 0; k < 7; k++) { // the other clones' orbs flying alongside
+            float a = k * TAU / 7 + 0.3F, bob = sin(age * 0.3F + k * 2);
+            float ox = cos(a) * s * 2.9F, oy = s * (0.5F + 0.45F * sin(a * 2) + 0.1F * bob), oz = sin(a) * s * 2.9F;
+            puff(p, ox, oy, oz, s * 0.3F, age * 0.4F + k, 7, 10, 0x6A2468, 0x240A2C);
+            for (int i = 0; i < 2; i++) {
+                float[] prev = null;
+                for (int j = 0; j <= 10; j++) {
+                    float u = j / 10F, b = spin + i * 3.14159F + k + 2.4F * u, d = s * (0.3F + 0.6F * u), w = s * 0.24F * sin(3.14159F * u);
+                    float[] now = {ox + cos(b) * d, oy, oz + sin(b) * d, ox + cos(b) * (d + w), oy, oz + sin(b) * (d + w)};
+                    if (prev != null) quad(p, WHITE, prev[0], prev[1], prev[2], prev[3], prev[4], prev[5], now[3], now[4], now[5], now[0], now[1], now[2]);
+                    prev = now;
+                }
+            }
+        }
+        // shreds left behind
+        for (int i = 0; i < 26; i++) {
+            float a = r.nextFloat() * TAU + spin * 0.7F, d = s * (1.2F + r.nextFloat() * 1.6F);
+            arc(p, d, s * 0.04F, a, 0.5F + r.nextFloat() * 0.5F, rnd(r, 0.12F), 0, rnd(r, s * 0.2F), i % 2 == 0 ? WHITE : 0xBCDCE0, 0.05F);
+        }
+    }
+
+    private static void storm(Pen p, Random r, float age, float s, boolean heavy) {
+        float floor = -Math.min(1F, s * 0.25F);
+        if (age < 15) { // the bloom: a bright heart and great strokes of wind curling out of it
+            float t = out(age / 12F), keep = clamp((15 - age) / 4F);
+            puff(p, 0, 0, 0, s * 0.3F * (0.4F + t) * keep, age, 9, 14, WHITE, heavy ? 0x9A5A9A : 0xA8E4F4);
+            for (int i = 0; i < 9; i++) {
+                float a = i * TAU / 9 + age * 0.33F;
+                stroke(p, s * 0.2F, s * (0.5F + 1.05F * t), a, 2.3F, s * 0.3F * keep, rnd(r, s * 0.06F), s * (0.05F + r.nextFloat() * 0.45F) * t, WHITE, 0xC4DCE0);
+                stroke(p, s * 0.25F, s * (0.4F + 0.7F * t), a + 0.35F, 2.0F, s * 0.13F * keep, floor * 0.5F, s * 0.1F, 0xE4F4F6, 0x9CCCD8);
+            }
+            for (int i = 1; i <= 3; i++) { // ripples running over the ground
+                float u = clamp(age / 13F - i * 0.12F);
+                if (u > 0) arc(p, s * (0.4F + u * (0.6F + i * 0.45F)), s * 0.05F * (1 - u * 0.7F), 0, TAU * 1.01F, 0, 0, floor, 0xF0F4F0, 0);
+            }
+            if (age < 9) return;
+        }
+        // the dome
+        float grow = out((age - 9) / 9F), burst = clamp((age - 54) / 18F);
+        float R = s * grow * (1 + 0.025F * sin(age * 1.3F) + burst * 0.35F);
+        float solid = R * (1 - burst * burst);
+        if (solid > 0.05F) puff(p, 0, floor + solid * 0.3F, 0, solid * 0.86F, age * 0.17F, 18, 28, WHITE, heavy ? 0x9C94AC : 0xA9BCBA);
+        if (heavy && solid > 0.05F) for (int k = 0; k < 4; k++) { // neighbouring blasts swelling into one another
+            float a = k * TAU / 4 + 0.6F, size = solid * (0.46F + 0.06F * sin(age * 0.5F + k * 2));
+            puff(p, cos(a) * solid * 0.85F, floor + size * 0.35F, sin(a) * solid * 0.85F, size, k * 2 + age * 0.2F, 11, 18, WHITE, 0x9C94AC);
+        }
+        // billows rolling over its skin and piling round the foot
+        for (int i = 0; i < 26; i++) {
+            float a = i * 2.39996F + age * 0.012F, h = i < 14 ? r.nextFloat() * 0.12F : 0.25F + r.nextFloat() * 0.7F;
+            float ring = (float) Math.sqrt(Math.max(0, 1 - h * h)) * (i < 14 ? 1.02F : 0.78F) * (1 + burst * (0.5F + r.nextFloat() * 0.5F));
+            float size = R * (0.16F + r.nextFloat() * 0.13F) * (1 - burst);
+            if (size > 0.05F) puff(p, cos(a) * ring * R, floor + h * R * 1.05F + burst * R * 0.35F, sin(a) * ring * R, size, i + age * 0.25F, 6, 9, WHITE, heavy ? 0xA49CB4 : 0xB4C6C2);
+        }
+        // jagged threads of chakra racing round inside the vapour
+        for (int i = 0; i < 22; i++) {
+            float a = r.nextFloat() * TAU + age * (i % 2 == 0 ? 0.22F : -0.17F), h = r.nextFloat() * 0.85F;
+            float px = 0, py = 0, pz = 0;
+            for (int k = 0; k <= 6; k++) {
+                float hk = clamp(h + (k % 2 == 0 ? 0.09F : -0.05F) + k * 0.012F), ak = a + k * 0.13F;
+                float d = R * 1.04F * (float) Math.sqrt(Math.max(0, 1 - hk * hk));
+                float x = cos(ak) * d, y = floor + R * 0.3F + (hk - 0.2F) * R * 0.95F, z = sin(ak) * d;
+                if (k > 0 && solid > 0.3F) needle(p, px, py, pz, x, y, z, s * 0.012F, i % 3 == 0 ? (heavy ? 0x6C3C7C : 0x6FB4C4) : 0xC4D8D8);
+                px = x;
+                py = y;
+                pz = z;
+            }
+        }
+        // the ground wave: tall torn spikes thrown up around it
+        for (int i = 0; i < 40; i++) {
+            float a = i * TAU / 40 + rnd(r, 0.08F), d = R * (1.1F + r.nextFloat() * 0.25F) + burst * s * 0.5F;
+            float h = s * (0.2F + r.nextFloat() * 0.5F) * grow * (1 - burst) * (0.75F + 0.25F * sin(age * 1.7F + i * 2.3F));
+            if (h <= 0.04F) continue;
+            float w = s * 0.07F, tx = -sin(a) * w, tz = cos(a) * w, ox = cos(a), oz = sin(a);
+            quad(p, i % 3 == 0 ? 0xD4E4E2 : WHITE, ox * d - tx, floor, oz * d - tz, ox * d + tx, floor, oz * d + tz,
+                    ox * (d + h * 0.55F) + tx * 0.15F, floor + h, oz * (d + h * 0.55F) + tz * 0.15F,
+                    ox * (d + h * 0.2F) - tx * 0.5F, floor + h * 0.55F, oz * (d + h * 0.2F) - tz * 0.5F);
+        }
+        // earth torn loose
+        float fly = age - 11;
+        if (fly > 0) for (int i = 0; i < 34; i++) {
+            float a = r.nextFloat() * TAU, up = 0.03F + r.nextFloat() * 0.07F, sp = 0.012F + r.nextFloat() * 0.03F;
+            float d = s * (0.8F + fly * sp), y = floor + s * (up * fly - 0.0016F * fly * fly), size = s * (0.015F + r.nextFloat() * 0.035F) * (1 - burst);
+            if (y > floor && size > 0.02F) cube(p, cos(a) * d, y, sin(a) * d, size, fly * 0.3F + i, fly * 0.2F, i % 2 == 0 ? 0x4C4038 : 0x6E665C);
         }
     }
 }

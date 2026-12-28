@@ -42,7 +42,7 @@ public class FxRenderer extends EntityRenderer<FxEntity> {
         ps.pushPose();
         Entity host = e.host() < 0 ? null : e.level().getEntity(e.host());
         boolean attached = host != null && !e.kind().equals("sphere") && !e.kind().equals("rasen") && !e.kind().equals("orb")
-                && !e.kind().equals("arc") && !e.kind().equals("chidori") && !e.kind().equals("shuriken");
+                && !e.kind().equals("arc") && !e.kind().equals("chidori") && !e.kind().endsWith("shuriken");
         if (attached) { // stick smoothly to the body it surrounds
             Vec3 h = host.getPosition(pt), me = e.getPosition(pt);
             double up = e.kind().equals("sharingan") ? host.getBbHeight() + 0.5 : e.kind().equals("rock") ? host.getBbHeight() * 0.5 : 0;
@@ -60,6 +60,7 @@ public class FxRenderer extends EntityRenderer<FxEntity> {
         if (e.host() < 0 && FLYING.contains(e.kind())) ps.mulPose(Axis.XP.rotationDegrees(e.getXRot()));
         switch (e.kind()) {
             case "rasen" -> rasen(ps, age, s, c, fade);
+            case "windshuriken", "bijuushuriken" -> impact(ps, e.kind(), age, fade < 1F ? s * 0.45F : s, e.getId() * 7919L); // smaller in your own first person view
             case "shuriken" -> {
                 sphere(ps, s * 0.45F, 0xFFFFFF, 0.95F);
                 sphere(ps, s * 0.75F, c, 0.5F);
