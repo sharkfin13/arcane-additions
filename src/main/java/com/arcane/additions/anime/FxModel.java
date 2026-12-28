@@ -17,7 +17,8 @@ final class FxModel {
             "sandwall", "sandarmor", "sandcoffin", "sandburst", "sandshuriken", "sandrain", "shadowline", "shadowhand", "shadowspikes",
             "kaiten", "hakke", "lion", "air", "tiger", "reddragon", "peacock", "bandage", "gate_low", "gate_red", "gate_blue", "gate_death",
             "smoke", "log", "leaves", "ropes", "pulse", "crows", "hearts", "sagemark", "sixpaths", "gudou", "chakraarm", "snakearm", "threads", "soul", "fists", "frogfist", "fireball", "lava", "blackspikes", "earthspears", "earthwall", "swamp", "mound", "hounds", "rashomon", "waterfall", "waterprison", "flood", "shark", "gust", "windpress", "crescent", "veins", "palmhit", "kickarc", "drunk", "meatball", "drill", "bigarms", "bugs", "crater", "seal", "healglow", "toadmouth", "hairneedles", "snake", "coffins", "forest", "flowertree", "woodprison", "absorbdome", "enma", "missile", "asura", "beasts", "claybird", "claybig", "clayman", "suckin", "jashin", "needle", "swirlpaper", "icemirrors", "mist", "cube", "inkbeast", "kamui", "swapmark", "pullin", "joueye", "karma",
-            "rasenburst", "groundspiral", "shurikenstorm");
+            "rasenburst", "groundspiral", "shurikenstorm",
+            "windshuriken", "bijuushuriken", "bijuustorm");
     private int ticks;
     private FxEntity entity;
 
@@ -28,6 +29,7 @@ final class FxModel {
     static int color(HeroDef.Elem e, String kind) {
         switch (kind) {
             case "rasen", "shuriken", "wakusei", "vanish" -> { return 0x6FD6FF; }
+            case "windshuriken", "bijuushuriken", "bijuustorm" -> { return 0xD8F4FF; }
             case "chidori", "kirin" -> { return 0x7FC8FF; }
             case "itachi", "magatama" -> { return 0xFF5A1E; }
             case "human_perfect" -> { return 0x8A3CF0; }

@@ -12,8 +12,8 @@ kai|解|C|10|【忍術】幻術を解く。悪い効果を消す。|particle:MAG
 rasengan|螺旋丸|R|10|【ナルト】チャクラを高速で回した球を叩き込む。敵が回転して吹き飛ぶ。|particle:WIND;sfx:rasengan_charge,1.0,1.0;hand:8,rasen,0.4;wait:8;sfx:rasengan_hit,1.2,1.0;dashhit:3.5,3.2,1.4,rasen,0.45
 odama_rasengan|大玉螺旋丸|E|18|【ナルト】大きな螺旋丸を叩き込む。|particle:WIND;sfx:rasengan_charge,1.0,0.8;hand:14,rasen,0.75;wait:14;sfx:rasengan_hit,1.2,1.0;dashhit:4,5.0,2.0,rasen,0.8
 rasengan_barrage|螺旋連丸|E|25|【ナルト】影分身と一緒に螺旋丸を連続で叩き込む。|particle:WIND;sfx:rasengan_charge,1.0,1.0;double:15;hand:8,rasen,0.4;wait:8;sfx:rasengan_hit,1.2,1.0;dashhit:3.5,2.2,0.6,rasen,0.4;wait:10;dashhit:3.5,2.2,0.6,rasen,0.4;wait:10;dashhit:3.5,2.2,0.6,rasen,0.4
-rasenshuriken|風遁・螺旋手裏剣|L|35|【ナルト】風の性質を加えた螺旋丸を投げつける。範囲を切り刻む。|particle:WIND;sfx:shuriken_spin,1.2,1.0;hand:14,shuriken,0.7;wait:14;sfx:shuriken_spin,1.5,1.3;ball:1.2,0.5,26,5.0,4.5,shuriken,0.7,0,0,vortex
-choodama_rasenshuriken|超大玉螺旋手裏剣|L|50|【ナルト】巨大な螺旋手裏剣。広い範囲を巻き込む。|particle:WIND;sfx:shuriken_spin,1.2,0.75;hand:24,shuriken,1.4;wait:24;sfx:shuriken_spin,1.5,1.3;ball:1.0,1.0,30,8.0,8.0,shuriken,1.4,0,0,vortex
+rasenshuriken|風遁・螺旋手裏剣|L|35|【ナルト】風の性質を加えた螺旋丸を投げつける。範囲を切り刻む。|particle:WIND;sfx:shuriken_spin,1.2,1.0;hand:14,windshuriken,0.7;wait:14;sfx:shuriken_spin,1.5,1.3;ball:1.2,0.5,26,5.0,4.5,windshuriken,0.7,0,0,vortex
+choodama_rasenshuriken|超大玉螺旋手裏剣|L|50|【ナルト】巨大な螺旋手裏剣。広い範囲を巻き込む。|particle:WIND;sfx:shuriken_spin,1.2,0.75;hand:24,windshuriken,1.4;wait:24;sfx:shuriken_spin,1.5,1.3;ball:1.0,1.0,30,8.0,8.0,windshuriken,1.4,0,0,vortex
 bijuudama|尾獣玉|L|60|【ナルト】チャクラを圧縮した巨大な玉を放つ。一直線に大ダメージ。|particle:DARK;hand:30,gather,1.0;wait:30;ball:1.4,1.0,36,10.0,7.0,sphere,1.2,0,0,blast
 kurama_mode|九尾チャクラモード|L|60|【ナルト】九尾のチャクラをまとう。力・速さ・回復・守りが大きく上がる。|particle:FIRE;self:strength,3,25;self:speed,2,25;self:regen,2,25;self:resist,1,25;aura:25,kurama,1.0;aura:25,chakra,1.0
 kurama_link|九喇嘛モード|L|70|【ナルト】九尾とチャクラをひとつにする。全能力が大きく上がり空も飛べる。|particle:LIGHT;aura:25,kurama,1.2;aura:25,chakra,1.0;self:strength,4,25;self:speed,2,25;self:regen,2,25;self:resist,2,25;fly:15
@@ -156,8 +156,8 @@ susanoo_armor|須佐能乎(武者)|L|60|【サスケ・イタチ】鎧をまと�
 yasaka_magatama|八尺瓊勾玉|R|20|【イタチ】須佐能乎の勾玉を連続で飛ばす。|particle:BLOOD;rep(5,2){ball:1.4,0.9,24,1.4,1.5,magatama,0.35,0,0}
 indra_arrow|インドラの矢|L|60|【サスケ】須佐能乎の巨大な矢を放つ。一直線に大ダメージ。|particle:FIRE;aura:3,human_full,1.5;hand:20,arc,1.0;wait:20;ball:2.0,1.5,40,12.0,5.0,arrow,1.4,8,0
 bijuu_rasengan|尾獣螺旋丸|L|30|【ナルト】九尾のチャクラを乗せた螺旋丸。|particle:FIRE;sfx:rasengan_charge,1.0,0.8;hand:10,rasen,0.7;wait:10;sfx:rasengan_hit,1.2,1.0;dashhit:5,6.0,2.5,rasen,0.8
-sennpo_rasenshuriken|仙法・風遁・螺旋手裏剣|L|45|【ナルト】自然エネルギーを加えた螺旋手裏剣。細胞を傷つける。|particle:WIND;sfx:shuriken_spin,1.2,1.0;hand:14,shuriken,0.8;wait:14;sfx:shuriken_spin,1.5,1.3;ball:1.2,0.6,28,7.0,6.0,shuriken,0.8,0,0,vortex
-bijuudama_rasenshuriken|尾獣玉螺旋手裏剣|L|70|【ナルト】尾獣玉に風の性質を加えた最大の術。広い範囲を吹き飛ばす。|particle:WIND;sfx:shuriken_spin,1.2,0.75;hand:30,shuriken,1.6;wait:30;sfx:shuriken_spin,1.5,1.3;ball:1.0,1.2,34,12.0,10.0,shuriken,1.6,0,0,vortex
+sennpo_rasenshuriken|仙法・風遁・螺旋手裏剣|L|45|【ナルト】自然エネルギーを加えた螺旋手裏剣。細胞を傷つける。|particle:WIND;sfx:shuriken_spin,1.2,1.0;hand:14,windshuriken,0.8;wait:14;sfx:shuriken_spin,1.5,1.3;ball:1.2,0.6,28,7.0,6.0,windshuriken,0.8,0,0,vortex
+bijuudama_rasenshuriken|尾獣玉螺旋手裏剣|L|70|【ナルト】尾獣玉に風の性質を加えた最大の術。広い範囲を吹き飛ばす。|particle:WIND;sfx:shuriken_spin,1.2,0.75;hand:30,bijuushuriken,1.6;wait:30;sfx:shuriken_spin,1.5,1.3;ball:1.0,1.2,34,12.0,10.0,bijuushuriken,1.6,0,0,bijuuvortex
 shiki_fujin|屍鬼封尽|L|90|【三代目火影・ミナト】死神に魂を差し出して相手を封じる。引き換えに自分の命を削る。|particle:DARK;aura:4,human_full,2.0;target:6;mark:8,sharingan,1.0;stun:8;dmg:4.0;execute:0.3;hurtself:15
 rasen_tarengan|螺旋多連丸|E|28|【ナルト】小さな螺旋丸を幾つも作って叩き込む。|particle:WIND;rep(4,3){dashhit:2.5,1.8,0.5,rasen,0.3}
 konoha_goriki|木ノ葉剛力旋風|R|16|【ガイ】力強い回し蹴りで敵を吹き飛ばす。|particle:BODY;aura:1,kickarc,1.4;cone:3,2.6;kb:1.4

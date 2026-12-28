@@ -119,7 +119,7 @@ final class FxGlow {
                         ps.popPose();
                     }
                 }
-            }, e.kind(), age, s);
+            }, e.kind(), age, fade < 1F && e.kind().endsWith("shuriken") ? s * 0.45F : s);
         }
     }
 

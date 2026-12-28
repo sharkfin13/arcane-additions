@@ -26,10 +26,10 @@ final class HeroArts {
     static void after(HeroHandler.Ctx x, ServerLevel sl, Vec3 at, String kind, double radius, double mult) {
         sl.playSound(null, at.x, at.y, at.z, SoundEvent.createVariableRangeEvent(new ResourceLocation(ArcaneAdditions.MODID, "shuriken_burst")),
                 SoundSource.PLAYERS, 2.0F, 1.0F);
-        if (kind.equals("vortex")) {
+        if (kind.equals("vortex") || kind.equals("bijuuvortex")) {
             // Rasenshuriken: a ball of countless wind blades that keeps cutting and damages the chakra network
             carve(x, sl, at, radius / 3);
-            show(x, sl, "shurikenstorm", at, radius, 72);
+            show(x, sl, kind.equals("vortex") ? "shurikenstorm" : "bijuustorm", at, radius, 72);
             int[] age = {0};
             HeroHandler.add(sl, s -> {
                 if (!x.c.isAlive() || age[0] >= 60) return true;
