@@ -70,9 +70,27 @@ final class HeroArts {
     }
 
     /** Shadow jutsu: the shadow runs along the ground from the user to everyone already chosen. */
+    static void stay(HeroHandler.Ctx x, double seconds, String kind, double size) {
+        Vec3 at = x.c.position();
+        Vec3 look = x.c.getLookAngle().multiply(1, 0, 1);
+        FxModel fx = new FxModel();
+        int[] age = {0};
+        int n = (int) (seconds * 20);
+        HeroHandler.add(x.sl, s -> {
+            if (age[0]++ >= n) return true;
+            fx.draw(s, kind, at, size, look, x.e, null);
+            return false;
+        });
+    }
+
     static void shadow(HeroHandler.Ctx x, double seconds, double dps) {
+        line(x, seconds, dps, "shadowline");
+    }
+
+    /** Something that stretches from the user to everyone already chosen. */
+    static void line(HeroHandler.Ctx x, double seconds, double dps, String kind) {
         Vec3 from = x.c.position();
-        x.sl.playSound(null, BlockPos.containing(from), SoundEvents.SOUL_ESCAPE, SoundSource.PLAYERS, 2.0F, 0.6F);
+        if (kind.equals("shadowline")) x.sl.playSound(null, BlockPos.containing(from), SoundEvents.SOUL_ESCAPE, SoundSource.PLAYERS, 2.0F, 0.6F);
         for (LivingEntity t : x.hit) {
             Vec3 d = t.position().subtract(from).multiply(1, 0, 1);
             if (d.length() < 0.5) continue;
@@ -82,7 +100,7 @@ final class HeroArts {
             HeroHandler.add(x.sl, s -> {
                 if (!t.isAlive() || age[0]++ >= n) return true;
                 if (dps > 0 && age[0] % 10 == 0) HeroHandler.damage(x, t, dps);
-                fx.draw(s, "shadowline", from, d.length(), d, x.e, null);
+                fx.draw(s, kind, from, d.length(), d, x.e, null);
                 return false;
             });
         }

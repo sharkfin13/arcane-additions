@@ -22,6 +22,8 @@ import org.joml.Matrix4f;
 public class FxRenderer extends EntityRenderer<FxEntity> {
     private static final ResourceLocation WHITE = new ResourceLocation(ArcaneAdditions.MODID, "textures/entity/fx_white.png");
 
+    private static final java.util.Set<String> FLYING = java.util.Set.of("fireball", "lava", "waterfall", "shark", "crescent", "snake",
+            "missile", "claybird", "claybig", "needle", "inkbeast", "gust", "drill");
     private VertexConsumer vc;
     private Matrix4f pose;
     private Matrix3f normal;
@@ -54,6 +56,7 @@ public class FxRenderer extends EntityRenderer<FxEntity> {
         float fade = host != null && host == Minecraft.getInstance().player && Minecraft.getInstance().options.getCameraType().isFirstPerson() ? 0.25F : 1F;
         vc = buffers.getBuffer(RenderType.entityTranslucent(WHITE));
         ps.mulPose(Axis.YP.rotationDegrees(-yaw));
+        if (e.host() < 0 && FLYING.contains(e.kind())) ps.mulPose(Axis.XP.rotationDegrees(e.getXRot()));
         switch (e.kind()) {
             case "rasen" -> rasen(ps, age, s, c, fade);
             case "shuriken" -> {
@@ -429,11 +432,11 @@ public class FxRenderer extends EntityRenderer<FxEntity> {
                 flames(ps, age, s * 1.3F, c, 0.5F * fade);
                 steam(ps, r, age, s * 1.5F, 0xFF3020, 0.55F * fade, 40);
             }
-            default -> { }
+            default -> FxShapes.draw(this, e, ps, age, s, c, fade);
         }
     }
 
-    private void steam(PoseStack ps, java.util.Random r, float age, float s, int c, float a, int n) {
+    void steam(PoseStack ps, java.util.Random r, float age, float s, int c, float a, int n) {
         for (int i = 0; i < n; i++) {
             float ang = r.nextFloat() * Mth.TWO_PI, d = (0.25F + r.nextFloat() * 0.35F) * s;
             float t = (age * 0.05F + r.nextFloat()) % 1F;
@@ -451,8 +454,16 @@ public class FxRenderer extends EntityRenderer<FxEntity> {
         }
     }
 
+    void sphereAt(PoseStack ps, float x, float y, float z, float r, int c, float a) {
+        if (a <= 0.01F) return;
+        ps.pushPose();
+        ps.translate(x, y, z);
+        sphere(ps, r, c, Math.min(1F, a));
+        ps.popPose();
+    }
+
     /** A filled circle lying flat. */
-    private void disc(PoseStack ps, float x, float y, float z, float r, int c, float a) {
+    void disc(PoseStack ps, float x, float y, float z, float r, int c, float a) {
         bind(ps);
         for (int i = 0; i < 20; i++) {
             float p0 = Mth.TWO_PI * i / 20, p1 = Mth.TWO_PI * (i + 1) / 20;
@@ -492,7 +503,7 @@ public class FxRenderer extends EntityRenderer<FxEntity> {
         ps.popPose();
     }
 
-    private void flames(PoseStack ps, float age, float s, int c, float a) {
+    void flames(PoseStack ps, float age, float s, int c, float a) {
         for (int i = 0; i < 12; i++) {
             float ang = i * Mth.TWO_PI / 12 + age * 0.05F;
             float h = s * (1.6F + 0.8F * Mth.sin(age * 0.5F + i * 2.1F));
@@ -649,7 +660,7 @@ public class FxRenderer extends EntityRenderer<FxEntity> {
         v(x4, y4, z4, c, a);
     }
 
-    private void box(PoseStack ps, float x, float y, float z, float w, float h, float d, int c, float a) {
+    void box(PoseStack ps, float x, float y, float z, float w, float h, float d, int c, float a) {
         bind(ps);
         float X = x + w, Y = y + h, Z = z + d;
         int side = shade(c, 0.82F), low = shade(c, 0.65F);
@@ -662,7 +673,7 @@ public class FxRenderer extends EntityRenderer<FxEntity> {
     }
 
     /** A square rod from one point to another. */
-    private void beam(PoseStack ps, float x1, float y1, float z1, float x2, float y2, float z2, float r, int c, float a) {
+    void beam(PoseStack ps, float x1, float y1, float z1, float x2, float y2, float z2, float r, int c, float a) {
         float dx = x2 - x1, dy = y2 - y1, dz = z2 - z1;
         float len = Mth.sqrt(dx * dx + dy * dy + dz * dz);
         if (len < 1e-4F) return;
@@ -674,7 +685,7 @@ public class FxRenderer extends EntityRenderer<FxEntity> {
         ps.popPose();
     }
 
-    private void sphere(PoseStack ps, float r, int c, float a) {
+    void sphere(PoseStack ps, float r, int c, float a) {
         bind(ps);
         int la = 10, lo = 16;
         for (int i = 0; i < la; i++) {
@@ -691,7 +702,7 @@ public class FxRenderer extends EntityRenderer<FxEntity> {
     }
 
     /** A flat ring lying in the XZ plane. */
-    private void ring(PoseStack ps, float r, float w, int c, float a) {
+    void ring(PoseStack ps, float r, float w, int c, float a) {
         bind(ps);
         int n = 28;
         for (int i = 0; i < n; i++) {
