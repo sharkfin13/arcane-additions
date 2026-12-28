@@ -63,7 +63,7 @@ final class HeroArts {
 
     /** The Rasengan lands: the ball bursts into a spiral and, near the ground, carves it. Looks only. */
     static void impact(HeroHandler.Ctx x, ServerLevel sl, Vec3 at, double scale) {
-        show(x, sl, "rasenburst", at, scale, 24);
+        show(x, sl, "rasenburst", at, scale, 36);
         carve(x, sl, at, scale);
     }
 

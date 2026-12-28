@@ -31,6 +31,7 @@ final class FxImpact {
             case "shurikenstorm" -> storm(p, r, age, s, false);
             case "bijuustorm" -> storm(p, r, age, s, true);
             case "windshuriken", "bijuushuriken" -> disc(p, r, age, s, kind.startsWith("bijuu"));
+            case "metalshuriken", "papershuriken", "boomerang", "puppetblades", "weaponrain" -> weapon(p, r, kind, age, s);
             default -> { return false; }
         }
         return true;
@@ -40,7 +41,7 @@ final class FxImpact {
         switch (kind) {
             case "rasenburst" -> {
                 float live = clamp(1 - (age - 14) / 10F);
-                p.light("glow", 0, s * (1F + out(age / 5F) * 1.3F), 0, DEEP, 0.7F * live, false);
+                p.light("glow", 0, s * (1F + out(age / 5F) * 1.1F), 0, DEEP, 0.45F * live, false);
                 if (age < 5) p.light("glow", 0, s * 2.8F, 0, PALE, 0.7F * (1 - age / 5F), false);
                 p.light("swirl", 0, s * 2.4F * out(age / 6F), age * 61, SKY, 0.4F * live, false);
                 p.light("ring", 0, s * 5F * out(age / 12F), 0, SKY, clamp(1 - age / 12F), true);
@@ -130,36 +131,127 @@ final class FxImpact {
         return r << 16 | g << 8 | b;
     }
 
-    // ---- Rasengan: the ball bursts open into a screaming spiral ---------------
+    // ---- Rasengan: a white sphere of wound chakra swells round the blue core, then breaks into dust and rock ----
 
     private static void burst(Pen p, Random r, float age, float s) {
-        float R = s * 1.7F * out(age / 6F) * (1 + Math.max(0, age - 12) * 0.045F);
-        float live = clamp(1 - (age - 13) / 11F);
-        // white hot middle
-        float core = s * 0.55F * clamp(1 - age / 16F);
-        if (core > 0.02F) orb(p, core, age, WHITE);
-        // thick bands wound round each other in every direction
-        int[] col = {WHITE, SKY, DEEP, PALE, SKY, DEEP};
-        for (int i = 0; i < 15; i++) {
-            float tilt = rnd(r, 1.5F), yaw = r.nextFloat() * TAU, spin = (i % 2 == 0 ? 1 : -1) * (0.75F + r.nextFloat() * 0.4F);
-            float rr = R * (0.45F + 0.55F * r.nextFloat());
-            arc(p, rr, s * 0.2F * live, yaw + age * spin, 3.6F, tilt, yaw, 0, col[i % col.length], 0.18F);
+        if (age < 22) puff(p, 0, 0, 0, s * (0.38F - 0.1F * clamp((age - 14) / 8F)), age * 1.4F, 8, 12, 0x9CE0FF, 0x1C5CE0);
+        if (age < 7) for (int i = 0; i < 7; i++) { // the ball tearing loose
+            arc(p, s * (0.45F + 0.13F * i), s * 0.08F, i * 1.3F + age * 1.1F, 3.4F, rnd(r, 1.2F), i * 0.9F, 0, i % 2 == 0 ? PALE : SKY, 0.2F);
         }
-        // the spiral is seen clearest along the ground plane
-        for (int i = 0; i < 5; i++) arc(p, R * 0.55F, s * 0.24F * live, i * TAU / 5 - age * 0.8F, 2.6F, 0.12F, 0, 0, i % 2 == 0 ? WHITE : SKY, 1.1F);
-        // splinters of chakra flying off
-        float fly = age - 3;
-        if (fly > 0) for (int i = 0; i < 44; i++) {
-            float y = rnd(r, 0.75F), a = r.nextFloat() * TAU + age * 0.12F, h = (float) Math.sqrt(1 - y * y);
-            float d = R * 0.7F + fly * s * (0.14F + r.nextFloat() * 0.2F), len = s * (0.5F + r.nextFloat() * 0.7F) * live;
-            if (len > 0.03F) needle(p, cos(a) * h * d, y * d, sin(a) * h * d, cos(a - 0.18F) * h * (d + len), y * (d + len), sin(a - 0.18F) * h * (d + len),
-                    s * 0.055F * live, i % 3 == 0 ? DEEP : i % 3 == 1 ? WHITE : SKY);
+        float R = s * 1.6F * out((age - 2) / 9F) * (1 + 0.08F * clamp((age - 11) / 12F));
+        if (age >= 2 && age < 24) { // the shell: its slits wind round so the core shows through, and widen until it is gone
+            float gap = 0.45F - 1.45F * clamp((age - 15) / 9F);
+            int lat = 16, lon = 30;
+            for (int i = 0; i < lat; i++) {
+                float a0 = -1.5708F + 3.14159F * i / lat, a1 = -1.5708F + 3.14159F * (i + 1) / lat;
+                for (int k = 0; k < lon; k++) {
+                    float b0 = TAU * k / lon, b1 = TAU * (k + 1) / lon;
+                    if (sin(b0 * 3 + a0 * 5 - age * 0.9F) > gap) continue;
+                    int c = mix(0xC4D4E8, WHITE, clamp((float) i / lat * 1.3F));
+                    quad(p, c, cos(a0) * cos(b0) * R, sin(a0) * R, cos(a0) * sin(b0) * R, cos(a0) * cos(b1) * R, sin(a0) * R, cos(a0) * sin(b1) * R,
+                            cos(a1) * cos(b1) * R, sin(a1) * R, cos(a1) * sin(b1) * R, cos(a1) * cos(b0) * R, sin(a1) * R, cos(a1) * sin(b0) * R);
+                }
+            }
         }
-        // two solid shock rings
-        float t = out(age / 11F);
-        if (age < 13) {
-            arc(p, s * 4.2F * t, s * 0.3F * (1 - age / 13F), 0, TAU * 1.02F, 0, 0, 0, PALE, 0);
-            arc(p, s * 2.8F * t, s * 0.18F * (1 - age / 13F), 1, TAU * 1.02F, 0.9F, age * 0.2F, 0, SKY, 0);
+        if (age >= 3 && age < 22) { // blue grey streaks racing over it
+            float w = s * 0.07F * clamp((22 - age) / 8F);
+            for (int i = 0; i < 9; i++) arc(p, R * 1.06F, w, i * 0.7F + age * 0.75F, 2.6F, rnd(r, 1.3F), i * 1.7F + age * 0.08F, 0, i % 3 == 0 ? 0x6C90D0 : 0xA8C0E4, 0);
+        }
+        float fade = clamp((36 - age) / 9F);
+        for (int i = 0; i < 46; i++) { // grit thrown out
+            float a = r.nextFloat() * TAU, up = rnd(r, 0.7F) + 0.3F, d = s * (0.5F + out(age / 14F) * (1.2F + r.nextFloat() * 1.8F));
+            float size = s * (0.02F + r.nextFloat() * 0.035F) * fade;
+            if (age > 2 && size > 0.01F) cube(p, cos(a) * d, up * d * 0.6F - s * 0.0025F * age * age / 4, sin(a) * d, size, age * 0.4F + i, i, 0x2C2824);
+        }
+        float t = age - 4;
+        if (t > 0) for (int i = 0; i < 12; i++) { // brown dust rolling out underneath
+            float a = i * TAU / 12 + rnd(r, 0.2F), d = s * (0.5F + out(t / 16F) * 1.7F);
+            float size = s * (0.2F + r.nextFloat() * 0.2F) * out(t / 8F) * fade;
+            if (size > 0.05F) puff(p, cos(a) * d, -s * 0.75F + t * s * 0.012F, sin(a) * d, size, i + t * 0.2F, 5, 8, 0xE0D4BC, 0x94826A);
+        }
+        float u = age - 15;
+        if (u > 0) {
+            for (int i = 0; i < 9; i++) { // the shell turning into clouds
+                float a = i * 2.39996F, h = rnd(r, 0.8F), d = R * (0.6F + u * 0.025F);
+                float size = s * (0.28F + r.nextFloat() * 0.22F) * out(u / 5F) * fade;
+                if (size > 0.05F) puff(p, cos(a) * d, h * R * 0.6F + u * s * 0.015F, sin(a) * d, size, i + u * 0.2F, 6, 9, 0xEEEAE0, 0xAC9E88);
+            }
+        }
+        if (age > 8) for (int i = 0; i < 12; i++) { // lumps of rock
+            float a = r.nextFloat() * TAU, up = 0.09F + r.nextFloat() * 0.12F, sp = 0.05F + r.nextFloat() * 0.08F, q = age - 8;
+            float size = s * (0.06F + r.nextFloat() * 0.1F) * fade;
+            if (size > 0.02F) cube(p, cos(a) * s * (0.7F + q * sp), s * (-0.6F + up * q - 0.0045F * q * q), sin(a) * s * (0.7F + q * sp), size, q * 0.25F + i, q * 0.18F, i % 2 == 0 ? 0x8C745C : 0x6C5A48);
+        }
+    }
+
+    // ---- thrown weapons -------------------------------------------------------
+
+    /** A four pointed throwing star with a hole in the middle. */
+    private static void star(Pen p, float R, float spin, float tilt, int body, int edge) {
+        for (int i = 0; i < 4; i++) {
+            float a = spin + i * TAU / 4;
+            float[] in0 = turn(cos(a - 0.785F) * R * 0.12F, 0, sin(a - 0.785F) * R * 0.12F, tilt, 0), in1 = turn(cos(a + 0.785F) * R * 0.12F, 0, sin(a + 0.785F) * R * 0.12F, tilt, 0);
+            float[] l = turn(cos(a - 0.785F) * R * 0.34F, 0, sin(a - 0.785F) * R * 0.34F, tilt, 0), h = turn(cos(a + 0.785F) * R * 0.34F, 0, sin(a + 0.785F) * R * 0.34F, tilt, 0);
+            float[] tip = turn(cos(a) * R, 0, sin(a) * R, tilt, 0), mid = turn(cos(a) * R * 0.12F, 0, sin(a) * R * 0.12F, tilt, 0);
+            quad(p, body, in0[0], in0[1], in0[2], l[0], l[1], l[2], tip[0], tip[1], tip[2], mid[0], mid[1], mid[2]);
+            quad(p, edge, mid[0], mid[1], mid[2], tip[0], tip[1], tip[2], h[0], h[1], h[2], in1[0], in1[1], in1[2]);
+        }
+    }
+
+    /** A blade pointing forward (+z), with a wrapped grip and a ring at the end. */
+    private static void blade(Pen p, float len, float wide, int body, int edge, int grip) {
+        quad(p, body, 0, 0, len, -wide, 0, len * 0.35F, 0, wide * 0.3F, 0, 0, wide * 0.3F, len * 0.35F);
+        quad(p, edge, 0, 0, len, 0, wide * 0.3F, len * 0.35F, 0, wide * 0.3F, 0, wide, 0, len * 0.35F);
+        float g = wide * 0.22F;
+        needle(p, 0, 0, 0.02F, 0, 0, -len * 0.45F, g, grip);
+        for (int i = 0; i < 6; i++) {
+            float a = i * TAU / 6, b = (i + 1) * TAU / 6, cz = -len * 0.55F, o = wide * 0.5F, in = wide * 0.3F;
+            quad(p, body, cos(a) * in, 0, cz + sin(a) * in, cos(a) * o, 0, cz + sin(a) * o, cos(b) * o, 0, cz + sin(b) * o, cos(b) * in, 0, cz + sin(b) * in);
+        }
+    }
+
+    private static void weapon(Pen p, Random r, String kind, float age, float s) {
+        s *= 1.35F; // big enough to read in flight
+        switch (kind) {
+            case "metalshuriken" -> star(p, s * 1.1F, age * 1.3F, 0.65F, 0x4A505C, 0xC4CCD8);
+            case "papershuriken" -> star(p, s * 1.15F, age * 1.1F, 0.65F, 0xF4F2EA, 0xC8C4B8);
+            case "boomerang" -> {
+                float a = age * 1.2F, R = s * 1.4F, w = s * 0.28F;
+                for (int i = 0; i < 2; i++) {
+                    float b = a + i * 1.75F, px = -sin(b) * w, pz = cos(b) * w;
+                    quad(p, i == 0 ? 0xB07840 : 0x8C5C30, px, 0, pz, cos(b) * R + px * 0.5F, 0, sin(b) * R + pz * 0.5F,
+                            cos(b) * R - px * 0.5F, 0, sin(b) * R - pz * 0.5F, -px, 0, -pz);
+                }
+            }
+            case "puppetblades" -> { // blades from the puppets, wet with poison
+                blade(p, s * 1.6F, s * 0.3F, 0x54505C, 0x9C58B8, 0x382C28);
+                needle(p, s * 0.5F, -s * 0.3F, -s * 0.4F, s * 0.5F, -s * 0.3F, s * 0.9F, s * 0.07F, 0x7C3C98);
+                needle(p, -s * 0.55F, s * 0.25F, -s * 0.6F, -s * 0.55F, s * 0.25F, s * 0.6F, s * 0.07F, 0x6C6470);
+            }
+            default -> { // a scroll's worth of different weapons: each one thrown is another kind
+                switch (r.nextInt(5)) {
+                    case 0 -> blade(p, s * 1.3F, s * 0.34F, 0x3C4048, 0xA8B0BC, 0xC8B890); // kunai
+                    case 1 -> star(p, s * 1.1F, age * 1.3F, 0.65F, 0x4A505C, 0xC4CCD8);
+                    case 2 -> blade(p, s * 2.4F, s * 0.22F, 0xB8C0CC, 0xF0F4F8, 0x702828); // sword
+                    case 3 -> { // spiked ball, tumbling
+                        float a = age * 0.6F;
+                        cube(p, 0, 0, 0, s * 0.34F, a, a * 0.7F, 0x3C3C44);
+                        for (int i = 0; i < 12; i++) {
+                            float[] d = turn(cos(i * 2.4F) * sin(i + 0.5F), cos(i + 0.5F), sin(i * 2.4F) * sin(i + 0.5F), a, a * 0.7F);
+                            needle(p, 0, 0, 0, d[0] * s * 0.85F, d[1] * s * 0.85F, d[2] * s * 0.85F, s * 0.09F, 0x9098A4);
+                        }
+                    }
+                    default -> { // sickle on a pole, wheeling
+                        float a = age * 0.9F, L = s * 1.5F;
+                        needle(p, -cos(a) * L, 0, -sin(a) * L, cos(a) * L, 0, sin(a) * L, s * 0.09F, 0x6C4C30);
+                        for (int i = 0; i < 6; i++) {
+                            float b0 = a + i * 0.28F, b1 = a + (i + 1) * 0.28F, w0 = s * 0.3F * (1 - i / 6F), w1 = s * 0.3F * (1 - (i + 1) / 6F);
+                            quad(p, 0xB8C0CC, cos(b0) * L, 0, sin(b0) * L, cos(b1) * L, 0, sin(b1) * L,
+                                    cos(b1) * (L - w1), 0, sin(b1) * (L - w1), cos(b0) * (L - w0), 0, sin(b0) * (L - w0));
+                        }
+                    }
+                }
+            }
         }
     }
 
