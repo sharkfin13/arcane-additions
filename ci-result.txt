@@ -1,6 +1,4 @@
-result: failure
-commit: c3d7fd5156f63fbf49ee88838c683c00a4511ba2
-run: https://github.com/sharkfin13/arcane-additions/actions/runs/52218157522
-/home/runner/work/arcane-additions/arcane-additions/src/main/java/com/arcane/additions/spells/HeroSpell.java:85: error: incompatible types: ResourceLocation cannot be converted to String
-> Task :compileJava FAILED
-BUILD FAILED in 5m 3s
+result: success
+commit: 0e9e5d59585f889dc452d8aae374f6e5ce132d53
+run: https://github.com/sharkfin13/arcane-additions/actions/runs/52218878068
+BUILD SUCCESSFUL in 5m 19s
