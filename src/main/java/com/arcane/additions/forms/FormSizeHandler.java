@@ -50,7 +50,7 @@ public class FormSizeHandler {
         Player p = e.player;
         int form = formOf(p);
         float[] f = form == FormState.GOLEM ? GOLEM : form == FormState.WITCH ? WITCH : NONE;
-        apply(ScaleTypes.BASE, p, AddonAttributes.size(p));
+        apply(ScaleTypes.BASE, p, AddonAttributes.size(p) * com.arcane.additions.anime.Morph.scaleOf(p));
         apply(ScaleTypes.HITBOX_WIDTH, p, f[0]);
         apply(ScaleTypes.HITBOX_HEIGHT, p, f[1]);
         apply(ScaleTypes.EYE_HEIGHT, p, f[2]);

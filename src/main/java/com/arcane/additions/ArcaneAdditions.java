@@ -27,6 +27,7 @@ public class ArcaneAdditions {
         AddonTabs.register(bus);
         SelfUpdater.start();
         FormNet.init();
+        com.arcane.additions.anime.Morph.init();
         SoundlessVeilNet.init();
         com.arcane.additions.spells.WagerNet.init();
         if (EpicFightHooks.loaded()) { // finer skeleton and keyframe animations for the Minotaur
