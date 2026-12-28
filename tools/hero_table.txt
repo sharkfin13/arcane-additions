@@ -35,7 +35,7 @@ frog_jump|蛙ジャンプ|C|6|【蛙吹】カエルのように大きく跳ぶ�
 frog_swim|蛙の泳ぎ|U|30|【蛙吹】水の中を自在に泳ぐ。水中で速く動けて息が続く。|particle:WATER;aura:5,ring,0.8;self:dolphin,0,40;self:water,0,40;self:speed,1,20
 frog_mucus|蛙の粘液|C|14|【蛙吹】ぬるぬるの粘液を出す。近くの敵の足が遅くなる。|particle:POISON;aura:2,ring,4.0;aoe:5,0.0,s;fx:slow,2,6
 invisible_girl|透明化|R|30|【葉隠】体が透明になる。しばらく姿が消える。|particle:LIGHT;aura:1,spiral,0.8;invis:15;self:speed,0,15
-hardening|硬化|U|25|【切島】全身を硬くする。しばらく防御がとても高くなる。|particle:BODY;aura:15,spikes,0.5;self:resist,2,15;self:absorb,1,15
+hardening|硬化|U|25|【切島】全身を硬くする。しばらく防御がとても高くなる。|particle:BODY;aura:15,spikes,0.5;self:resist,2,15;self:absorb,1,15;morph:hardening,15
 unbreakable|アンブレイカブル|R|35|【切島】最大まで硬くなる。短い間、ほとんどダメージを受けない。|particle:BODY;aura:8,spikes,0.9;self:resist,4,8;self:absorb,3,8;self:strength,1,8
 red_riot|レッドライオット|U|10|【切島】硬くなった拳で殴り込む。|particle:BODY;aura:6,spikes,0.7;self:resist,1,6;dashhit:5,1.7,0.9,spikes,0.8
 acid_shot|溶解液|U|8|【芦戸】溶ける酸を飛ばす。当たった敵が少しずつ傷つく。|particle:POISON;hand:4,orb,0.3;wait:4;ball:1.3,0.8,16,0.8,1.0,sphere,0.35,0,1;fx:poison,1,6
@@ -66,7 +66,7 @@ animal_voice|アニマルボイス|C|20|【口田】動物に呼びかけて落�
 tape|テープ|C|8|【瀬呂】肘のテープで捕まえて引き寄せる。|particle:BODY;target:16;tether:4,white;mark:4,ring,0.6;pull:1.2;stun:2
 tape_swing|テープスイング|U|8|【瀬呂】テープで高く跳び移る。|particle:BODY;tether:1,white;leap:1.7;self:slowfall,0,4
 big_fist|大拳|U|12|【拳藤】手を大きくして殴る。|particle:BODY;hand:6,sphere,1.2;wait:6;dashhit:4,1.8,1.6,sphere,1.6
-steel|スチール|U|25|【鉄哲】体を鋼にする。防御が上がる。|particle:BODY;aura:15,spikes,0.4;self:resist,2,15;self:absorb,1,15
+steel|スチール|U|25|【鉄哲】体を鋼にする。防御が上がる。|particle:BODY;aura:15,spikes,0.4;self:resist,2,15;self:absorb,1,15;morph:steel,15
 copy|コピー|R|25|【物間】触れた相手の個性を借りる。狙った敵の状態を自分にコピーする。|particle:MAGIC;target:12;tether:1,white;copyfx
 vine_hair|ツル|U|10|【塩崎】髪のツルで捕らえる。敵が動けなくなる。|particle:PLANT;target:18;tether:4,green;mark:4,spikes,0.8;stun:4;pull:0.6
 weld|溶接|U|16|【溶接】くっつけて動けなくする。狙った敵を足止め。|particle:BODY;target:14;mark:4,ring,0.6;stun:4
@@ -90,7 +90,7 @@ cloud|雲|U|18|【雲】雲を作って足場にする。|particle:WIND;aura:6,o
 shake|揺らす|R|20|【揺らす】地面を揺らす。周りの敵が揺れて倒れかかる。|particle:EARTH;aura:2,ring,6.0;aoe:7,1.4,s;fx:nausea,0,4;lift:0.3
 infrared|赤外線|C|12|【赤外線】熱を見つける。近くの敵が光って見える。|particle:FIRE;aura:4,ring,0.4;detect:24,10
 mach_voice|ヴォイス|U|12|【プレゼント・マイク】強力な声を放つ。前方の敵がふらつく。|particle:SONIC;rep(4,2){shock:14,0.35,0.5,3.5};cone:12,0.0;fx:nausea,0,4
-gigantification|巨大化|E|50|【Mt.レディ】体が大きくなる。力と防御が上がり、体力が増える。|particle:BODY;aura:20,human_full,1.6;self:strength,2,20;self:resist,2,20;self:health,3,20;self:slow,0,20
+gigantification|巨大化|E|50|【Mt.レディ】体が大きくなる。力と防御が上がり、体力が増える。|particle:BODY;self:strength,2,20;self:resist,2,20;self:health,3,20;self:slow,0,20;morph:giant,20
 somnambulist|眠り香|R|30|【ミッドナイト】眠りを誘う香りを出す。周りの敵が眠ったように動けなくなる。|particle:POISON;aura:6,orb,5.0;aoe:9,0.0,s;stun:8;fx:blind,0,8
 black_hole|ブラックホール|L|40|【13号】あらゆるものを吸い込む。周りの敵を引き寄せる。|particle:DARK;rep(8,4){aura:1,sphere,1.2;near:12;pull:0.7;dmg:0.4}
 clones|分身|R|30|【エクトプラズム】分身を作る。分身が一緒に戦う。|particle:MAGIC;aura:1,spiral,1.0;double:18
@@ -115,7 +115,7 @@ fiber_master|ファイバーマスター|R|16|【ベストジーニスト】服�
 foresight|予知|R|35|【ナイトアイ】少し先の未来を見る。|particle:LIGHT;aura:3,sharingan,0.3;self:resist,1,10;self:speed,1,10;self:night,0,20
 paper_thin|紙肢|U|16|【エッジショット】体を紙のように薄くして動く。|particle:BODY;aura:1,spiral,0.6;invis:6;dash:1.6
 fat_absorption|脂肪吸着|U|25|【ファットガム】脂肪が衝撃を吸う。|particle:BODY;aura:12,sphere,1.1;self:absorb,4,12;self:resist,2,12
-dragon_form|ドラゴン|E|40|【リューキュウ】竜の姿になる。大きな力で空を飛ぶ。|particle:FIRE;aura:15,wings,1.5;self:strength,2,15;self:resist,1,15;fly:15
+dragon_form|ドラゴン|E|40|【リューキュウ】竜の姿になる。大きな力で空を飛ぶ。|particle:FIRE;self:strength,2,15;self:resist,1,15;fly:15;morph:dragon,15
 dragon_breath|竜の息|R|18|【リューキュウ】竜が火を吹く。前方を焼く。|particle:FIRE;hand:8,orb,0.6;wait:8;rep(4,2){ball:1.1,1.4,10,0.55,1.6,orb,0.9,4,0}
 shield_block|シールド|U|20|【クラスト】盾を作って守る。|particle:EARTH;aura:2,ring,1.5;wall:stone,5,3,12;self:resist,1,8
 bubble_burst|バブル|U|14|【バブルガール】泡で包んで浮かせる。|particle:WATER;aoe:6,0.0,t;mark:3,sphere,1.0;fx:levitate,0,3;stun:3
@@ -132,7 +132,7 @@ gentle_rebound|反発|R|15|【ジェントル】弾むものに触れて跳ね�
 love_boost|ラブ|R|35|【ラ・ブラバ】愛した相手の力を高める。仲間の力が上がる。|particle:LIGHT;aura:3,ring,4.0;allyfx:8,strength,1,20;allyfx:8,speed,1,20
 cremation|火葬|E|35|【荼毘】蒼い炎で焼き尽くす。前方の敵が焼け続ける。|particle:FIRE;hand:8,orb,0.5;wait:8;cone:10,0.6;rep(4,3){ball:1.0,1.6,10,0.6,2.0,orb,0.9,4,0};cone:10,0.8;ignite:12
 blue_flame|蒼炎|E|20|【荼毘】青く燃える炎の弾を撃つ。|particle:FIRE;hand:12,sphere,0.6;wait:12;ball:1.6,1.2,18,2.4,3.0,sphere,0.9,8,0
-toga_transform|変身|E|40|【トガ】血を取った相手に変身する。狙った敵の力を借りて血を吸う。|particle:BLOOD;target:6;tether:2,red;aura:2,spiral,1.0;copyfx;dmg:0.8;drain:1.0
+toga_transform|変身|E|40|【トガ】血を取った相手に変身する。狙った敵の力を借りて血を吸う。|particle:BLOOD;target:6;tether:2,red;aura:2,spiral,1.0;copyfx;dmg:0.8;drain:1.0;morph:toga,30
 twice_clones|分倍|R|40|【トゥワイス】触れたものを増やす。自分が増える。|particle:MAGIC;aura:2,ring,1.5;double:25
 overhaul|オーバーホール|E|30|【オーバーホール】触れて分解して直す。地面からトゲを出して敵を貫く。|particle:EARTH;hand:6,arc,0.6;wait:6;wave:12,4,2.4,2.0,0;wall:stone,5,2,6
 chronostasis|クロノスタシス|E|35|【クロノスタシス】周りの時間を遅くする。|particle:MAGIC;aura:2,ring,6.0;aoe:9,0.0,s;fx:slow,4,8;fx:weak,1,8
@@ -264,9 +264,9 @@ iron_muscle|剛筋|R|30|【ギガントマキア】筋肉を極めて硬くす�
 endurance|耐久|R|35|【ギガントマキア】動いた分を体力に変える。回復し続ける。|particle:BODY;aura:10,ring,0.7;self:regen,2,20;self:health,2,20
 pain_block|痛覚遮断|U|30|【ギガントマキア】痛みを感じなくなる。傷を受けても動き続ける。|particle:BODY;aura:12,ring,0.7;self:absorb,4,12;self:resist,1,12
 hood_jet|肩部のジェット機構|R|25|【フード】背中のジェットで高速飛行する。|particle:WIND;aura:8,chakra,0.3;fly:8;self:speed,2,8
-cow_form|牛|U|20|【カウレディ】牛に変身して突進する。|particle:BODY;aura:2,chakra,0.6;self:strength,1,12;dash:1.8;cone:3,1.6;kb:0.8
-eel_form|ウナギ|U|20|【鰻沢】ウナギに変身して泳ぐ。水中で速くなる。|particle:WATER;aura:5,spiral,0.8;self:dolphin,0,25;self:water,0,25;self:speed,1,25
-ape_king|大猿|R|30|【猿王】巨大な猿に変身する。力と守りが上がる。|particle:BODY;aura:20,human_rib,1.0;self:strength,3,20;self:resist,1,20
+cow_form|牛|U|20|【カウレディ】牛に変身して突進する。|particle:BODY;aura:2,chakra,0.6;self:strength,1,12;dash:1.8;cone:3,1.6;kb:0.8;morph:cow,12
+eel_form|ウナギ|U|20|【鰻沢】ウナギに変身して泳ぐ。水中で速くなる。|particle:WATER;aura:5,spiral,0.8;self:dolphin,0,25;self:water,0,25;self:speed,1,25;morph:eel,25
+ape_king|大猿|R|30|【猿王】巨大な猿に変身する。力と守りが上がる。|particle:BODY;self:strength,3,20;self:resist,1,20;morph:ape,20
 exless_beam|エクスレス光線|R|18|【エクスレス】右目から光線を撃つ。|particle:LIGHT;hand:8,orb,0.3;wait:8;ball:2.8,0.8,20,1.6,1.0,orb,0.4,0,0
 burning_hair|燃髪|U|14|【バーニン】頭の炎を投げたり武器にしたりする。|particle:FIRE;ball:1.6,0.6,18,1.5,1.0,orb,0.35,5,0
 plucked_hair|毟毛|U|12|【Mr.ブレイブ】抜いた髪を固くして武器にして斬る。|particle:BODY;rep(3,1){ball:2.0,0.5,8,0.6,0.3,orb,0.15,0,0}
