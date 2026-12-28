@@ -640,7 +640,7 @@ final class FxShapes {
                 }
                 g.flames(ps, age, 0.75F, 0x281040, 0.25F * fade);
             }
-            default -> { }
+            default -> g.impact(ps, e.kind(), age, s, e.getId() * 7919L);
         }
     }
 }
