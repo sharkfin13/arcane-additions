@@ -507,6 +507,7 @@ public class HeroHandler {
                     travelled[0] += speed;
                     if (blocked || !enemies(s2, cx.c, next, hitR + 0.6).isEmpty() || travelled[0] >= range) {
                         explode(cx, s2, next, boom, mult, p, el, ign, slowSecs);
+                        if (then.isEmpty() && (shape.equals("rasen") || shape.equals("vanish"))) HeroArts.impact(cx, s2, next, Math.max(0.6, size * 2));
                         HeroArts.after(cx, s2, next, then, boom, mult);
                         return true;
                     }
@@ -526,15 +527,39 @@ public class HeroHandler {
                 Ctx cx = x;
                 ParticleOptions p = pt;
                 FxModel fx = new FxModel();
+                boolean ball = shape.equals("rasen") || shape.equals("wakusei") || shape.equals("vanish");
+                double burst = Math.max(0.6, Math.min(2.2, shapeSize * 2.2));
+                if (ball && look.y < -0.45) { // aimed at the ground: slam it straight down
+                    BlockHitResult floor = sl.clip(new ClipContext(c.getEyePosition(), c.getEyePosition().add(look.scale(5)),
+                            ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, c));
+                    if (floor.getType() == HitResult.Type.BLOCK) {
+                        Vec3 at = floor.getLocation().add(0, 0.3, 0);
+                        HeroArts.impact(cx, sl, at, burst);
+                        for (LivingEntity t : enemies(sl, c, at, 1.6 + burst)) {
+                            damage(cx, t, mult);
+                            HeroArts.spin(sl, t);
+                            push(t, t.position().subtract(at).multiply(1, 0, 1).normalize().scale(kbv).add(0, 0.45, 0));
+                        }
+                        break;
+                    }
+                }
                 ANIMS.add(new Anim(sl.dimension(), s2 -> {
                     LivingEntity cc = cx.c;
-                    if (!cc.isAlive() || age[0] >= steps) return true;
+                    if (!cc.isAlive()) return true;
+                    Vec3 hand = handPos(cc);
+                    boolean wall = ball && s2.clip(new ClipContext(hand, hand.add(dir.scale(speed)), ClipContext.Block.COLLIDER,
+                            ClipContext.Fluid.NONE, cc)).getType() == HitResult.Type.BLOCK;
+                    if (age[0] >= steps || wall) { // nobody was hit: the ball still bursts where the run ends
+                        if (ball && done.isEmpty()) HeroArts.impact(cx, s2, hand, burst);
+                        return true;
+                    }
                     push(cc, new Vec3(dir.x * speed, 0.04, dir.z * speed));
                     cc.fallDistance = 0;
                     if (FxModel.has(shape)) { fx.draw(s2, shape, handPos(cc), shapeSize, dir, cx.e, null); age[0]++; }
                     else shape(s2, shape, handPos(cc), shapeSize, age[0]++, dir, p, cc);
                     for (LivingEntity t : enemies(s2, cc, cc.getBoundingBox().getCenter(), 1.8)) {
                         if (!done.add(t.getUUID())) continue;
+                        if (ball && done.size() == 1) HeroArts.impact(cx, s2, t.getBoundingBox().getCenter(), burst);
                         damage(cx, t, mult);
                         if (shape.equals("rasen") || shape.equals("wakusei") || shape.equals("vanish")) HeroArts.spin(s2, t);
                         Vec3 away = t.position().subtract(cc.position()).multiply(1, 0, 1);
