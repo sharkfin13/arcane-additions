@@ -646,6 +646,20 @@ public class FxRenderer extends EntityRenderer<FxEntity> {
         return r << 16 | g << 8 | b;
     }
 
+    /** The landing effects are plain geometry (FxImpact); this gives it a pen. */
+    void impact(PoseStack ps, String kind, float age, float s, long seed) {
+        bind(ps);
+        FxImpact.draw(new FxImpact.Pen() {
+            @Override
+            public void face(float[] p, int color) {
+                quad(p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8], p[9], p[10], p[11], color, 1F);
+            }
+
+            @Override
+            public void light(String tex, float y, float r, float spin, int color, float a, boolean flat) {}
+        }, kind, age, s, seed);
+    }
+
     private void bind(PoseStack ps) {
         pose = ps.last().pose();
         normal = ps.last().normal();
