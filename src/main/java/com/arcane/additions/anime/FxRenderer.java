@@ -23,7 +23,7 @@ public class FxRenderer extends EntityRenderer<FxEntity> {
     private static final ResourceLocation WHITE = new ResourceLocation(ArcaneAdditions.MODID, "textures/entity/fx_white.png");
 
     private static final java.util.Set<String> FLYING = java.util.Set.of("fireball", "lava", "waterfall", "shark", "crescent", "snake",
-            "missile", "claybird", "claybig", "needle", "inkbeast", "gust", "drill");
+            "missile", "claybird", "claybig", "needle", "inkbeast", "gust", "drill", "puppetblades", "weaponrain");
     private VertexConsumer vc;
     private Matrix4f pose;
     private Matrix3f normal;
