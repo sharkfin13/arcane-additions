@@ -245,6 +245,9 @@ public class FxRenderer extends EntityRenderer<FxEntity> {
             default -> extra(e, ps, age, s, c, fade);
         }
         ps.popPose();
+        FxGlow.draw(e, ps, buffers, age, fade);
+        FxShake.feel(e, age);
+        ps.popPose();
     }
 
     /** Sand, shadow, Gentle Fist and Eight Gates shapes. */
@@ -435,9 +438,6 @@ public class FxRenderer extends EntityRenderer<FxEntity> {
             }
             default -> FxShapes.draw(this, e, ps, age, s, c, fade);
         }
-        ps.popPose();
-        FxGlow.draw(e, ps, buffers, age, fade);
-        FxShake.feel(e, age);
     }
 
     void steam(PoseStack ps, java.util.Random r, float age, float s, int c, float a, int n) {
