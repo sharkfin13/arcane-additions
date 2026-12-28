@@ -23,7 +23,7 @@ rokudo_mode|六道仙人モード|L|80|【ナルト】六道の力をまとう�
 gudodama|求道玉|L|60|【ナルト】黒い求道玉で狙った場所を吹き飛ばす。|particle:DARK;hand:10,gudou,0.5;wait:10;ball:0.8,0.5,28,6.0,5.0,gudou,0.8,0,0,blast
 oiroke|お色気の術|C|15|【ナルト】色っぽい姿に化けて敵の気をそらす。周りの敵が戦意を失う。|particle:MAGIC;stay:0.6,smoke,1.0;aura:2,hearts,1.0;near:7;calm:5
 kyuubi_arm|九尾チャクラの腕|R|20|【ナルト】チャクラの腕を伸ばして敵をつかみ引き寄せる。|particle:FIRE;target:18;reach:2,chakraarm;wait:6;target:18;pull:1.2;dmg:1.5;stun:2
-shuriken_kage_bunshin|手裏剣影分身の術|R|14|【忍術】手裏剣を増やして連続で投げる。|particle:BODY;rep(5,2){ball:1.6,0.7,18,0.8,0.5,shuriken,0.4,0,0}
+shuriken_kage_bunshin|手裏剣影分身の術|R|14|【忍術】手裏剣を増やして連続で投げる。|particle:BODY;rep(5,2){ball:1.6,0.7,18,0.8,0.5,metalshuriken,0.4,0,0}
 uzumaki_barrage|うずまきナルト連弾|R|16|【ナルト】連続の蹴りと拳で攻める。|particle:BODY;rep(6,2){dashhit:2,0.8,0.2,fists,0.6}
 chidori|千鳥|R|14|【サスケ・カカシ】雷のチャクラを手に集めて突き刺す。|particle:ELEC;sfx:chidori,1.0,1.0;hand:16,chidori,0.7;wait:16;sfx:chidori,1.3,1.25;dashhit:7,3.5,1.0,chidori,0.6
 chidori_nagashi|千鳥流し|R|20|【サスケ】体から雷を流して周りを攻撃する。|particle:ELEC;aura:6,chidori,1.2;aoe:5,2.5,s;fx:slow,1,3
@@ -94,7 +94,7 @@ baika|倍化の術|U|20|【チョウジ・チョウチョウ】体を大きく�
 nikudan_sensha|肉弾戦車|R|20|【チョウジ】体を丸めて転がり突っ込む。|particle:BODY;dashhit:6,2.5,1.0,meatball,1.0
 gatsuuga|牙通牙|R|18|【キバ】回転して突進し敵にぶつかる。|particle:BODY;dashhit:6,2.5,0.7,drill,0.9
 kikaichuu|寄壊蟲|U|16|【シノ】蟲がチャクラを吸い取る。狙った敵が弱って遅くなる。|particle:POISON;target:12;mark:8,bugs,1.0;dmg:0.8;fx:weak,1,8;fx:slow,1,8;drain:0.5
-souryu|口寄せ・双昇龍|R|30|【テンテン】巻物から大量の武器を飛ばす。|particle:BODY;rep(6,2){ball:1.6,0.8,20,1.0,0.8,shuriken,0.5,0,0}
+souryu|口寄せ・双昇龍|R|30|【テンテン】巻物から大量の武器を飛ばす。|particle:BODY;rep(6,2){ball:1.6,0.8,20,1.0,0.8,weaponrain,0.5,0,0}
 ouka_shou|桜花衝|R|12|【サクラ】チャクラを込めた怪力の一撃。|particle:BODY;hand:6,air,0.3;wait:6;dashhit:2.5,4.0,1.6,crater,1.0
 hyakugou|百豪の術|E|40|【サクラ・綱手】溜めたチャクラで傷を治し力を上げる。|particle:BODY;aura:6,seal,1.0;heal:10;self:regen,2,20;self:resist,1,20
 shousen|掌仙術|U|20|【医療忍術】手からチャクラを流して傷を治す。自分と近くの仲間を治す。|particle:LIGHT;aura:2,healglow,1.0;heal:8;healall:4,6;cleanse
@@ -120,10 +120,10 @@ c2_ryu|起爆粘土C2・龍|R|22|【デイダラ】爆発する龍を飛ばす�
 c3|起爆粘土C3|E|30|【デイダラ】巨大な爆発を起こす。|particle:FIRE;hand:15,claybig,0.4;wait:15;ball:1.3,1.2,26,6.0,6.0,claybig,1.6,0,0,blast
 c4_karura|起爆粘土C4・カルラ|L|45|【デイダラ】巨大な分身を作り、見えないほど細かい爆弾にして辺り一帯に散らす。|particle:FIRE;stay:1.8,clayman,1.0;wait:30;stay:2,smoke,6.0;aoe:11,9.0,s;kb:1.5
 deidara_jibaku|自爆|L|50|【デイダラ】自分の体ごと大爆発を起こす。自分も大きく傷つく。|particle:FIRE;aura:2,suckin,1.0;wait:30;stay:2,dome,12.0;aoe:12,12.0,s;kb:3.0;hurtself:10
-hyakki_soen|赤秘技・百機の操演|L|40|【サソリ】百体の傀儡を操って毒の武器で攻め立てる。|particle:POISON;rep(10,2){ball:1.5,0.8,18,1.0,0.8,shuriken,0.5,0,0}
+hyakki_soen|赤秘技・百機の操演|L|40|【サソリ】百体の傀儡を操って毒の武器で攻め立てる。|particle:POISON;rep(10,2){ball:1.5,0.8,18,1.0,0.8,puppetblades,0.5,0,0}
 shishihyouketsu|呪術・死司憑血|R|25|【飛段】相手の血を取り込み、与えた傷が自分にも返る。|particle:BLOOD;target:12;stay:6,jashin,1.0;dmg:2.0;hurtself:2
 jigokuzuki|地怨虞|R|20|【カカズ】黒い触手で敵を捕まえて刺す。|particle:DARK;target:14;reach:5,threads;stun:5;dmg:1.5
-kami_shuriken|紙手裏剣|U|14|【小南】紙の手裏剣を連続で飛ばす。|particle:BODY;stay:1.5,swirlpaper,1.0;rep(4,2){ball:1.5,0.7,16,0.8,0.5,shuriken,0.4,0,0}
+kami_shuriken|紙手裏剣|U|14|【小南】紙の手裏剣を連続で飛ばす。|particle:BODY;stay:1.5,swirlpaper,1.0;rep(4,2){ball:1.5,0.7,16,0.8,0.5,papershuriken,0.4,0,0}
 senbon|千本|C|8|【白】千本を連続で飛ばす。|particle:BODY;rep(3,1){ball:1.8,0.6,16,0.6,0.5,needle,1.0,0,0}
 makyo_hyosho|氷遁・魔鏡氷晶|L|40|【白】氷の鏡で相手を囲んで凍らせる。|particle:ICE;stay:6,icemirrors,1.0;aoe:7,2.0,s;freeze:6
 kirigakure|霧隠れの術|R|20|【再不斬】濃い霧を出す。周りの敵が見えなくなり自分は身を隠す。|particle:WATER;stay:8,mist,9.0;aoe:10,0.0,s;fx:blind,0,8;fx:slow,0,8;self:speed,1,8;invis:6
