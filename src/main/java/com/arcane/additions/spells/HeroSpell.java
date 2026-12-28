@@ -82,7 +82,7 @@ public class HeroSpell extends AddonSpell {
     public AnimationHolder getCastFinishAnimation() {
         String m = motion();
         return m == null ? super.getCastFinishAnimation()
-                : new AnimationHolder(new ResourceLocation(ArcaneAdditions.MODID, m), true);
+                : new AnimationHolder(ArcaneAdditions.MODID + ":" + m, true);
     }
 
     @Override
