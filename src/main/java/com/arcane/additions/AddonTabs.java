@@ -69,6 +69,9 @@ public class AddonTabs {
         }
         if (current != SCROLLS.get()) return;
         event.accept(AddonEntities.MINOTAUR_EGG.get());
+        event.accept(AddonEntities.DRAGERION_EGG.get());
+        event.accept(AddonEntities.PIG_BOB_EGG.get());
+        event.accept(AddonEntities.MUSCLE_EGG.get());
         event.accept(AddonEntities.MOSS_GUARDIAN_EGG.get());
         event.accept(AddonEntities.AMETHYST_WITCH_EGG.get());
         event.accept(AddonItems.MINOTAUR_MEAT.get());

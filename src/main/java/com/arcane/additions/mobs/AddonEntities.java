@@ -33,6 +33,21 @@ public class AddonEntities {
                     .sized(1.7F, 3.0F).clientTrackingRange(10).fireImmune()
                     .build(ArcaneAdditions.MODID + ":labyrinth_minotaur"));
 
+    public static final RegistryObject<EntityType<DragerionBoss>> DRAGERION = ENTITIES.register("dragerion",
+            () -> EntityType.Builder.<DragerionBoss>of(DragerionBoss::new, MobCategory.MONSTER)
+                    .sized(3.5F, 4.5F).clientTrackingRange(10).fireImmune()
+                    .build(ArcaneAdditions.MODID + ":dragerion"));
+
+    public static final RegistryObject<EntityType<PigBobBoss>> PIG_BOB = ENTITIES.register("pig_bob",
+            () -> EntityType.Builder.<PigBobBoss>of(PigBobBoss::new, MobCategory.MONSTER)
+                    .sized(1.8F, 4.2F).clientTrackingRange(10).fireImmune()
+                    .build(ArcaneAdditions.MODID + ":pig_bob"));
+
+    public static final RegistryObject<EntityType<MuscleBoss>> MUSCLE = ENTITIES.register("weak_muscle",
+            () -> EntityType.Builder.<MuscleBoss>of(MuscleBoss::new, MobCategory.MONSTER)
+                    .sized(0.9F, 2.3F).clientTrackingRange(10).fireImmune()
+                    .build(ArcaneAdditions.MODID + ":weak_muscle"));
+
     public static final RegistryObject<EntityType<MossGuardian>> MOSS_GUARDIAN = ENTITIES.register("moss_guardian",
             () -> EntityType.Builder.<MossGuardian>of(MossGuardian::new, MobCategory.MONSTER)
                     .sized(0.9F, 2.5F).clientTrackingRange(8)
@@ -62,6 +77,15 @@ public class AddonEntities {
     public static final RegistryObject<Item> MINOTAUR_EGG = EGGS.register("labyrinth_minotaur_spawn_egg",
             () -> new ForgeSpawnEggItem(MINOTAUR, 0x5C3A28, 0xD9B44A, new Item.Properties()));
 
+    public static final RegistryObject<Item> DRAGERION_EGG = EGGS.register("dragerion_spawn_egg",
+            () -> new ForgeSpawnEggItem(DRAGERION, 0x3A2230, 0xC35CFF, new Item.Properties()));
+
+    public static final RegistryObject<Item> PIG_BOB_EGG = EGGS.register("pig_bob_spawn_egg",
+            () -> new ForgeSpawnEggItem(PIG_BOB, 0xE8A48C, 0xEABA3E, new Item.Properties()));
+
+    public static final RegistryObject<Item> MUSCLE_EGG = EGGS.register("weak_muscle_spawn_egg",
+            () -> new ForgeSpawnEggItem(MUSCLE, 0xC08864, 0x708454, new Item.Properties()));
+
     public static void register(IEventBus bus) {
         ENTITIES.register(bus);
         EGGS.register(bus);
@@ -72,6 +96,9 @@ public class AddonEntities {
         event.put(DOUBLE.get(), DoubleEntity.createAttributes().build());
         event.put(MINOTAUR.get(), LabyrinthMinotaur.createAttributes().build());
         event.put(MOSS_GUARDIAN.get(), MossGuardian.createAttributes().build());
+        event.put(DRAGERION.get(), DragerionBoss.createAttributes().build());
+        event.put(PIG_BOB.get(), PigBobBoss.createAttributes().build());
+        event.put(MUSCLE.get(), MuscleBoss.createAttributes().build());
         event.put(AMETHYST_WITCH.get(), AmethystWitch.createAttributesWithMagic().build());
     }
 
@@ -91,12 +118,32 @@ public class AddonEntities {
                     return true;
                 },
                 SpawnPlacementRegisterEvent.Operation.OR);
+        // the three big bosses are very rare: the Nether, the End and the deep dark (see the biome modifiers)
+        boss(event, DRAGERION.get(), DragerionBoss.class, 10);
+        boss(event, PIG_BOB.get(), PigBobBoss.class, 40);
+        boss(event, MUSCLE.get(), MuscleBoss.class, 60);
         // the Moss Guardian and the Amethyst Witch: ordinary monster rules (dark enough), but on the surface only
         // (open sky above, so never in caves); natural spawns only. Spawn eggs and /summon are not affected.
         event.register(MOSS_GUARDIAN.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 AddonEntities::surfaceMonster, SpawnPlacementRegisterEvent.Operation.OR);
         event.register(AMETHYST_WITCH.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 AddonEntities::surfaceMonster, SpawnPlacementRegisterEvent.Operation.OR);
+    }
+
+    /** One natural try in oneIn, and never with another of the same boss within 192 blocks. */
+    private static <T extends BossMob> void boss(SpawnPlacementRegisterEvent event, EntityType<T> boss, Class<T> kind, int oneIn) {
+        event.register(boss, SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                (type, level, reason, pos, random) -> {
+                    if (!net.minecraft.world.entity.monster.Monster.checkAnyLightMonsterSpawnRules(type, level, reason, pos, random)) {
+                        return false;
+                    }
+                    if (reason == MobSpawnType.NATURAL || reason == MobSpawnType.CHUNK_GENERATION) {
+                        if (random.nextInt(oneIn) != 0) return false;
+                        return level.getEntitiesOfClass(kind, new AABB(pos).inflate(192)).isEmpty();
+                    }
+                    return true;
+                },
+                SpawnPlacementRegisterEvent.Operation.OR);
     }
 
     private static boolean surfaceMonster(EntityType<? extends Mob> type, net.minecraft.world.level.ServerLevelAccessor level,

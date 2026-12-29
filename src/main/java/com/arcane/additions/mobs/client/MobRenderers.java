@@ -34,6 +34,9 @@ public class MobRenderers {
         event.registerEntityRenderer(AddonEntities.DOUBLE.get(), DoubleRenderer::new);
         event.registerEntityRenderer(AddonEntities.FX.get(), com.arcane.additions.anime.FxRenderer::new);
         event.registerEntityRenderer(AddonEntities.MINOTAUR.get(), MinotaurRenderer::new);
+        event.registerEntityRenderer(AddonEntities.DRAGERION.get(), ctx -> new BossRenderer<>(ctx, "dragerion", 1.6F, 2.4F));
+        event.registerEntityRenderer(AddonEntities.PIG_BOB.get(), ctx -> new BossRenderer<>(ctx, "pig_bob", 1.45F, 1.3F));
+        event.registerEntityRenderer(AddonEntities.MUSCLE.get(), ctx -> new BossRenderer<>(ctx, "weak_muscle", 1.1F, 0.7F));
         event.registerEntityRenderer(AddonEntities.MOSS_GUARDIAN.get(), ctx -> new FormMobRenderer<MossGuardian>(ctx,
                 FormLayers.GOLEM, "form_golem", 1.0F, 0.6F));
         event.registerEntityRenderer(AddonEntities.AMETHYST_WITCH.get(), ctx -> new FormMobRenderer<AmethystWitch>(ctx,
