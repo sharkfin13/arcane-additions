@@ -49,14 +49,14 @@ import java.util.List;
 
 /**
  * What the three big bosses share: the boss bar, an attack state that is synced to the client (the model moves from it),
- * delayed warning circles on the ground, and their strength. A boss is worth EFFECTIVE_HEALTH, ten Labyrinth Minotaurs:
+ * delayed warning circles on the ground, and their strength. A boss is worth EFFECTIVE_HEALTH, twenty Labyrinth Minotaurs:
  * vanilla caps the max health attribute at 1024, so incoming damage is scaled down to match instead. No attack breaks
  * blocks, only players, their pets and whatever it is fighting are hit, and a boss that is left alone recovers
  * completely (nothing carries over to the next fight).
  */
 public abstract class BossMob extends Monster implements GeoEntity {
     public static final int IDLE = 0;
-    public static final float EFFECTIVE_HEALTH = 32000.0F;
+    public static final float EFFECTIVE_HEALTH = 64000.0F;
     public static final double DAMAGE = 1400.0;
     private static final int FORGET = 600;
 
