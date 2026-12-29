@@ -35,7 +35,7 @@ public class AddonEntities {
 
     public static final RegistryObject<EntityType<DragerionBoss>> DRAGERION = ENTITIES.register("dragerion",
             () -> EntityType.Builder.<DragerionBoss>of(DragerionBoss::new, MobCategory.MONSTER)
-                    .sized(4.4F, 5.8F).clientTrackingRange(10).fireImmune()
+                    .sized(5.5F, 8.0F).clientTrackingRange(10).fireImmune()
                     .build(ArcaneAdditions.MODID + ":dragerion"));
 
     public static final RegistryObject<EntityType<PigBobBoss>> PIG_BOB = ENTITIES.register("pig_bob",
