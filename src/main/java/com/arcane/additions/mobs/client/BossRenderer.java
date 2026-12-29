@@ -3,7 +3,11 @@ package com.arcane.additions.mobs.client;
 import com.arcane.additions.ArcaneAdditions;
 import com.arcane.additions.mobs.BossMob;
 import com.arcane.additions.mobs.MuscleBoss;
+import com.arcane.additions.compat.EpicFightHooks;
+import com.arcane.additions.compat.epicfight.EfClient;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
@@ -16,6 +20,14 @@ public class BossRenderer<T extends BossMob> extends GeoEntityRenderer<T> {
         this.withScale(scale);
         this.addRenderLayer(new GlowLayer<>(this,
                 new ResourceLocation(ArcaneAdditions.MODID, "textures/entity/" + name + "_glow.png")));
+    }
+
+    /** With Epic Fight its jointed skeleton and keyframe animations take over. */
+    @Override
+    public void render(T entity, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource buffer,
+                       int packedLight) {
+        if (EpicFightHooks.loaded() && EfClient.render(entity, this, poseStack, buffer, packedLight, partialTick)) return;
+        super.render(entity, entityYaw, partialTick, poseStack, buffer, packedLight);
     }
 
     /** The shy man wears his name over his head until the fight starts. */

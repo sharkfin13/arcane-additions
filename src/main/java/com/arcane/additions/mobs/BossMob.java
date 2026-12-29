@@ -1,5 +1,6 @@
 package com.arcane.additions.mobs;
 
+import com.arcane.additions.compat.EpicFightHooks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -148,6 +149,7 @@ public abstract class BossMob extends Monster implements GeoEntity {
         this.entityData.set(ACTION, action);
         this.entityData.set(ACTION_TICKS, 0);
         this.getNavigation().stop();
+        EpicFightHooks.bossAction(this, action);
     }
 
     protected void finish(int rest) {

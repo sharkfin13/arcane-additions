@@ -23,7 +23,7 @@ import virtuoel.pehkui.api.ScaleTypes;
  * someone comes right up to him, and apologises while he does. Below half health he stops holding back.
  */
 public class MuscleBoss extends BossMob {
-    public static final int SORRY = 1, FLURRY = 2, LEAP = 3, CLAP = 4;
+    public static final int SORRY = 1, FLURRY = 2, LEAP = 3, CLAP = 4, LAND = 5;
     private static final float ANGRY_SCALE = 1.7F;
     private int last;
 
@@ -131,8 +131,11 @@ public class MuscleBoss extends BossMob {
                     this.hasImpulse = true;
                 } else if (t > 20 && (this.onGround() || t > 60)) {
                     burst(this.position(), 6.0, damage(1.0F), 1.5, 0.8);
-                    finish(30);
+                    start(LAND);
                 }
+            }
+            case LAND -> {
+                if (t >= 16) finish(20);
             }
             case CLAP -> {
                 if (target != null && t < 18) face(target.position(), 25.0F);

@@ -9,6 +9,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -28,6 +29,21 @@ public final class EfClient {
     public static final Meshes.MeshAccessor<SkinnedMesh> MINOTAUR_MESH = Meshes.MeshAccessor.create(
             ArcaneAdditions.MODID, "entity/labyrinth_minotaur", loader -> loader.loadSkinnedMesh(SkinnedMesh::new));
 
+    public static final Meshes.MeshAccessor<SkinnedMesh> DRAGERION_MESH = mesh("dragerion");
+    public static final Meshes.MeshAccessor<SkinnedMesh> PIG_BOB_MESH = mesh("pig_bob");
+    public static final Meshes.MeshAccessor<SkinnedMesh> MUSCLE_MESH = mesh("weak_muscle");
+
+    private static Meshes.MeshAccessor<SkinnedMesh> mesh(String name) {
+        return Meshes.MeshAccessor.create(ArcaneAdditions.MODID, "entity/" + name,
+                loader -> loader.loadSkinnedMesh(SkinnedMesh::new));
+    }
+
+    private static void boss(PatchedRenderersEvent.Add event, EntityType<?> type, Meshes.MeshAccessor<SkinnedMesh> mesh,
+                             String name) {
+        event.addPatchedEntityRenderer(type, t -> new MobRenderer(mesh,
+                new ResourceLocation(ArcaneAdditions.MODID, "textures/entity/" + name + "_glow.png")));
+    }
+
     private EfClient() {
     }
 
@@ -38,6 +54,9 @@ public final class EfClient {
     private static void addRenderers(PatchedRenderersEvent.Add event) {
         event.addPatchedEntityRenderer(AddonEntities.MINOTAUR.get(), type -> new MobRenderer(MINOTAUR_MESH,
                 new ResourceLocation(ArcaneAdditions.MODID, "textures/entity/labyrinth_minotaur_glow.png")));
+        boss(event, AddonEntities.DRAGERION.get(), DRAGERION_MESH, "dragerion");
+        boss(event, AddonEntities.PIG_BOB.get(), PIG_BOB_MESH, "pig_bob");
+        boss(event, AddonEntities.MUSCLE.get(), MUSCLE_MESH, "weak_muscle");
     }
 
     /**

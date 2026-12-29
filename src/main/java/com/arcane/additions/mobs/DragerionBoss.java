@@ -16,7 +16,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Supernova Dragerion, the boss of the Nether: bite, breath, falling stars, wing gust, leap and the supernova. */
 public class DragerionBoss extends BossMob {
-    public static final int BITE = 1, BREATH = 2, METEOR = 3, GUST = 4, LEAP = 5, NOVA = 6;
+    public static final int BITE = 1, BREATH = 2, METEOR = 3, GUST = 4, LEAP = 5, NOVA = 6, LAND = 7;
     private int novaCooldown = 100;
     private int last;
 
@@ -131,8 +131,11 @@ public class DragerionBoss extends BossMob {
                     this.playSound(SoundEvents.ENDER_DRAGON_FLAP, 3.0F, 0.8F);
                 } else if (t > 18 && (this.onGround() || t > 60)) {
                     burst(this.position(), 9.0, damage(1.0F), 1.6, 0.8);
-                    finish(35);
+                    start(LAND);
                 }
+            }
+            case LAND -> {
+                if (t >= 16) finish(25);
             }
             case NOVA -> {
                 if (t == 1) this.playSound(SoundEvents.WITHER_SPAWN, 3.0F, 1.2F);
