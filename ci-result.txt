@@ -1,4 +1,4 @@
-result: failure
-commit: e6e97ec58595033b2328c5b5ff424071fbcbc152
-run: https://github.com/sharkfin13/arcane-additions/actions/runs/52477917947
-BUILD FAILED in 18s
+result: success
+commit: 38a12d59bac25716bf99e4b1ce6dd5a570d1d679
+run: https://github.com/sharkfin13/arcane-additions/actions/runs/52478102361
+BUILD SUCCESSFUL in 5m 11s
