@@ -631,20 +631,12 @@ def write(path, obj):
         json.dump(obj, f, ensure_ascii=False, indent=1)
 
 
-def drop(item, lo, hi):
-    return {'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': item, 'functions': [
-        {'function': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': lo, 'max': hi}},
-        {'function': 'minecraft:looting_enchant', 'count': {'min': 0, 'max': 1}}]}]}
+# every boss drops exactly this many arcane essence
+ESSENCE = 30
+LOOT = {'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': 'irons_spellbooks:arcane_essence',
+        'functions': [{'function': 'minecraft:set_count', 'count': ESSENCE}]}]}
 
 
-LOOT = {
-    'dragerion': [('minecraft:nether_star', 1, 2), ('minecraft:netherite_ingot', 3, 6), ('irons_spellbooks:legendary_ink', 2, 4),
-                  ('irons_spellbooks:arcane_essence', 16, 32)],
-    'pig_bob': [('minecraft:netherite_ingot', 4, 8), ('minecraft:enchanted_golden_apple', 2, 4), ('minecraft:gold_block', 8, 16),
-                ('irons_spellbooks:legendary_ink', 2, 4)],
-    'weak_muscle': [('minecraft:echo_shard', 6, 12), ('minecraft:diamond', 12, 24), ('minecraft:cooked_beef', 32, 64),
-                    ('irons_spellbooks:legendary_ink', 2, 4)],
-}
 BIOMES = {
     'dragerion': ['minecraft:nether_wastes', 'minecraft:crimson_forest', 'minecraft:soul_sand_valley', 'minecraft:basalt_deltas'],
     'pig_bob': ['minecraft:the_end', 'minecraft:end_midlands', 'minecraft:end_highlands'],
@@ -675,7 +667,7 @@ def main():
         write(ROOT + 'animations/%s.animation.json' % name,
               {'format_version': '1.8.0', 'animations': {'blank': {'loop': True, 'animation_length': 1}}})
         write(ROOT + 'models/item/%s_spawn_egg.json' % name, {'parent': 'minecraft:item/template_spawn_egg'})
-        write(DATA + 'loot_tables/entities/%s.json' % name, {'type': 'minecraft:entity', 'pools': [drop(*d) for d in LOOT[name]]})
+        write(DATA + 'loot_tables/entities/%s.json' % name, {'type': 'minecraft:entity', 'pools': [LOOT]})
         write(DATA + 'forge/biome_modifier/%s_spawns.json' % name, {'type': 'forge:add_spawns', 'biomes': BIOMES[name],
               'spawners': {'type': 'arcane_additions:' + name, 'weight': 1, 'minCount': 1, 'maxCount': 1}})
     for lang, i in (('ja_jp', 0), ('en_us', 1)):
