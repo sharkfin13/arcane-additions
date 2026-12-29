@@ -247,155 +247,153 @@ RED = (128, 24, 36)
 def dragerion():
     m = Model()
     m.bone('root', (0, 0, 0))
-    m.bone('body', (0, 25, 4))
-    m.bone('head', (0, 38, -14), 'body')
-    m.bone('jaw', (0, 37, -16), 'head')
+    m.bone('body', (0, 27, 4))
+    m.bone('neck', (0, 37, -10), 'body')
+    m.bone('head', (0, 58, -26), 'neck')
+    m.bone('jaw', (0, 57, -28), 'head')
     for s, side in ((-1, 'r'), (1, 'l')):
-        m.bone('arm_' + side, (15 * s, 30, -6))
-        m.bone('leg_' + side, (12 * s, 22, 14))
-        m.bone('wing_' + side, (12 * s, 36, 0), 'body')
-    m.bone('tail', (0, 24, 22), 'body')
-    m.bone('tail2', (0, 19, 38), 'tail')
+        m.bone('arm_' + side, (13 * s, 29, -6))
+        m.bone('leg_' + side, (12 * s, 26, 14))
+        m.bone('wing_' + side, (9 * s, 40, -2), 'body')
+    m.bone('tail', (0, 27, 22), 'body')
+    m.bone('tail2', (0, 21, 37), 'tail')
 
     def X(s, x0, w):  # mirror a span of x
         return x0 if s > 0 else -x0 - w
 
     veins = cracks((150, 30, 46), 0.2)
-    rim = trim((92, 66, 112))  # the edge of the obsidian armour plates
+    rim = trim((92, 66, 112))
+    plates = None
 
-    def spike(bone, x, y, z, w, h, d):
-        """A thick dark crystal with a narrower glowing point."""
-        m.box(bone, x, y, z, w, h, d, OBS, cracks(PURPLE, 0.2, True))
-        m.box(bone, x + 0.5, y + h, z + 0.5, w - 1, max(3, h // 2), d - 1, OBS, cracks(PURPLE, 0.8, True))
+    def fin(bone, y, z, h, d=5):
+        """One blade of the crest along the spine, leaning back."""
+        a, b = max(2, h // 2), max(2, h // 3)
+        m.box(bone, -1.5, y, z, 3, a, d, OBS, cracks(PURPLE, 0.25, True))
+        m.box(bone, -1, y + a, z + 1.5, 2, b, d - 1, OBS, cracks(PURPLE, 0.6, True))
+        m.box(bone, -0.5, y + a + b, z + 3, 1, max(2, h - a - b), 2, PURPLE, glow=True)
 
-    # a deep, wide trunk with a heavy chest
-    m.box('body', -13, 15, -11, 26, 23, 20, HIDE, veins)
-    m.box('body', -11, 12, -13, 22, 22, 3, BELLY)
-    m.box('body', -8, 30, -14, 16, 6, 2, OBS, rim)  # breastplate
-    m.box('body', -3, 29, -15, 6, 8, 2, (70, 40, 108), trim((214, 190, 148)))
-    m.box('body', -1, 31, -15.5, 2, 4, 1, PURPLE, glow=True)
-    m.box('body', -11, 14, 8, 22, 20, 17, HIDE2, veins)
-    m.box('body', -9, 29, -18, 18, 15, 12, HIDE, veins)  # bull neck
-    for z, y in ((-16, 43), (-11, 43)):
-        m.box('body', -10, y, z, 20, 3, 4, OBS, rim)
-    # back armour and two rows of great spikes
-    for z, y in ((-8, 37), (-1, 37), (8, 33), (16, 33)):
-        m.box('body', -10 if z < 8 else -9, y, z, 20 if z < 8 else 18, 3, 6, OBS, rim)
-    for z, y, h in ((-7, 40, 8), (0, 40, 11), (9, 36, 10), (17, 36, 7)):
-        for x in (-9, 4):
-            spike('body', x, y, z, 5, h, 4)
-    for z, y in ((-4, 39), (4, 39), (13, 35), (21, 35)):
-        m.box('body', -2, y, z, 4, 6, 4, BONE)
-    for s in (1, -1):  # huge shoulder guards, bristling
-        m.box('body', X(s, 11, 11), 30, -13, 11, 12, 15, OBS, rim)
-        m.box('body', X(s, 13, 8), 42, -10, 8, 3, 10, OBS, cracks((160, 32, 48), 0.45))
-        spike('body', X(s, 17, 4), 45, -9, 4, 8, 4)
-        spike('body', X(s, 13, 4), 45, -3, 4, 6, 4)
-        m.box('body', X(s, 22, 4), 34, -10, 4, 4, 4, BONE)
-        m.box('body', X(s, 26, 3), 36, -9, 3, 3, 3, (236, 218, 180))
-        m.box('body', X(s, 22, 4), 33, -2, 4, 4, 4, BONE)
+    # deep chest, narrower hips
+    m.box('body', -11, 21, -13, 22, 20, 19, HIDE, veins)
+    m.box('body', -8, 18, -15, 16, 19, 3, BELLY, plates)
+    m.box('body', -7, 19, -12, 14, 3, 18, BELLY, plates)
+    m.box('body', -9, 21, 6, 18, 16, 10, HIDE2, veins)
+    m.box('body', -8, 20, 16, 16, 15, 8, HIDE, veins)
+    for y, z, h in ((41, -7, 11), (41, 0, 13), (37, 8, 11), (35, 17, 9)):
+        fin('body', y, z, h, 6)
+    for s in (1, -1):  # shoulders with a spike
+        m.box('body', X(s, 8, 7), 33, -11, 7, 10, 13, HIDE2, veins)
+        m.box('body', X(s, 9, 5), 43, -9, 5, 2, 9, OBS, rim)
+        m.box('body', X(s, 11, 3), 45, -6, 3, 6, 4, BONE)
+        m.box('body', X(s, 12, 2), 51, -4, 2, 4, 3, (236, 218, 180))
 
-    # head: broad, with a heavy brow and a blunt muzzle
-    m.box('head', -10, 36, -28, 20, 15, 16, HIDE, veins)
-    m.box('head', -8, 35, -38, 16, 8, 10, (98, 64, 76))
-    m.box('head', -6, 43, -37, 12, 1, 8, OBS, rim)  # nose armour
-    m.box('head', -1.5, 44, -37, 3, 2, 3, BONE)
-    m.box('head', -1, 46, -36.5, 2, 2, 2, (236, 218, 180))
-    for x in (-7, 4):
-        m.box('head', x, 41, -39, 3, 3, 2, HIDE2)  # nostrils
-    for x in (-7.5, -4, -0.5, 3, 5.5):
-        m.box('head', x, 31, -37.5, 2, 4, 3, BONE, noise=0.05)
-    for s in (1, -1):
-        for z in (-33, -29):
-            m.box('head', X(s, 6, 2), 32, z, 2, 3, 2, BONE, noise=0.05)
-    # in a geo file +X is on the viewer's right when the mob faces them
-    m.box('head', -9, 45.5, -29.2, 5, 4, 1, (255, 208, 40), eye_glare, noise=0.02)
-    m.box('head', -11, 50, -31, 10, 3, 4, OBS, rim)
-    m.box('head', 1.5, 44, -30, 8, 8, 2, (242, 240, 234), eye_round, noise=0.015)
-    m.box('head', 1, 52, -30, 10, 2, 3, OBS, rim)
-    for s in (1, -1):  # thick horns sweeping up, out and forward, and cheek tusks
-        m.box('head', X(s, 5, 6), 50, -22, 6, 5, 7, BONE)
-        m.box('head', X(s, 9, 5), 53, -18, 5, 7, 6, BONE)
-        m.box('head', X(s, 12, 4), 58, -17, 4, 7, 5, BONE)
-        m.box('head', X(s, 14, 3), 64, -19, 3, 6, 3, (236, 218, 180))
-        m.box('head', X(s, 10, 6), 43, -19, 6, 5, 5, BONE)
-        m.box('head', X(s, 15, 5), 44, -22, 5, 4, 4, BONE)
-        m.box('head', X(s, 18, 3), 45, -26, 3, 3, 5, (236, 218, 180))
-        m.box('head', X(s, 10, 4), 37, -21, 4, 3, 4, BONE)
-        m.box('head', X(s, 13, 3), 37, -22, 3, 2, 3, (236, 218, 180))
-    for x, h in ((-2, 8), (-7, 5), (3, 5)):
-        spike('head', x, 51, -19, 4, h, 4)
+    # a long neck rising in an S, pale plates down the throat
+    for x, y, z, w, h, d in ((-8, 32, -20, 16, 15, 11), (-7, 40, -25, 14, 14, 10), (-6, 49, -29, 12, 13, 10)):
+        m.box('neck', x, y, z, w, h, d, HIDE, veins)
+        m.box('neck', x + 2, y - 1, z - 2, w - 4, h - 2, 2, BELLY, plates)
+    for y, z, h in ((47, -15, 9), (54, -21, 8), (62, -26, 7)):
+        fin('neck', y, z, h)
+
+    # skull, long muzzle
+    m.box('head', -8, 55, -38, 16, 12, 14, HIDE, veins)
+    m.box('head', -6, 56, -47, 12, 7, 9, (98, 64, 76))
+    m.box('head', -5, 56, -54, 10, 6, 7, (98, 64, 76))
+    m.box('head', -2, 63, -46, 4, 2, 8, OBS, rim)
+    m.box('head', -1, 62, -53, 2, 3, 3, BONE)
+    for x in (-4.5, 2.5):
+        m.box('head', x, 60, -55, 2, 2, 2, HIDE2)  # nostrils
+    for z in (-53, -49, -45, -41):
+        half = 5 if z < -47 else 6
+        for x in (-half, half - 2):
+            m.box('head', x, 52.5 if z < -50 else 53, z, 2, 4, 2, BONE, noise=0.05)
+    for x in (-3.5, 1.5):
+        m.box('head', x, 53, -54.3, 2, 3, 2, BONE, noise=0.05)
+    # the two eyes that do not match (+X in a geo file is on the viewer's right)
+    m.box('head', -8.5, 63, -38.8, 5, 4, 1, (255, 208, 40), eye_glare, noise=0.02)
+    m.box('head', -10, 66.5, -40, 9, 3, 4, OBS, rim)
+    m.box('head', 1.5, 61.5, -39.6, 8, 8, 2, (242, 240, 234), eye_round, noise=0.015)
+    m.box('head', 1, 69.5, -40, 9, 2, 3, OBS, rim)
+    for s in (1, -1):  # long horns swept back, frills at the jaw
+        m.box('head', X(s, 4, 5), 65, -31, 5, 5, 9, BONE)
+        m.box('head', X(s, 6, 4), 68, -24, 4, 4, 9, BONE)
+        m.box('head', X(s, 8, 3), 71, -17, 3, 3, 9, BONE)
+        m.box('head', X(s, 9, 2), 74, -10, 2, 3, 8, (236, 218, 180))
+        m.box('head', X(s, 10, 2), 77, -4, 2, 3, 5, (236, 218, 180))
+        m.box('head', X(s, 8, 4), 58, -28, 4, 3, 8, BONE)
+        m.box('head', X(s, 10, 3), 59, -22, 3, 2, 7, (236, 218, 180))
+        m.box('head', X(s, 8, 3), 54, -29, 3, 2, 6, BONE)
 
     mouth = lambda f, x, y, w, h, seed: ((176, 78, 104) if abs(x - w / 2) < w * 0.28 else (128, 50, 74)) if f == 'U' else None
-    m.box('jaw', -9, 25, -37, 18, 6, 22, (92, 58, 66), mouth)
-    m.box('jaw', -7, 23, -34, 14, 2, 16, OBS, rim)
-    for x in (-8.5, -5, -1.5, 2, 6):
-        m.box('jaw', x, 31, -36.5, 2, 4, 2, BONE, noise=0.05)
-    for s in (1, -1):
-        for z in (-31, -26):
-            m.box('jaw', X(s, 7, 2), 31, z, 2, 3, 2, BONE, noise=0.05)
-        m.box('jaw', X(s, 7, 2), 20, -33, 2, 5, 2, BONE, noise=0.05)  # chin spikes
-    for x, h, y in ((-6, 8, 15), (3, 6, 17), (7, 4, 19)):  # purple drool
-        m.box('jaw', x, y, -37.4, 1, h, 1, PURPLE, noise=0.05, glow=True)
-        m.box('jaw', x, y - 3, -37.4, 1, 1, 1, PURPLE, noise=0.05, glow=True)
+    m.box('jaw', -6, 49, -40, 12, 4, 14, (92, 58, 66), mouth)
+    m.box('jaw', -4.5, 49, -52, 9, 3, 12, (92, 58, 66), mouth)
+    for z in (-51, -47, -43, -39):
+        half = 4.5 if z < -40 else 6
+        for x in (-half, half - 2):
+            m.box('jaw', x, 52 if z < -40 else 53, z, 2, 3, 2, BONE, noise=0.05)
+    m.box('jaw', -2, 46, -50, 4, 3, 3, BONE, noise=0.05)  # chin horn
+    for x, h, y in ((-4, 9, 39), (2, 6, 42), (4, 4, 45)):  # purple drool
+        m.box('jaw', x, y, -51.5, 1, h, 1, PURPLE, noise=0.05, glow=True)
+        m.box('jaw', x, y - 3, -51.5, 1, 1, 1, PURPLE, noise=0.05, glow=True)
 
     for s, side in ((-1, 'r'), (1, 'l')):
         arm, leg, wing = 'arm_' + side, 'leg_' + side, 'wing_' + side
-        m.box(arm, X(s, 12, 13), 17, -13, 13, 17, 14, HIDE, veins)
-        m.box(arm, X(s, 13, 11), 4, -13, 11, 14, 11, HIDE2, veins)
-        m.box(arm, X(s, 12, 13), 6, -15, 13, 8, 3, OBS, rim)  # forearm guard
-        m.box(arm, X(s, 11, 15), 0, -20, 15, 5, 17, HIDE)
+        # front leg: thick above, lean forearm, a spread claw
+        m.box(arm, X(s, 10, 10), 18, -12, 10, 16, 11, HIDE, veins)
+        m.box(arm, X(s, 12, 7), 9, -10, 7, 11, 8, HIDE2, veins)
+        m.box(arm, X(s, 12, 7), 3, -13, 7, 8, 8, HIDE, veins)
+        m.box(arm, X(s, 10, 11), 0, -17, 11, 4, 11, HIDE)
         for k in range(3):
-            m.box(arm, X(s, 11 + k * 5 + 0.5, 4), 0, -26, 4, 4, 7, BONE, noise=0.05)
-            m.box(arm, X(s, 11 + k * 5 + 1.5, 2), 0, -29, 2, 2, 3, (236, 218, 180), noise=0.05)
-        spike(arm, X(s, 24, 4), 18, -9, 4, 7, 5)
-        m.box(arm, X(s, 24, 4), 12, -5, 4, 3, 3, BONE)
-
-        m.box(leg, X(s, 8, 12), 13, 7, 12, 16, 15, HIDE, veins)
-        m.box(leg, X(s, 10, 9), 4, 13, 9, 10, 9, HIDE2)
-        m.box(leg, X(s, 9, 11), 14, 5, 11, 9, 3, OBS, rim)  # knee guard
-        m.box(leg, X(s, 7, 14), 0, 6, 14, 5, 17, HIDE)
+            m.box(arm, X(s, 10 + k * 4, 3), 0, -22, 3, 3, 6, BONE, noise=0.05)
+            m.box(arm, X(s, 10 + k * 4 + 0.5, 2), 0, -25, 2, 2, 3, (236, 218, 180), noise=0.05)
+        m.box(arm, X(s, 17, 3), 16, -3, 3, 4, 6, BONE)
+        # hind leg: big haunch, the shin angled back, the foot forward
+        m.box(leg, X(s, 8, 11), 16, 6, 11, 18, 16, HIDE, veins)
+        m.box(leg, X(s, 10, 8), 9, 14, 8, 10, 10, HIDE2, veins)
+        m.box(leg, X(s, 10, 8), 3, 17, 8, 8, 8, HIDE2)
+        m.box(leg, X(s, 9, 10), 0, 9, 10, 4, 16, HIDE)
         for k in range(3):
-            m.box(leg, X(s, 7 + k * 5 + 0.5, 3), 0, 1, 3, 3, 5, BONE, noise=0.05)
-        spike(leg, X(s, 19, 4), 20, 12, 4, 6, 5)
+            m.box(leg, X(s, 9 + k * 4, 2), 0, 4, 2, 3, 5, BONE, noise=0.05)
+        m.box(leg, X(s, 17, 3), 26, 19, 3, 4, 6, BONE)
 
-        # wing: a thick leading bone rising to the thumb and falling to the tip, skin with a ragged lower edge
-        top = [40, 45, 49, 53, 57, 60, 60, 58, 56, 53, 50, 46, 42, 39]
-        low = [26, 24, 30, 22, 17, 28, 32, 21, 18, 30, 33, 27, 24, 31]
+        # wing: the arm climbs to a high wrist, three long fingers fan out from it, skin scalloped between them
+        top = [44, 49, 55, 61, 67, 73, 78, 81, 79, 77, 74, 71, 67, 63, 58, 53, 47]
+        low = [32, 30, 34, 37, 33, 27, 18, 40, 45, 34, 26, 40, 46, 40, 32, 43, 44]
         for k, (t, b) in enumerate(zip(top, low)):
-            x = X(s, 12 + k * 4, 4)
-            m.box(wing, x, t - 5, -2.5, 4, 5, 5, HIDE2, veins)
+            x = X(s, 9 + k * 4, 4)
+            thick = 6 if k < 8 else 4
+            m.box(wing, x, t - thick, -thick / 2 - 0.5, 4, thick, thick, HIDE2, veins)
 
             def skin(f, x, y, w, h, seed, k=k):
+                r = ellipse(x + (vnoise(x * 1.7, y * 1.7, seed) - 0.5) * 2.0, y, 2.0, h * (0.3 + 0.4 * (k % 2)), 2.6 if k % 3 == 0 else 1.7, 4.0 if k % 3 == 0 else 2.6)
                 if k % 3 == 2:
                     return None
-                r = ellipse(x + (vnoise(x * 1.7, y * 1.7, seed) - 0.5) * 1.8, y, 2.0, 6.0 + (k * 5) % 9, 2.4 if k % 3 == 0 else 1.6, 3.0 if k % 3 == 0 else 2.0)
                 if r < 0.55:
                     return ('glow', (222, 122, 255))
                 if r < 1.0:
                     return ('glow', (172, 74, 214))
                 return (132, 62, 128) if r < 1.7 else None
-            m.box(wing, x, b, -0.5, 4, t - 5 - b, 1, MEMB, skin, noise=0.08)
-            if k % 2 == 1:
-                m.box(wing, X(s, 12 + k * 4 + 1, 2), t, -1, 2, 3, 2, BONE)  # studs along the leading edge
-        for k in (4, 8, 12):
-            x = X(s, 12 + k * 4 + 1, 2)
-            m.box(wing, x, low[k] - 1, -1.5, 2, top[k] - low[k], 3, OBS)
+            m.box(wing, x, b, -0.5, 4, t - thick - b, 1, MEMB, skin, noise=0.08)
+        for k in (6, 10, 14):  # the fingers
+            x = X(s, 9 + k * 4 + 1, 2)
+            m.box(wing, x, low[k] - 1, -1.5, 2, top[k] - low[k] - 3, 3, OBS, rim)
             m.box(wing, x, low[k] - 6, -1.5, 2, 5, 3, BONE, noise=0.05)
-        m.box(wing, X(s, 33, 5), 60, -2.5, 5, 7, 5, BONE)
-        m.box(wing, X(s, 36, 4), 66, -2, 4, 5, 4, (236, 218, 180))
-        m.box(wing, X(s, 68, 7), 35, -2, 7, 4, 4, BONE)
+        m.box(wing, X(s, 37, 5), 81, -3, 5, 6, 5, BONE)  # the thumb claw at the wrist
+        m.box(wing, X(s, 39, 4), 87, -2.5, 4, 5, 4, BONE)
+        m.box(wing, X(s, 38, 3), 90, -2, 3, 4, 3, (236, 218, 180))
+        m.box(wing, X(s, 77, 7), 44, -2, 7, 3, 3, BONE)
 
-    m.box('tail', -9, 16, 24, 18, 16, 16, HIDE, veins)
-    m.box('tail2', -7, 13, 38, 14, 12, 15, HIDE2, veins)
-    m.box('tail2', -5, 12, 52, 10, 9, 13, HIDE2, veins)
-    m.box('tail2', -7, 10, 64, 14, 12, 10, OBS, rim)  # a club at the end
-    for s in (1, -1):
-        spike('tail2', X(s, 4, 4), 22, 66, 4, 6, 5)
-        m.box('tail2', X(s, 7, 6), 14, 67, 6, 4, 4, BONE)
-    m.box('tail2', -2, 14, 74, 4, 4, 6, BONE)
-    for bone, z, y in (('tail', 26, 32), ('tail', 33, 32), ('tail2', 41, 25), ('tail2', 47, 25), ('tail2', 55, 21)):
-        spike(bone, -2.5, y, z, 5, 5, 4)
+    # a long tapering tail with a blade at the end
+    m.box('tail', -7, 20, 23, 14, 13, 15, HIDE, veins)
+    m.box('tail', -5, 18, 24, 10, 3, 13, BELLY, plates)
+    m.box('tail2', -5.5, 16, 36, 11, 11, 15, HIDE2, veins)
+    m.box('tail2', -4, 13, 50, 8, 9, 14, HIDE, veins)
+    m.box('tail2', -3, 11, 63, 6, 7, 14, HIDE2, veins)
+    m.box('tail2', -2, 10, 76, 4, 5, 12, HIDE2)
+    m.box('tail2', -6, 11, 87, 12, 3, 6, OBS, rim)
+    m.box('tail2', -9, 11.5, 91, 18, 2, 6, OBS, cracks(PURPLE, 0.6, True))
+    m.box('tail2', -5, 11.5, 97, 10, 2, 5, OBS, cracks(PURPLE, 0.6, True))
+    m.box('tail2', -2, 11.5, 102, 4, 2, 5, PURPLE, glow=True)
+    for bone, y, z, h in (('tail', 33, 27, 9), ('tail2', 27, 39, 8), ('tail2', 22, 53, 6), ('tail2', 18, 66, 5), ('tail2', 15, 78, 4)):
+        fin(bone, y, z, h)
     return m
 
 

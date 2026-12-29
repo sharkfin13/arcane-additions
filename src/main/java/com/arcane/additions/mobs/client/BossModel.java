@@ -133,7 +133,8 @@ public class BossModel<T extends BossMob> extends GeoModel<T> {
         }
         pos(bone("body"), 0, bodyY, bodyZ);
         rot(bone("body"), bodyX, 0, 0);
-        rot(bone("head"), headX, headY, 0);
+        rot(bone("neck"), headX * 0.45F, headY * 0.5F, 0);
+        rot(bone("head"), headX * 0.55F, headY * 0.5F, 0);
         rot(bone("jaw"), jaw, 0, 0);
         rot(bone("wing_r"), 0, sweep, wing);
         rot(bone("wing_l"), 0, -sweep, -wing);
