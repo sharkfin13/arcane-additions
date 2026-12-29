@@ -36,7 +36,7 @@ public class DragerionBoss extends BossMob {
 
     @Override
     protected double chaseDistance() {
-        return 5.0;
+        return 6.0;
     }
 
     @Override
@@ -49,7 +49,7 @@ public class DragerionBoss extends BossMob {
         }
         int pick;
         int roll = this.random.nextInt(100);
-        if (distance <= 7) pick = roll < 50 ? BITE : roll < 70 ? GUST : roll < 85 ? BREATH : METEOR;
+        if (distance <= 8.5) pick = roll < 50 ? BITE : roll < 70 ? GUST : roll < 85 ? BREATH : METEOR;
         else if (distance <= 18) pick = roll < 40 ? BREATH : roll < 70 ? METEOR : LEAP;
         else pick = roll < 60 ? METEOR : LEAP;
         if (pick == this.last && pick != BITE) pick = METEOR;
@@ -63,8 +63,8 @@ public class DragerionBoss extends BossMob {
             case BITE -> {
                 if (target != null && t < 12) face(target.position(), 20.0F);
                 if (t == 14) {
-                    Vec3 mouth = this.position().add(forward().scale(4.0));
-                    for (LivingEntity v : foes(mouth, 3.5)) strike(v, damage(1.0F), this.position(), 1.2, 0.5);
+                    Vec3 mouth = this.position().add(forward().scale(5.0));
+                    for (LivingEntity v : foes(mouth, 4.5)) strike(v, damage(1.0F), this.position(), 1.2, 0.5);
                     particles(ParticleTypes.CRIT, mouth.add(0, 1.5, 0), 30, 1.0, 0.8, 0.3);
                     this.playSound(SoundEvents.PHANTOM_BITE, 3.0F, 0.5F);
                 }
@@ -74,7 +74,7 @@ public class DragerionBoss extends BossMob {
                 if (target != null) face(target.position(), t < 18 ? 12.0F : 2.5F);
                 if (t == 1) this.playSound(SoundEvents.ENDER_DRAGON_GROWL, 3.0F, 1.3F);
                 if (t >= 20 && t <= 60) {
-                    Vec3 mouth = this.position().add(forward().scale(3.5)).add(0, 3.0, 0);
+                    Vec3 mouth = this.position().add(forward().scale(4.8)).add(0, 4.2, 0);
                     Vec3 aim = target != null ? target.position().add(0, 1.0, 0).subtract(mouth).normalize() : forward();
                     Vec3 dir = new Vec3(forward().x, Math.max(-0.6, Math.min(0.3, aim.y)), forward().z).normalize();
                     for (int i = 1; i <= 16; i += 2) {
