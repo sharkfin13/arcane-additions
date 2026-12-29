@@ -691,3 +691,5 @@ def main():
 
 if __name__ == '__main__':
     main()
+    import gen_boss_ef  # Epic Fight meshes, skeletons and animations (same cubes and texture layout)
+    gen_boss_ef.write_all()
