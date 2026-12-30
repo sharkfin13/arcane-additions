@@ -33,9 +33,9 @@ import net.minecraftforge.registries.ForgeRegistries;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
@@ -524,14 +524,32 @@ public class TraitHandler {
         return t.debuffFirst() ? down + " / " + up : up + " / " + down;
     }
 
+    /** The headings of the trait list, in the order they are shown. */
+    private static final String[] CATEGORIES = {"威力", "耐性", "マナ・詠唱", "体・能力"};
+
+    /** Which heading a stat belongs under. */
+    private static int category(int stat) {
+        if (stat >= STATS.length) return stat < STATS.length + SCHOOLS.length ? 0 : 1;
+        String id = ALL[stat].id();
+        return switch (id) {
+            case "spell_power" -> 0;
+            case "spell_resist" -> 1;
+            case "max_mana", "mana_regen", "cooldown", "cast_time" -> 2;
+            default -> 3;
+        };
+    }
+
     /**
-     * When the same stat is on more than one trait (two raises, or a raise and a lowering), the lines that add them up:
-     * "合計: 攻撃力 +50% (+30% +20%)". Sealed traits are left out and the Amanojaku flip is taken into account.
+     * The traits of a player sorted by kind: a heading for spell power, one for magic resist and so on, one line per
+     * stat under it ("炎魔法の威力 +50%"; a stat on more than one trait is added up, "+10% (+30% -20%)"), then the
+     * allergies and spell limits. Sealed traits are listed apart and the Amanojaku flip is taken into account.
      */
-    private static List<Component> mergedLines(Player p) {
-        Map<Integer, List<Integer>> parts = new LinkedHashMap<>();
+    private static List<Component> categoryLines(Player p) {
+        Map<Integer, List<Integer>> parts = new TreeMap<>();
+        List<String> limits = new ArrayList<>();
         boolean flip = isFlipped(p);
         for (Trait t : active(p)) {
+            if (t.allergy() > 0) limits.add(ALLERGY_TEXT[t.allergy()]);
             for (int side = 0; side < 2; side++) {
                 boolean up = side == 0;
                 int i = up ? t.buff() : t.debuff();
@@ -543,23 +561,49 @@ public class TraitHandler {
             }
         }
         List<Component> out = new ArrayList<>();
-        for (Map.Entry<Integer, List<Integer>> e : parts.entrySet()) {
-            if (e.getValue().size() < 2) continue;
-            int net = 0;
-            StringBuilder sb = new StringBuilder();
-            for (int v : e.getValue()) {
-                net += v;
-                sb.append(sb.length() == 0 ? "" : " ").append(v > 0 ? "+" : "").append(v).append("%");
+        for (int cat = 0; cat < CATEGORIES.length; cat++) {
+            boolean headed = false;
+            for (Map.Entry<Integer, List<Integer>> e : parts.entrySet()) {
+                if (category(e.getKey()) != cat) continue;
+                if (!headed) {
+                    out.add(Component.literal("【" + CATEGORIES[cat] + "】").withStyle(ChatFormatting.AQUA));
+                    headed = true;
+                }
+                int net = 0;
+                StringBuilder sb = new StringBuilder();
+                for (int v : e.getValue()) {
+                    net += v;
+                    sb.append(sb.length() == 0 ? "" : " ").append(signed(v));
+                }
+                String text = "  " + ALL[e.getKey()].name() + " " + signed(net)
+                        + (e.getValue().size() > 1 ? " (" + sb + ")" : "");
+                ChatFormatting color = net > 0 ? ChatFormatting.GREEN : net < 0 ? ChatFormatting.RED : ChatFormatting.GRAY;
+                out.add(Component.literal(text).withStyle(color));
             }
-            ChatFormatting color = net > 0 ? ChatFormatting.GREEN : net < 0 ? ChatFormatting.RED : ChatFormatting.GRAY;
-            out.add(Component.literal("  合計: " + ALL[e.getKey()].name() + " " + (net > 0 ? "+" : net == 0 ? "±" : "") + net + "% (" + sb + ")").withStyle(color));
+        }
+        if (!limits.isEmpty()) {
+            out.add(Component.literal("【アレルギー・制限】").withStyle(ChatFormatting.AQUA));
+            for (String limit : limits) out.add(Component.literal("  " + limit).withStyle(ChatFormatting.RED));
+        }
+        List<Trait> own = get(p);
+        boolean headed = false;
+        for (int i = 0; i < own.size(); i++) {
+            if (!isSealed(p, i)) continue;
+            if (!headed) {
+                out.add(Component.literal("【封印中】").withStyle(ChatFormatting.AQUA));
+                headed = true;
+            }
+            out.add(Component.literal("  " + describe(own.get(i))).withStyle(ChatFormatting.GRAY));
         }
         return out;
     }
 
+    private static String signed(int percent) {
+        return (percent > 0 ? "+" : percent == 0 ? "±" : "") + percent + "%";
+    }
+
     private static void announce(ServerPlayer p, boolean fresh) {
-        List<Trait> traits = get(p);
-        if (traits.isEmpty()) {
+        if (get(p).isEmpty() && active(p).isEmpty()) {
             p.sendSystemMessage(Component.literal(fresh ? "特別な体質は授からなかった。" : "体質はありません。")
                     .withStyle(ChatFormatting.GRAY));
             return;
@@ -568,10 +612,7 @@ public class TraitHandler {
         if (isFlipped(p)) {
             p.sendSystemMessage(Component.translatable("ui.arcane_additions.amanojaku.on").withStyle(ChatFormatting.LIGHT_PURPLE));
         }
-        for (int i = 0; i < traits.size(); i++) {
-            p.sendSystemMessage(Component.literal("  - " + describe(traits.get(i)) + (isSealed(p, i) ? " (封印中)" : "")).withStyle(ChatFormatting.YELLOW));
-        }
-        for (Component c : mergedLines(p)) p.sendSystemMessage(c);
+        for (Component c : categoryLines(p)) p.sendSystemMessage(c);
     }
 
     // ---- applying ----
@@ -897,16 +938,12 @@ public class TraitHandler {
         for (ServerPlayer t : targets) {
             List<Trait> traits = get(t);
             final String name = t.getGameProfile().getName();
-            if (traits.isEmpty()) {
+            if (traits.isEmpty() && active(t).isEmpty()) {
                 src.sendSuccess(() -> Component.literal(name + " の体質: なし").withStyle(ChatFormatting.GRAY), false);
                 continue;
             }
             src.sendSuccess(() -> Component.literal(name + " の体質:").withStyle(ChatFormatting.GOLD), false);
-            for (Trait tr : traits) {
-                final String line = describe(tr);
-                src.sendSuccess(() -> Component.literal("  - " + line).withStyle(ChatFormatting.YELLOW), false);
-            }
-            for (Component c : mergedLines(t)) src.sendSuccess(() -> c, false);
+            for (Component c : categoryLines(t)) src.sendSuccess(() -> c, false);
         }
         return targets.size();
     }
