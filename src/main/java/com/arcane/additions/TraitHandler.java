@@ -680,6 +680,71 @@ public class TraitHandler {
         return points;
     }
 
+    // ---- the Paper God's Hair ----
+
+    /** The three traits on offer: kept until one is taken, so closing the screen does not roll them again. */
+    private static final String KEY_OFFERS = "aa_paper_offers";
+
+    static int traitCount(Player p) {
+        return get(p).size();
+    }
+
+    static List<String> traitTexts(Player p) {
+        List<String> out = new ArrayList<>();
+        for (Trait t : get(p)) out.add(describe(t));
+        return out;
+    }
+
+    private static List<Trait> readOffers(Player p) {
+        List<Trait> out = new ArrayList<>();
+        ListTag list = persisted(p).getList(KEY_OFFERS, 10);
+        for (int i = 0; i < list.size(); i++) {
+            Trait t = readTrait(list.getCompound(i));
+            if (t != null) out.add(t);
+        }
+        return out;
+    }
+
+    static List<String> paperOffers(ServerPlayer p) {
+        List<Trait> offers = readOffers(p);
+        if (offers.size() != 3) {
+            offers = new ArrayList<>();
+            while (offers.size() < 3) {
+                Trait t = randomTrait(p);
+                if (!offers.contains(t)) offers.add(t);
+            }
+            ListTag list = new ListTag();
+            for (Trait t : offers) list.add(writeTrait(t, 0));
+            persisted(p).put(KEY_OFFERS, list);
+        }
+        List<String> out = new ArrayList<>();
+        for (Trait t : offers) out.add(describe(t));
+        return out;
+    }
+
+    /** Removes the two chosen traits (indices in rising order) and adds the chosen offer. */
+    static void paperExchange(ServerPlayer p, List<Integer> remove, int pick) {
+        List<Trait> traits = get(p);
+        List<Trait> offers = readOffers(p);
+        if (remove.size() != 2 || remove.get(1) >= traits.size() || pick < 0 || pick >= offers.size()) return;
+        // the seals are by place in the list: move them along with their traits
+        CompoundTag old = persisted(p).getCompound(KEY_SEALS);
+        CompoundTag seals = new CompoundTag();
+        List<Trait> next = new ArrayList<>();
+        for (int i = 0; i < traits.size(); i++) {
+            if (remove.contains(i)) continue;
+            String key = Integer.toString(i);
+            if (old.contains(key)) seals.putLong(Integer.toString(next.size()), old.getLong(key));
+            next.add(traits.get(i));
+        }
+        next.add(offers.get(pick));
+        persisted(p).put(KEY_SEALS, seals);
+        set(p, next);
+        persisted(p).remove(KEY_OFFERS);
+        apply(p);
+        announce(p, true);
+    }
+
     // ---- events ----
 
     @SubscribeEvent
