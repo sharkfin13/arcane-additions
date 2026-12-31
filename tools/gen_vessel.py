@@ -29,3 +29,5 @@ for y, row in enumerate(SHAPE):
         if ch in COL:
             im.putpixel((x, y), COL[ch])
 im.save(d + 'mana_vessel.png')
+
+import gen_kami  # noqa: E402,F401  (the texture of the Paper God's Hair)

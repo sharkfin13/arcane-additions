@@ -32,6 +32,9 @@ public class AddonItems {
     /** Shows how to change the traits (the combinations). */
     public static final RegistryObject<Item> TRAIT_BOOK = ITEMS.register("trait_book", TraitBookItem::new);
 
+    /** Trades two traits for one picked from three (紙の神の髪). */
+    public static final RegistryObject<Item> PAPER_GOD_HAIR = ITEMS.register("paper_god_hair", PaperGodHairItem::new);
+
     static {
         for (int lv = 1; lv <= 5; lv++) {
             final int level = lv;

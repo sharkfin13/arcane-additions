@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GTG",
+    "ESE",
+    "GTG"
+  ],
+  "key": {
+    "G": { "item": "minecraft:enchanted_golden_apple" },
+    "T": { "item": "minecraft:totem_of_undying" },
+    "E": { "item": "minecraft:dragon_egg" },
+    "S": { "item": "minecraft:nether_star" }
+  },
+  "result": {
+    "item": "arcane_additions:paper_god_hair"
+  }
+}
