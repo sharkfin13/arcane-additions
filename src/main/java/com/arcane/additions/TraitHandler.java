@@ -577,6 +577,9 @@ public class TraitHandler {
                 }
                 String text = "  " + ALL[e.getKey()].name() + " " + signed(net)
                         + (e.getValue().size() > 1 ? " (" + sb + ")" : "");
+                if (ALL[e.getKey()].id().equals("luck") && net != 0) {
+                    text += net > 0 ? " 敵のドロップと鉱石が増える" : " 敵のドロップが減ることがある";
+                }
                 ChatFormatting color = net > 0 ? ChatFormatting.GREEN : net < 0 ? ChatFormatting.RED : ChatFormatting.GRAY;
                 out.add(Component.literal(text).withStyle(color));
             }
@@ -664,6 +667,17 @@ public class TraitHandler {
         if (p.getHealth() > p.getMaxHealth()) {
             p.setHealth(p.getMaxHealth());
         }
+    }
+
+    /** The luck the traits of a player add up to, in luck points (negative for bad luck). */
+    static double luckPoints(Player p) {
+        AttributeInstance inst = p.getAttribute(Attributes.LUCK);
+        if (inst == null) return 0;
+        double points = 0;
+        for (AttributeModifier m : inst.getModifiers()) {
+            if (m.getName().startsWith("aa_trait_") && m.getName().endsWith("_luck")) points += m.getAmount();
+        }
+        return points;
     }
 
     // ---- events ----
