@@ -3,6 +3,7 @@ package com.arcane.additions.spells;
 import com.arcane.additions.ArcaneAdditions;
 import com.arcane.additions.SpellNbt;
 import com.arcane.additions.forms.FormNet;
+import com.arcane.additions.mobs.BossMob;
 import io.redspace.ironsspellbooks.api.events.SpellPreCastEvent;
 import io.redspace.ironsspellbooks.api.magic.MagicData;
 import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
@@ -112,9 +113,11 @@ public class PlayDeadHandler {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onDeath(LivingDeathEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer p)) return;
-        boolean cannotBeSaved = e.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY);
+        // the big bosses are not fooled: their hit kills, and it does not start the act either
+        boolean cannotBeSaved = e.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+                || e.getSource().getEntity() instanceof BossMob;
         if (feigning(p)) {
-            if (cannotBeSaved) { // the void and /kill still end it
+            if (cannotBeSaved) { // the void, /kill and the bosses still end it
                 p.getPersistentData().remove(KEY);
                 FormNet.broadcast(p, 0);
             } else {
@@ -166,14 +169,15 @@ public class PlayDeadHandler {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onAttacked(LivingAttackEvent e) {
-        if (e.getEntity() instanceof Player p && feigning(p) && !e.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+        if (e.getEntity() instanceof Player p && feigning(p) && !e.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+                && !(e.getSource().getEntity() instanceof BossMob)) {
             e.setCanceled(true);
         }
     }
 
     @SubscribeEvent
     public static void onTarget(LivingChangeTargetEvent e) {
-        if (e.getNewTarget() instanceof Player p && feigning(p)) e.setNewTarget(null);
+        if (e.getNewTarget() instanceof Player p && feigning(p) && !(e.getEntity() instanceof BossMob)) e.setNewTarget(null);
     }
 
     @SubscribeEvent

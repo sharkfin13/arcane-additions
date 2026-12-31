@@ -181,6 +181,7 @@ public abstract class BossMob extends Monster implements GeoEntity {
         this.bossEvent.setProgress(this.getHealth() / this.getMaxHealth());
         this.bossEvent.setVisible(isEngaged());
         tickZones();
+        holdPlayers();
         LivingEntity target = this.getTarget();
         if (target != null && (!target.isAlive() || target instanceof Player p && (p.isCreative() || p.isSpectator()))) {
             this.setTarget(null);
@@ -219,6 +220,14 @@ public abstract class BossMob extends Monster implements GeoEntity {
             face(target.position(), 15.0F);
         }
         if (this.cooldown <= 0) choose(target, distance);
+    }
+
+    /** While it is fighting, the players around it cannot teleport away. */
+    private void holdPlayers() {
+        if (!isEngaged() || !(this.level() instanceof ServerLevel sl)) return;
+        for (ServerPlayer p : sl.players()) {
+            if (p.distanceToSqr(this) <= BossTpLock.RANGE * BossTpLock.RANGE) BossTpLock.hold(p);
+        }
     }
 
     private void reset() {
