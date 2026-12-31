@@ -8,7 +8,10 @@ import io.redspace.ironsspellbooks.api.events.SpellPreCastEvent;
 import io.redspace.ironsspellbooks.api.magic.MagicData;
 import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
+import net.minecraft.ChatFormatting;
+import net.minecraft.commands.Commands;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -20,6 +23,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
@@ -43,6 +47,9 @@ public class PlayDeadHandler {
     /** Sent to the clients through the forms channel: the player lies on the ground. */
     public static final int CODE = 3;
     private static final String KEY = "aa_feign";
+    /** Kept through death: the player has switched the automatic start off. */
+    private static final String OFF_KEY = "aa_feign_off";
+    private static final String TOGGLE_TIME_KEY = "aa_feign_toggled";
     private static final float COST = 200F;
     private static final int MIN_TICKS = 20;
     private static final float MANA_PER_SECOND = 25F;
@@ -82,6 +89,41 @@ public class PlayDeadHandler {
 
     private static void applyEffects(ServerPlayer p) {
         p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 6, false, false, false));
+    }
+
+    // ---- on / off switch for the automatic start ------------------------------------------------------------------
+    public static boolean autoEnabled(Player p) {
+        return !p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG).getBoolean(OFF_KEY);
+    }
+
+    private static void setAuto(ServerPlayer p, boolean on) {
+        CompoundTag kept = p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
+        kept.putBoolean(OFF_KEY, !on);
+        p.getPersistentData().put(Player.PERSISTED_NBT_TAG, kept);
+        tellState(p);
+    }
+
+    private static void tellState(ServerPlayer p) {
+        boolean on = autoEnabled(p);
+        p.displayClientMessage(Component.literal("死んだフリの自動発動: " + (on ? "オン" : "オフ"))
+                .withStyle(on ? ChatFormatting.GREEN : ChatFormatting.RED), false);
+    }
+
+    @SubscribeEvent
+    public static void onCommands(RegisterCommandsEvent e) {
+        e.getDispatcher().register(Commands.literal("playdead")
+                .executes(c -> {
+                    tellState(c.getSource().getPlayerOrException());
+                    return 1;
+                })
+                .then(Commands.literal("on").executes(c -> {
+                    setAuto(c.getSource().getPlayerOrException(), true);
+                    return 1;
+                }))
+                .then(Commands.literal("off").executes(c -> {
+                    setAuto(c.getSource().getPlayerOrException(), false);
+                    return 1;
+                })));
     }
 
     // ---- is the spell equipped? ---------------------------------------------------------------------------------
@@ -128,7 +170,7 @@ public class PlayDeadHandler {
         }
         if (cannotBeSaved) return;
         if (MagicData.getPlayerMagicData(p).getMana() < COST) return;
-        if (!equipped(p)) return;
+        if (!autoEnabled(p) || !equipped(p)) return;
         e.setCanceled(true);
         p.setHealth(1F);
         start(p, true);
@@ -182,7 +224,17 @@ public class PlayDeadHandler {
 
     @SubscribeEvent
     public static void onPreCast(SpellPreCastEvent e) {
-        if (!e.getEntity().level().isClientSide && feigning(e.getEntity())) e.setCanceled(true);
+        if (!(e.getEntity() instanceof ServerPlayer p)) return;
+        if (feigning(p)) {
+            e.setCanceled(true);
+        } else if (p.isShiftKeyDown() && e.getSpellId().equals(AddonSpells.PLAY_DEAD.get().getSpellId())) {
+            // sneaking + casting it flips the switch instead of casting: no mana, no cooldown
+            e.setCanceled(true);
+            long now = p.level().getGameTime();
+            if (now - p.getPersistentData().getLong(TOGGLE_TIME_KEY) < 10) return;
+            p.getPersistentData().putLong(TOGGLE_TIME_KEY, now);
+            setAuto(p, !autoEnabled(p));
+        }
     }
 
     @SubscribeEvent

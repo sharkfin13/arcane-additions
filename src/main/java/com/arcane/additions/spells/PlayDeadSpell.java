@@ -28,7 +28,9 @@ public class PlayDeadSpell extends AddonSpell {
         return List.of(
                 Component.translatable("ui.arcane_additions.play_dead.auto"),
                 Component.translatable("ui.arcane_additions.play_dead.recover"),
-                Component.translatable("ui.arcane_additions.play_dead.revive"));
+                Component.translatable("ui.arcane_additions.play_dead.revive"),
+                Component.translatableWithFallback("ui.arcane_additions.play_dead.toggle",
+                        "スニーク+詠唱(または /playdead on・off)で自動発動を切り替え"));
     }
 
     @Override
