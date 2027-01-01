@@ -25,14 +25,16 @@ import java.util.TreeSet;
 
 /**
  * The screen of the Paper God's Hair: a vanilla six-row chest whose items are only buttons, so nothing is needed on the
- * client. Top: the traits the player has (pick the two to remove). Middle: three offered traits (pick one). Bottom:
- * cancel and confirm. Nothing happens and the item is kept until confirm is pressed.
+ * client. Top: the traits the player has (pick the two to remove), in pages when there are more than fit. Middle: three
+ * offered traits (pick one). Bottom: cancel, the page buttons and confirm. Nothing happens and the item is kept until confirm is pressed.
  */
 public class PaperGodMenu extends ChestMenu {
     private static final int SHOWN_TRAITS = 36;
     private static final int[] OFFER_SLOTS = {38, 40, 42};
     private static final int CANCEL_SLOT = 45;
     private static final int CONFIRM_SLOT = 49;
+    private static final int PREVIOUS_SLOT = 48;
+    private static final int NEXT_SLOT = 50;
 
     private final ServerPlayer player;
     private final InteractionHand hand;
@@ -41,6 +43,7 @@ public class PaperGodMenu extends ChestMenu {
     private final List<String> offers;
     private final TreeSet<Integer> remove = new TreeSet<>();
     private int pick = -1;
+    private int page;
 
     public PaperGodMenu(int id, Inventory inventory, ServerPlayer player, InteractionHand hand) {
         this(id, inventory, player, hand, new SimpleContainer(54));
@@ -58,10 +61,19 @@ public class PaperGodMenu extends ChestMenu {
 
     private void draw() {
         buttons.clearContent();
-        for (int i = 0; i < own.size() && i < SHOWN_TRAITS; i++) {
+        int first = page * SHOWN_TRAITS;
+        for (int i = first; i < own.size() && i < first + SHOWN_TRAITS; i++) {
             boolean on = remove.contains(i);
-            buttons.setItem(i, button(on ? Items.RED_DYE : Items.PAPER, on ? "消す" : "今の体質 " + (i + 1),
+            buttons.setItem(i - first, button(on ? Items.RED_DYE : Items.PAPER,
+                    on ? "消す(体質 " + (i + 1) + ")" : "今の体質 " + (i + 1),
                     on ? ChatFormatting.RED : ChatFormatting.WHITE, own.get(i), on));
+        }
+        String where = "(" + (page + 1) + "/" + pages() + "ページ、全部で" + own.size() + "個)";
+        if (page > 0) {
+            buttons.setItem(PREVIOUS_SLOT, button(Items.ARROW, "前のページ " + where, ChatFormatting.YELLOW, "", false));
+        }
+        if (page < pages() - 1) {
+            buttons.setItem(NEXT_SLOT, button(Items.ARROW, "次のページ " + where, ChatFormatting.YELLOW, "", false));
         }
         for (int i = 0; i < offers.size() && i < OFFER_SLOTS.length; i++) {
             boolean on = pick == i;
@@ -73,6 +85,10 @@ public class PaperGodMenu extends ChestMenu {
         buttons.setItem(CONFIRM_SLOT, button(ready ? Items.LIME_DYE : Items.GRAY_DYE,
                 ready ? "決定" : "消す体質を2つ(" + remove.size() + "/2)、付ける体質を1つ(" + (pick >= 0 ? 1 : 0) + "/1)",
                 ready ? ChatFormatting.GREEN : ChatFormatting.GRAY, "", ready));
+    }
+
+    private int pages() {
+        return Math.max(1, (own.size() + SHOWN_TRAITS - 1) / SHOWN_TRAITS);
     }
 
     private static ItemStack button(net.minecraft.world.item.Item item, String name, ChatFormatting color, String text, boolean glint) {
@@ -105,8 +121,13 @@ public class PaperGodMenu extends ChestMenu {
     }
 
     private void press(int slot) {
-        if (slot < own.size() && slot < SHOWN_TRAITS) {
-            if (!remove.remove(slot) && remove.size() < 2) remove.add(slot);
+        if (slot < SHOWN_TRAITS) {
+            int trait = page * SHOWN_TRAITS + slot;
+            if (trait < own.size() && !remove.remove(trait) && remove.size() < 2) remove.add(trait);
+        } else if (slot == PREVIOUS_SLOT) {
+            if (page > 0) page--;
+        } else if (slot == NEXT_SLOT) {
+            if (page < pages() - 1) page++;
         } else if (slot == CANCEL_SLOT) {
             player.closeContainer();
             return;
